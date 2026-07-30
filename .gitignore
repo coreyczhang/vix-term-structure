@@ -1,0 +1,22 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+.python-version
+uv.lock
+
+# Data / caches (never commit real market data)
+data/
+*.parquet
+*.csv
+
+# Reports / notebooks scratch
+reports/
+.ipynb_checkpoints/
+
+# OS / editor
+.DS_Store
+.vscode/
+.idea/
+.pytest_cache/
+.ruff_cache/
