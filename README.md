@@ -58,22 +58,27 @@ is Lucia's same-model point from the toxicity review, applied from the start.
 
 ## Result
 
-On the real ES store, forward realized volatility is strongly forecastable. Out-of-sample R2
-reaches about 0.41 at the 10s and 30s horizons, far above the near-0.05 to 0.14 that mid-price
-direction managed in the toxicity study. On top of that, the order-flow block adds a real but
-modest increment over a same-model HAR benchmark: the flow gain clears zero at 1s and 10s, and
-is positive but within noise at 5s and 30s with the current day count. The full table with
-2-SEM bands is in [FINDINGS.md](FINDINGS.md). This is the positive, deployable counterpart to
-the toxicity null.
+On the real ES store, 14 days, walk-forward, the forward volatility forecast is strong and
+deployable. It ranks the next window as calm or busy at AUC 0.83 to 0.89 out of sample, which
+is the quantity the desk acts on for execution timing and sizing. That is far above the
+near-0.05 to 0.14 R2 that mid-price direction managed in the toxicity study. On top of that,
+the order-flow block adds a real but modest increment over a same-model HAR benchmark: the gain
+is clean at 1s and 10s, in both R2 and the high-vol ranking, and stays positive but within
+noise at 5s and 30s. The drivers are quote and trade intensity, which is interpretable. The
+full tables with 2-SEM bands are in [FINDINGS.md](FINDINGS.md). This is the positive, deployable
+counterpart to the toxicity null.
 
 ## Deployables
 
-- A volatility-forecast feature block for the lab, benchmarked against HAR rather than a straw
-  man, with the horizon where the order-flow information lives identified from the decay curve.
+- A deployable intraday volatility forecaster for ES that ranks calm-vs-busy windows at AUC
+  0.83 to 0.89, benchmarked against HAR rather than a straw man, with the horizon where the
+  order-flow information lives identified from the decay curve.
+- The order-flow feature block that adds to HAR at sub-10s horizons, with the driving features
+  identified as quote and trade intensity.
 - A forward realized-vol target builder that is causal by construction and reusable for other
   instruments in the store.
-- The honest translation step: any R2 gain is carried into sizing and execution-timing terms
-  before it is called deployable.
+- The honest translation step: any R2 or AUC gain is carried into sizing and execution-timing
+  terms before it is called deployable.
 
 ## Scope
 

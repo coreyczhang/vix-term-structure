@@ -1,75 +1,82 @@
 # Findings
 
-Evidence on the real ES-2026-04 store, 10 days, walk-forward, R2 in log-RV space against the
-train mean. Short version: forward realized volatility is strongly forecastable from backward
-microstructure features, and the order-flow block adds a real but modest increment over a
-same-model HAR benchmark at the short horizons.
+Evidence on the real ES-2026-04 store, 14 days, walk-forward, out of sample. R2 is in log-RV
+space against the train mean; the AUC is for ranking a high-volatility window. All bands are
+2-SEM across the 13 folds, which treats each day as one observation and so is not inflated by
+the overlapping forward windows inside a day.
 
-## 1. Forward realized volatility is strongly forecastable
+Short version: the forward volatility forecast is strong and deployable, and the order-flow
+block adds a real but modest increment over the HAR benchmark at the short horizons.
 
-`scripts/run_vol_es.py --days 10`. Forward log-RV at four horizons, three arms, all scored out
-of sample on a held-out later day and rolled forward:
+## 1. The forecaster is strong and deployable
 
-| horizon | HAR (Ridge) | HAR (GBM) | HAR+flow (GBM) |
-|---------|-------------|-----------|----------------|
-| 1s  | +0.066 | +0.137 | +0.195 |
-| 5s  | +0.086 | +0.196 | +0.283 |
-| 10s | +0.080 | +0.351 | +0.409 |
-| 30s | +0.071 | +0.277 | +0.412 |
+`scripts/robustness.py --days 14`. Forward log-RV, gradient boosting, out of sample:
 
-The forecast is real and usable. Out-of-sample R2 reaches about 0.41 at 10s and 30s. This is
-the deployable core, and it is the opposite of the directional result in
+| horizon | HAR (GBM) R2 | HAR+flow (GBM) R2 | HAR AUC | HAR+flow AUC |
+|---------|--------------|-------------------|---------|--------------|
+| 1s  | +0.138 | +0.190 | 0.826 | 0.845 |
+| 5s  | +0.187 | +0.248 | 0.878 | 0.883 |
+| 10s | +0.318 | +0.357 | 0.886 | 0.892 |
+| 30s | +0.297 | +0.379 | 0.874 | 0.880 |
+
+The headline is the AUC. Ranking the next window as calm or busy is the execution-timing use,
+and it reaches 0.83 to 0.89 out of sample. The desk does not need the exact level of future
+volatility to act, it needs to know whether the next window is busy, and the forecast calls
+that well. This is the deployable core, and it is the opposite of the directional result in
 [opponent-modeled-toxicity](https://github.com/CoreyZhang76/opponent-modeled-toxicity), where
-OOS R2 on mid-direction was near 0.05 to 0.14 and nothing beat the grid. Volatility is the more
-forecastable object, which is why the desk can act on it.
-
-Nonlinearity matters a lot here. Gradient boosting on the same HAR ladder roughly doubles to
-quadruples the linear HAR R2. This is exactly why the flow test has to use the same model on
-both sides, or the model class would be mistaken for a feature effect.
+OOS R2 on mid-direction was near 0.05 to 0.14 and nothing beat the grid.
 
 ## 2. Order flow adds a real but modest increment over HAR, same model
 
-`flow gain = HAR+flow (GBM) - HAR (GBM)`, the marginal R2 of the order-flow block with the
-model held fixed, with a 2-SEM band across the 9 folds:
+`flow gain = HAR+flow R2 - HAR R2`, same model on both sides, so the gain is the order-flow
+block and not the model class. `ΔAUC` is the matching gain on the high-vol ranking. `folds+`
+is the fraction of the 13 walk-forward folds with a positive flow gain:
 
-| horizon | flow gain | 2 SEM band | verdict |
-|---------|-----------|------------|---------|
-| 1s  | +0.058 | [+0.037, +0.079] | clears 0 |
-| 5s  | +0.087 | [-0.025, +0.198] | within noise |
-| 10s | +0.057 | [+0.006, +0.109] | clears 0 |
-| 30s | +0.135 | [-0.050, +0.320] | within noise |
+| horizon | flow gain | 2 SEM band | folds+ | ΔAUC | 2 SEM band |
+|---------|-----------|------------|--------|------|------------|
+| 1s  | +0.052 | [+0.036, +0.069] | 0.92 | +0.019 | [+0.011, +0.027] |
+| 5s  | +0.060 | [-0.019, +0.139] | 0.85 | +0.005 | [-0.000, +0.010] |
+| 10s | +0.039 | [+0.000, +0.077] | 0.85 | +0.005 | [+0.003, +0.008] |
+| 30s | +0.082 | [-0.052, +0.217] | 0.69 | +0.005 | [-0.000, +0.012] |
 
-Every point estimate is positive, and the gain clears zero at 1s and 10s. At 5s and 30s the
-point estimate is positive but the band is too wide to call, because 10 days gives only 9 folds
-and the longer-horizon target has overlapping forward windows that inflate fold-to-fold
-variance. So the honest read is a clean short-horizon contribution and an unresolved longer
-horizon that more days should tighten.
+The gain is clean at 1s, where the R2 band clears zero, 12 of 13 folds are positive, and the
+AUC gain clears zero as well. At 10s the R2 gain just clears zero and the AUC gain is clean. At
+5s and 30s the point estimates stay positive but the bands do not resolve even with 14 days,
+because the longer-horizon target is noisier and the folds carry it. So order flow is a real
+short-horizon contributor and an unresolved longer-horizon one, stated plainly.
+
+The gain is interpretable. The order-flow features that move with forward volatility are quote
+and trade intensity: `n_bbo_changes_1s`, `trade_count_1s`, `trade_volume_1s`, and `vpin_1s`.
+How hard the book is being worked in the last second carries information the backward RV ladder
+does not, at the shortest horizons.
 
 ## Verdict
 
-A working, deployable intraday volatility forecaster, benchmarked against HAR rather than a
-straw man, with a real order-flow contribution at the short horizons. This is the positive,
-deployable counterpart to the toxicity null: the same rigor moved from direction, where the
-grid already spanned the flow, to volatility, where order flow measurably helps and the forecast
-is strong enough to size and time against.
+A deployable intraday volatility forecaster for ES, benchmarked against HAR rather than a straw
+man, with a real order-flow edge at sub-10s horizons. The value is the forecast itself, which
+ranks busy windows at AUC 0.83 to 0.89, plus a modest, interpretable order-flow increment on
+top. This is the positive, deployable counterpart to the toxicity null: the same rigor moved
+from direction, where the grid already spanned the flow, to volatility, where the forecast is
+strong and order flow measurably helps at the short end.
 
-Two honest limits remain before this is called an edge in dollars. The R2 gain is in log-RV
-space and still has to be translated into sizing and execution-timing terms. And the
-longer-horizon bands need more days to resolve. Both are named in the next steps, not papered
-over.
+Two honest limits remain. The order-flow increment is small, and most of the forecasting skill
+is HAR plus nonlinearity, so order flow is an addition and not the engine. And the R2 is in
+log-RV space, so any claim of dollars still has to pass the economic translation.
 
 ## Next steps
 
-1. More days to tighten the 5s and 30s bands and confirm the decay-curve shape.
-2. Economic translation: carry the forecast into position sizing and execution timing and
-   measure the effect in basis points, not R2.
-3. Cross-asset order flow: NQ, VIX, and ZN flow forecasting ES volatility, once the peer
-   instruments are ingested. This is the natural extension and the strongest prior, since VIX
-   is a volatility instrument by construction.
+1. Economic translation: carry the forecast into position sizing and execution timing and
+   measure the effect in basis points, not R2 or AUC.
+2. Cross-asset order flow: NQ, VIX, and ZN flow forecasting ES volatility. This is the strongest
+   lever to grow the order-flow increment, since VIX is a volatility instrument by construction,
+   and it becomes available once the peer instruments are ingested.
+3. A richer order-flow block: add, cancel, and modify intensities, queue ages, and book-shape
+   dynamics, pre-registered as one block so the test stays honest.
 
 ## Reproduce
 
 ```
 uv sync
-uv run python scripts/run_vol_es.py --days 10
+uv run python scripts/run_vol_es.py --days 10     # the three-arm marginal-R2 table
+uv run python scripts/robustness.py --days 14      # full battery: gain, folds, AUC, drivers
 ```

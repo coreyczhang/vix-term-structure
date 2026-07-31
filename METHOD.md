@@ -47,12 +47,28 @@ Score every arm across horizons and compare the curves. How the flow gain grows 
 1s to 30s is more informative than any single number, and it is what tells the desk which
 horizon the order-flow information actually lives at.
 
+## Decision metric
+
+R2 in log-RV space is the research metric, and it is not what the desk acts on. So the battery
+in `robustness.py` also scores a decision-relevant quantity: the AUC for ranking the next window
+as high-volatility, defined as the top tercile of forward RV by a threshold taken from the train
+days only. This is the execution-timing use, where the desk needs to know whether the next
+window is busy rather than its exact level. Both arms are scored, and the gain is reported
+alongside the R2 gain so a small R2 move can be read in terms the desk understands.
+
+## Robustness
+
+- Per-fold consistency: the fraction of walk-forward folds with a positive flow gain, so a
+  result is not one lucky day.
+- Interpretability: the order-flow features that move with the target, by univariate
+  correlation, so a gain can be tied to a mechanism rather than left as a black box.
+
 ## Baseline, latency, economic significance
 
 - The bar is `har_gbm`, the same strong model as the test arm.
-- R2 is the research metric. A statistically clean gain still has to be translated into
-  economic terms, position sizing and execution timing, before it counts as deployable. R2
-  alone is not the claim.
+- R2 and AUC are research and decision metrics. A statistically clean gain still has to be
+  translated into economic terms, position sizing and execution timing in basis points, before
+  it counts as deployable. R2 alone is not the claim.
 
 ## Leakage and pre-registration
 
