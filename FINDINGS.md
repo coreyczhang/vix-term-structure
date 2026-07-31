@@ -50,26 +50,51 @@ and trade intensity: `n_bbo_changes_1s`, `trade_count_1s`, `trade_volume_1s`, an
 How hard the book is being worked in the last second carries information the backward RV ladder
 does not, at the shortest horizons.
 
+## 3. Economic translation: the forecast is worth about a quarter of execution-window vol
+
+`scripts/execution_value.py --days 14`, 10s horizon. The setup: you must execute across the
+session but can choose when inside a tolerance. Concentrate trading into the third of windows
+the model calls calmest and measure what you trade through, out of sample, walk-forward.
+
+| selection | realized vol traded through | vs uniform | half-spread paid (bps) |
+|-----------|-----------------------------|------------|------------------------|
+| uniform (trade anytime) | 2.83e-04 | | 0.209 |
+| calm by HAR | 2.06e-04 | -27.2% | 0.216 |
+| calm by HAR+flow | 2.04e-04 | -28.0% | 0.218 |
+
+Timing into the forecast-calm windows cuts the realized volatility traded through by about 27%
+against trading uniformly. That is the deployable value, and it is the volatility itself, the
+timing risk, that falls. The half-spread does not fall; it is flat to marginally wider in calm
+windows, so the value is reduced volatility and not spread capture. Stated plainly so the pitch
+does not claim a spread saving the data does not support.
+
+The order-flow block adds a small but clean improvement over HAR in the calm selection: it picks
+windows with realized vol lower by about 1%, 2.3e-06 on the 2.0e-04 base, with a 2-SEM band that
+clears zero across folds. On half-spread the flow-vs-HAR difference is within noise. So order
+flow helps the timing decision, and by a small margin.
+
 ## Verdict
 
 A deployable intraday volatility forecaster for ES, benchmarked against HAR rather than a straw
-man, with a real order-flow edge at sub-10s horizons. The value is the forecast itself, which
-ranks busy windows at AUC 0.83 to 0.89, plus a modest, interpretable order-flow increment on
-top. This is the positive, deployable counterpart to the toxicity null: the same rigor moved
-from direction, where the grid already spanned the flow, to volatility, where the forecast is
-strong and order flow measurably helps at the short end.
+man, with a real order-flow edge at sub-10s horizons and a concrete execution use. The value is
+the forecast itself, which ranks busy windows at AUC 0.83 to 0.89 and cuts execution-window
+volatility by about 27% when used to time trading, plus a modest, interpretable order-flow
+increment on top. This is the positive, deployable counterpart to the toxicity null: the same
+rigor moved from direction, where the grid already spanned the flow, to volatility, where the
+forecast is strong, has a dollar-facing use, and order flow measurably helps at the short end.
 
 Two honest limits remain. The order-flow increment is small, and most of the forecasting skill
-is HAR plus nonlinearity, so order flow is an addition and not the engine. And the R2 is in
-log-RV space, so any claim of dollars still has to pass the economic translation.
+is HAR plus nonlinearity, so order flow is an addition and not the engine. And the execution
+result is a timing proxy on realized volatility, not a full market-impact model, so the 27%
+is a risk reduction rather than a booked basis-point saving.
 
 ## Next steps
 
-1. Economic translation: carry the forecast into position sizing and execution timing and
-   measure the effect in basis points, not R2 or AUC.
-2. Cross-asset order flow: NQ, VIX, and ZN flow forecasting ES volatility. This is the strongest
+1. Cross-asset order flow: NQ, VIX, and ZN flow forecasting ES volatility. This is the strongest
    lever to grow the order-flow increment, since VIX is a volatility instrument by construction,
    and it becomes available once the peer instruments are ingested.
+2. A fuller impact model: turn the realized-vol reduction into a booked basis-point number under
+   a stated participation rate, rather than the timing-risk proxy used here.
 3. A richer order-flow block: add, cancel, and modify intensities, queue ages, and book-shape
    dynamics, pre-registered as one block so the test stays honest.
 

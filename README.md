@@ -64,9 +64,11 @@ is the quantity the desk acts on for execution timing and sizing. That is far ab
 near-0.05 to 0.14 R2 that mid-price direction managed in the toxicity study. On top of that,
 the order-flow block adds a real but modest increment over a same-model HAR benchmark: the gain
 is clean at 1s and 10s, in both R2 and the high-vol ranking, and stays positive but within
-noise at 5s and 30s. The drivers are quote and trade intensity, which is interpretable. The
-full tables with 2-SEM bands are in [FINDINGS.md](FINDINGS.md). This is the positive, deployable
-counterpart to the toxicity null.
+noise at 5s and 30s. The drivers are quote and trade intensity, which is interpretable. Put to
+work for execution timing, concentrating trading into the forecast-calm third of windows cuts
+the realized volatility traded through by about 27% against trading uniformly. The full tables
+with 2-SEM bands are in [FINDINGS.md](FINDINGS.md). This is the positive, deployable counterpart
+to the toxicity null.
 
 ## Deployables
 
@@ -96,7 +98,9 @@ counterpart to the toxicity null.
 
 ```
 uv sync
-uv run python scripts/run_vol_es.py --days 10
+uv run python scripts/run_vol_es.py --days 10        # three-arm marginal-R2 table
+uv run python scripts/robustness.py --days 14         # full battery: gain, folds, AUC, drivers
+uv run python scripts/execution_value.py --days 14    # economic translation: timing value
 ```
 
 ## Layout
@@ -106,6 +110,6 @@ README.md      this project
 METHOD.md      the three-arm, forward-RV, decay-curve method
 FINDINGS.md    the evidence on the real ES store
 src/ofv/       forward_rv.py (causal target), features.py (HAR + flow, loader), arms.py (arms)
-scripts/       run_vol_es.py (the walk-forward run)
+scripts/       run_vol_es.py (three arms), robustness.py (full battery), execution_value.py (timing)
 tests/         smoke tests: target causality and flow-gain detection
 ```

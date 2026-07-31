@@ -25,18 +25,21 @@ FLOW = [
 ]
 
 FWD_H = {"rv_fwd_1s": 1.0, "rv_fwd_5s": 5.0, "rv_fwd_10s": 10.0, "rv_fwd_30s": 30.0}
+EPS = 1e-9
 
 _META = ["ts_event_utc", "mid", "seconds_since_rth_open", "seconds_until_rth_close"]
 NEEDED = sorted(set(_META + HAR + FLOW))
 
 
-def load_day(fp: str, cap: int = 120_000, eps: float = 1e-9):
+def load_day(fp: str, cap: int = 120_000, eps: float = EPS, keep_extra: list[str] | None = None):
     """Load one RTH session, build the forward log-RV targets, drop non-finite rows.
 
     Subsampling happens AFTER the target is built, so truncating rows never truncates a
-    forward window. Returns a DataFrame with HAR + FLOW + the FWD_H target columns.
+    forward window. Returns a DataFrame with HAR + FLOW + the FWD_H target columns, plus any
+    passthrough columns named in keep_extra (for example "mid" for economic translation).
     """
-    df = pd.read_parquet(fp, columns=NEEDED)
+    read = sorted(set(NEEDED) | set(keep_extra or []))
+    df = pd.read_parquet(fp, columns=read)
     rth = (df["seconds_since_rth_open"] >= 0) & (df["seconds_until_rth_close"] > 0)
     df = df.loc[rth].sort_values("ts_event_utc").reset_index(drop=True)
     if len(df) < 20_000:
@@ -48,7 +51,7 @@ def load_day(fp: str, cap: int = 120_000, eps: float = 1e-9):
     for name, h in FWD_H.items():
         df[name] = log_rv_target(ts, mid, h, seconds_until_close=close, eps=eps)
 
-    cols = HAR + FLOW + list(FWD_H)
+    cols = HAR + FLOW + list(FWD_H) + list(keep_extra or [])
     clean = df[cols].replace([np.inf, -np.inf], np.nan)
     df = df.loc[clean.notna().all(axis=1)].reset_index(drop=True)
     if len(df) > cap:
