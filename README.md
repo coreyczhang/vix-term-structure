@@ -1,6 +1,6 @@
 # Order-Flow Volatility
 
-**Bottom line: this is worth running as a firm-owned feature-research side project. It already
+**This is worth running as a firm-owned feature-research side project. It already
 produces a usable ES volatility forecast, and it shows order flow adds a small but real signal
 over the standard benchmark. The next step is cross-asset flow, and the only thing I need is the
 peer data loaded.**
