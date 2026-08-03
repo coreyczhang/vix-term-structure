@@ -38,11 +38,26 @@ bars are across days. The target is forward only and every feature is backward, 
 leakage. The kill rule was fixed before running. An explicit market-regime label was also tested
 and added nothing, which confirms the model already uses those features.
 
+## The poker connection
+
+I proposed this project as a carry-over from my poker engine,
+[TiltStack](https://github.com/THETILTED1/TiltStack). The part that transfers is variance
+estimation. In poker you size a bet by how wide the range of outcomes is, not by one guess of the
+result. Here you size and time trades by how volatile the next few seconds will be.
+
+| TiltStack (poker) | This project |
+| --- | --- |
+| Judge how wild the hand is before betting | Judge how wild the next few seconds are before trading |
+| Read the table to gauge risk | Read the order flow to gauge risk |
+| Size the bet to volatility | Size and time the trade to volatility |
+
+Reading a single opponent does not carry over, since order flow is thousands of participants at
+once. The honest transfer is the variance thinking, and that is what this forecast does.
+
 ## Next
 
 Load NQ, VIX, and ZN and test cross-asset flow, since VIX is a volatility instrument and the
-natural place to look. Then an impact model to turn the 28% into basis points. The approach grew
-out of variance thinking from my poker engine, as origin only.
+natural place to look. Then an impact model to turn the 28% into basis points.
 
 ## Details
 
