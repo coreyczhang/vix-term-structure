@@ -1,7 +1,6 @@
 # A working short-term ES volatility forecast. Order flow adds a small gain.
 
-This project predicts how volatile ES will be over the next few seconds. Volatility means how
-much the price moves, up or down. It is easier to predict than direction. The desk can use it to
+This project predicts how volatile ES will be over the next few seconds. It is easier to predict than direction. The desk can use it to
 size trades and to trade at calmer moments.
 
 ## Recommendation
