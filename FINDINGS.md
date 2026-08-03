@@ -51,6 +51,28 @@ Trading in the calm windows cuts the volatility you trade through by about 27%. 
 not improve, so the value is lower volatility, not a tighter spread. Order flow picks slightly
 calmer windows than HAR, by about 1%.
 
+## 4. Market-regime typing adds nothing
+
+`scripts/regime_test.py --days 14 --k 4`. Cluster the market state into 4 regimes on the train
+days, add the regime label to the model, and compare.
+
+| horizon | base R2 | +regime R2 | regime gain | verdict |
+|---------|---------|------------|-------------|---------|
+| 1s  | +0.190 | +0.189 | -0.0004 | within noise |
+| 5s  | +0.248 | +0.249 | +0.0016 | within noise |
+| 10s | +0.357 | +0.355 | -0.0025 | within noise |
+| 30s | +0.379 | +0.377 | -0.0019 | within noise |
+
+The label adds nothing at any horizon. The boosted model already uses these features, so a
+discrete type throws away resolution instead of adding it. This matches the bucketing result in
+the toxicity project.
+
+The regimes are still real and readable. Sorted calm to busy by forward vol: a calm regime about
+32% of the time (forward vol 2.3e-04), a normal regime about 65% (3.0e-04), and a busy regime
+about 3% (7.2e-04). So market types exist and can be named. They just do not help the forecast
+beyond what the features already carry. This is the market-typing analog of poker opponent
+typing: useful for description, not for accuracy.
+
 ## Verdict
 
 A usable ES volatility forecast, with a real execution use and a small order-flow gain at short
