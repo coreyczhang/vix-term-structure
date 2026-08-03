@@ -70,8 +70,3 @@ part that carries over is judging risk from how wide the outcomes are.
 Add NQ and ZN and test whether other instruments' order flow helps predict ES volatility. VIX is
 the best one to add, because it is a volatility product, but it needs a Cboe feed. After that,
 turn the 28% into a dollar cost with an impact model.
-
-## Details
-
-The method, full tables, and how to run it are in the repo, in [METHOD.md](METHOD.md) and
-[FINDINGS.md](FINDINGS.md).
