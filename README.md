@@ -1,65 +1,76 @@
-# Order flow improves short-horizon ES volatility forecasts; the next step needs peer data
+# A working short-term ES volatility forecast. Order flow adds a small gain.
+
+This project predicts how volatile ES will be over the next few seconds. Volatility means how
+much the price moves, up or down. It is easier to predict than direction. The desk can use it to
+size trades and to trade at calmer moments.
 
 ## Recommendation
 
-Continue this as a firm-owned side project in the hft-features lab. It delivers a usable ES
-volatility forecast today and a measured read on what order flow adds. To go further I need the
-NQ, VIX, and ZN front months loaded into the store, the same ingest we already run for ES.
-Owner and effort: [name], about [rough estimate].
+Keep this as a firm-owned side project. It works today on real ES data. To go further I want to
+add three more instruments: NQ, VIX, and ZN. I can add NQ and ZN myself, because they are on the
+same CME feed as ES. VIX trades on Cboe, so it needs a feed we may not have yet.
 
-## 1. The forecast is usable now
+## What it does
 
-On 14 days of real ES, out of sample, it sorts the next window as calm or busy at AUC 0.83 to
-0.89. Most of that is the HAR benchmark, the standard volatility model, which alone reaches 0.83
-to 0.89; the order-flow work adds to it rather than creating it. Used for execution timing,
-trading in the forecast-calm windows cuts the volatility you trade through by about 28%, with a
-fold-level band of 22% to 33%. Not yet converted to basis points.
+I predict volatility over the next 1, 5, 10, and 30 seconds from the order book. I compare two
+models. The first is HAR, the standard way to predict volatility from recent volatility. It is
+the benchmark. The second adds order-flow features on top of HAR. The question is whether order
+flow helps.
 
-## 2. Order flow is a real but modest addition
+## Result 1: the forecast works
 
-Order flow adds a small, clean gain over HAR at the short horizons, driven by trade and quote
-intensity.
+I tested it on 14 days of real ES, always on days it was not trained on. It sorts the next window
+into calm or busy with a score (AUC) of 0.83 to 0.89, where 0.5 is a coin flip and 1.0 is
+perfect. Most of that score comes from HAR.
 
-| horizon | HAR AUC | HAR+flow AUC | AUC gain |
-|---------|---------|--------------|----------|
+It is useful in practice. If you trade only in the windows the model calls calm, you trade
+through about 28% less volatility than trading at random times. Across test days the range is 22%
+to 33%.
+
+## Result 2: order flow helps a little
+
+Order flow adds a small, real gain over HAR at the short horizons. The features that help are
+trade and quote activity, which is how busy the book is.
+
+| horizon | HAR score | HAR + flow score | gain from flow |
+|---------|-----------|------------------|----------------|
 | 1s  | 0.826 | 0.845 | +0.019 |
 | 5s  | 0.878 | 0.883 | +0.005 |
 | 10s | 0.886 | 0.892 | +0.006 |
 | 30s | 0.874 | 0.880 | +0.006 |
 
-The AUC gain is order flow minus HAR, same model on both sides. It clears its error bar at 1s
-and 10s and is positive but not significant at 5s and 30s. In variance-explained terms the R2
-gain is +0.05 at 1s and +0.04 at 10s, same pattern.
+The gain is solid at 1s and 10s. At 5s and 30s it is positive but too small to be sure.
 
-## Why believe it
+## Why you can trust it
 
-Same model on the baseline and the test, so the gain is the features and not the model. Error
-bars are across days. The target is forward only and every feature is backward, so there is no
-leakage. The kill rule was fixed before running. An explicit market-regime label was also tested
-and added nothing, which confirms the model already uses those features.
+The baseline and the test use the same model, so the gain is the features and not the model. The
+model trains on earlier days and is tested on later days, so it never sees the answer. Every
+score has error bars across days. I also tried labeling the market as calm, normal, or busy and
+feeding that in. It did not help, which shows the model already uses that information.
 
 ## The poker connection
 
 I proposed this project as a carry-over from my poker engine,
-[TiltStack](https://github.com/THETILTED1/TiltStack). The part that transfers is variance
-estimation. In poker you size a bet by how wide the range of outcomes is, not by one guess of the
-result. Here you size and time trades by how volatile the next few seconds will be.
+[TiltStack](https://github.com/THETILTED1/TiltStack). The idea that carries over is judging risk
+by how wide the range of outcomes is. In poker you bet more when the hand is calm and less when
+it is wild. Here you trade more when the next few seconds look calm and less when they look wild.
 
 | TiltStack (poker) | This project |
 | --- | --- |
 | Judge how wild the hand is before betting | Judge how wild the next few seconds are before trading |
-| Read the table to gauge risk | Read the order flow to gauge risk |
-| Size the bet to volatility | Size and time the trade to volatility |
+| Read the table to gauge risk | Read the order book to gauge risk |
+| Bet size follows the risk | Trade size and timing follow the risk |
 
-Reading a single opponent does not carry over, since order flow is thousands of participants at
-once. The honest transfer is the variance thinking, and that is what this forecast does.
+Reading one opponent does not carry over, because the order book is many traders at once. The
+part that carries over is judging risk from how wide the outcomes are.
 
 ## Next
 
-Load NQ, VIX, and ZN and test cross-asset flow, since VIX is a volatility instrument and the
-natural place to look. Then an impact model to turn the 28% into basis points.
+Add NQ and ZN and test whether other instruments' order flow helps predict ES volatility. VIX is
+the best one to add, because it is a volatility product, but it needs a Cboe feed. After that,
+turn the 28% into a dollar cost with an impact model.
 
 ## Details
 
-Method, full tables, and run instructions are in the repo, in [METHOD.md](METHOD.md) and
+The method, full tables, and how to run it are in the repo, in [METHOD.md](METHOD.md) and
 [FINDINGS.md](FINDINGS.md).
