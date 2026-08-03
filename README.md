@@ -40,7 +40,7 @@ trade and quote activity, which is how busy the book is.
 
 The gain is solid at 1s and 10s. At 5s and 30s it is positive but too small to be sure.
 
-## Why you can trust it
+## Caveats
 
 The baseline and the test use the same model, so the gain is the features and not the model. The
 model trains on earlier days and is tested on later days, so it's OOS and there's no lookahead. Every
