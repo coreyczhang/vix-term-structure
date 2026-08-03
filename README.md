@@ -31,14 +31,16 @@ to 33%.
 Order flow adds a small, real gain over HAR at the short horizons. The features that help are
 trade and quote activity, which is how busy the book is.
 
-| horizon | HAR score | HAR + flow score | gain from flow |
-|---------|-----------|------------------|----------------|
-| 1s  | 0.826 | 0.845 | +0.019 |
-| 5s  | 0.878 | 0.883 | +0.005 |
-| 10s | 0.886 | 0.892 | +0.006 |
-| 30s | 0.874 | 0.880 | +0.006 |
+| horizon | HAR score | HAR + flow score | gain from flow | range across days |
+|---------|-----------|------------------|----------------|-------------------|
+| 1s  | 0.826 | 0.845 | +0.019 | +0.011 to +0.027 |
+| 5s  | 0.878 | 0.883 | +0.005 | -0.000 to +0.010 |
+| 10s | 0.886 | 0.892 | +0.006 | +0.003 to +0.008 |
+| 30s | 0.874 | 0.880 | +0.006 | -0.000 to +0.012 |
 
-The gain is solid at 1s and 10s. At 5s and 30s it is positive but too small to be sure.
+The gain at 1s and 10s stays above zero across test days, so it is real. At 5s and 30s the range
+touches zero, so we cannot be sure, even though the average gain is about the same. That range is
+the only thing separating 10s from 30s here.
 
 ## Caveats
 
