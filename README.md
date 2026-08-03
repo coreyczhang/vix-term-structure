@@ -1,84 +1,50 @@
-# Order-Flow Volatility
-
-**This is worth running as a firm-owned feature-research side project. It already
-produces a usable ES volatility forecast, and it shows order flow adds a small but real signal
-over the standard benchmark. The next step is cross-asset flow, and the only thing I need is the
-peer data loaded.**
+# Order flow improves short-horizon ES volatility forecasts; the next step needs peer data
 
 ## Recommendation
 
-Keep this as a firm-owned side project in the hft-features lab. It delivers two things today: a
-volatility forecast the desk can use for sizing and execution timing, and a clear read on how
-much order flow adds as a feature. Neither needs new infrastructure.
+Continue this as a firm-owned side project in the hft-features lab. It delivers a usable ES
+volatility forecast today and a measured read on what order flow adds. To go further I need the
+NQ, VIX, and ZN front months loaded into the store, the same ingest we already run for ES.
+Owner and effort: [name], about [rough estimate].
 
-## Why it is worth it
+## 1. The forecast is usable now
 
-### 1. The forecast is strong and the desk can use it
+On 14 days of real ES, out of sample, it sorts the next window as calm or busy at AUC 0.83 to
+0.89. Most of that is the HAR benchmark, the standard volatility model, which alone reaches 0.83
+to 0.89; the order-flow work adds to it rather than creating it. Used for execution timing,
+trading in the forecast-calm windows cuts the volatility you trade through by about 28%, with a
+fold-level band of 22% to 33%. Not yet converted to basis points.
 
-On real ES, 14 days, out of sample, it sorts the next window as calm or busy at AUC 0.83 to
-0.89. Used for timing, trading in the calm windows cuts the volatility you trade through by
-about 27%. This is useful even though the earlier project showed we cannot predict short-term
-price direction.
+## 2. Order flow is a real but modest addition
 
-### 2. Order flow adds a real, modest signal
+Order flow adds a small, clean gain over HAR at the short horizons, driven by trade and quote
+intensity.
 
-Over the standard HAR benchmark, order flow adds a clean gain at 1s and 10s, driven by trade and
-quote intensity. At 5s and 30s the gain is positive but not significant yet. So order flow is a
-genuine feature contribution at the short end, and an add-on rather than the engine.
+| horizon | HAR AUC | HAR+flow AUC | AUC gain |
+|---------|---------|--------------|----------|
+| 1s  | 0.826 | 0.845 | +0.019 |
+| 5s  | 0.878 | 0.883 | +0.005 |
+| 10s | 0.886 | 0.892 | +0.006 |
+| 30s | 0.874 | 0.880 | +0.006 |
 
-### 3. The result is rigorous and honest
+The AUC gain is order flow minus HAR, same model on both sides. It clears its error bar at 1s
+and 10s and is positive but not significant at 5s and 30s. In variance-explained terms the R2
+gain is +0.05 at 1s and +0.04 at 10s, same pattern.
+
+## Why believe it
 
 Same model on the baseline and the test, so the gain is the features and not the model. Error
-bars across days, leakage-safe by construction, and a kill rule fixed before running. Where the
-signal does not resolve, the writeup says so.
+bars are across days. The target is forward only and every feature is backward, so there is no
+leakage. The kill rule was fixed before running. An explicit market-regime label was also tested
+and added nothing, which confirms the model already uses those features.
 
-### 4. It builds on the prior work
+## Next
 
-This is the successor to
-[opponent-modeled-toxicity](https://github.com/CoreyZhang76/opponent-modeled-toxicity), which
-was a clean null on price direction. The idea comes from my poker engine,
-[TiltStack](https://github.com/THETILTED1/TiltStack), and the transferable part is variance
-thinking: judge how wild the next moment is, then size to it. Reading an opponent does not carry
-over, and I do not claim it.
+Load NQ, VIX, and ZN and test cross-asset flow, since VIX is a volatility instrument and the
+natural place to look. Then an impact model to turn the 28% into basis points. The approach grew
+out of variance thinking from my poker engine, as origin only.
 
-## Next step and what I need
+## Details
 
-Cross-asset flow, using NQ, VIX, and ZN order flow to predict ES volatility, is the strongest
-lever to grow the order-flow signal. VIX is a volatility instrument, so it is the natural place
-to look. It needs the peer instruments loaded into the store. After that, turning the 27% into
-basis points with an impact model.
-
-## Method
-
-Three models, out of sample, walk-forward. HAR is the standard volatility benchmark, HAR boosted
-is the fair bar, and HAR plus flow is the test. The two boosted models differ only by the flow
-features, so the gain is the features and not the model. Detail in [METHOD.md](METHOD.md).
-
-## Results
-
-Full tables with error bars in [FINDINGS.md](FINDINGS.md).
-
-| horizon | HAR AUC | HAR+flow AUC | flow R2 gain |
-|---------|---------|--------------|--------------|
-| 1s  | 0.826 | 0.845 | +0.052 |
-| 10s | 0.886 | 0.892 | +0.039 |
-
-## Run
-
-```
-uv sync
-uv run python scripts/run_vol_es.py --days 10        # the three-model table
-uv run python scripts/robustness.py --days 14         # gain, folds, AUC, drivers
-uv run python scripts/execution_value.py --days 14    # the timing result
-```
-
-## Layout
-
-```
-README.md      this proposal
-METHOD.md      how the test works
-FINDINGS.md    the results
-src/ofv/       forward_rv.py (target), features.py (features + loader), arms.py (models)
-scripts/       run_vol_es.py, robustness.py, execution_value.py
-tests/         smoke tests
-```
+Method, full tables, and run instructions are in the repo, in [METHOD.md](METHOD.md) and
+[FINDINGS.md](FINDINGS.md).

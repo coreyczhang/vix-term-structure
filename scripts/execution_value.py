@@ -93,6 +93,13 @@ def main():
         bred = "" if g == "uniform" else f"{bm - u_bps:>+10.3f}"
         print(f"  {g:>8} {vm:>14.2e} {vred:>11} {bm:>16.4f} {bred:>11}")
 
+    # volatility reduction vs uniform, per fold, with an error bar on the headline number
+    uvec = np.array(vol["uniform"])
+    for g in ("calm_HAR", "calm_flow"):
+        red = (np.array(vol[g]) / uvec - 1) * 100
+        m, lo, hi = band(red)
+        print(f"\n{g} vol reduction vs uniform: {m:>+.1f}% [{lo:>+.1f}%, {hi:>+.1f}%]")
+
     # marginal value of the order-flow block, with fold-level error bars
     d_vol = np.array(vol["calm_HAR"]) - np.array(vol["calm_flow"])   # >0: flow picks calmer
     d_bps = np.array(bps["calm_HAR"]) - np.array(bps["calm_flow"])   # >0: flow picks cheaper

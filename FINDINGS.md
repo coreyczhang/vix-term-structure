@@ -29,8 +29,8 @@ folds+ is the share of the 13 folds where the gain is positive.
 |---------|-----------|------|--------|------|------|
 | 1s  | +0.052 | [+0.036, +0.069] | 0.92 | +0.019 | [+0.011, +0.027] |
 | 5s  | +0.060 | [-0.019, +0.139] | 0.85 | +0.005 | [-0.000, +0.010] |
-| 10s | +0.039 | [+0.000, +0.077] | 0.85 | +0.005 | [+0.003, +0.008] |
-| 30s | +0.082 | [-0.052, +0.217] | 0.69 | +0.005 | [-0.000, +0.012] |
+| 10s | +0.039 | [+0.000, +0.077] | 0.85 | +0.006 | [+0.003, +0.008] |
+| 30s | +0.082 | [-0.052, +0.217] | 0.69 | +0.006 | [-0.000, +0.012] |
 
 Clean at 1s and 10s. Positive but not significant at 5s and 30s. The features that help are
 trade and quote intensity: `n_bbo_changes_1s`, `trade_count_1s`, `trade_volume_1s`, `vpin_1s`.
@@ -47,9 +47,9 @@ model calls calmest, and measure what you trade through.
 | calm by HAR | 2.06e-04 | -27.2% | 0.216 |
 | calm by HAR+flow | 2.04e-04 | -28.0% | 0.218 |
 
-Trading in the calm windows cuts the volatility you trade through by about 27%. The spread does
-not improve, so the value is lower volatility, not a tighter spread. Order flow picks slightly
-calmer windows than HAR, by about 1%.
+Trading in the calm windows cuts the volatility you trade through by about 28%, with a 2-SEM
+band of 22% to 33% across folds. The spread does not improve, so the value is lower volatility,
+not a tighter spread. Order flow picks slightly calmer windows than HAR, by about 1%.
 
 ## 4. Market-regime typing adds nothing
 
@@ -77,13 +77,13 @@ typing: useful for description, not for accuracy.
 
 A usable ES volatility forecast, with a real execution use and a small order-flow gain at short
 horizons. Most of the power is HAR plus a boosted model. Order flow is an add-on, not the
-engine. The 27% is a risk reduction, not booked basis points yet.
+engine. The 28% is a risk reduction, not booked basis points yet.
 
 ## Next
 
 1. Cross-asset flow: NQ, VIX, and ZN flow to predict ES volatility. Best lever to grow the flow
    gain, since VIX is a volatility instrument. Needs the peer data loaded.
-2. Turn the 27% into basis points with an impact model.
+2. Turn the 28% into basis points with an impact model.
 3. A bigger flow feature set, fixed in advance.
 
 ## Run
