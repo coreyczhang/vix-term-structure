@@ -20,8 +20,7 @@ flow helps.
 ## Result 1: the forecast works
 
 I tested it on 14 days of real ES, always on days it was not trained on. It sorts the next window
-into calm or busy with a score (AUC) of 0.83 to 0.89, where 0.5 is a coin flip and 1.0 is
-perfect. Most of that score comes from HAR.
+into calm or busy with a score (AUC) of 0.83 to 0.89. Most of that score comes from HAR.
 
 It is useful in practice. If you trade only in the windows the model calls calm, you trade
 through about 28% less volatility than trading at random times. Across test days the range is 22%
@@ -44,11 +43,11 @@ The gain is solid at 1s and 10s. At 5s and 30s it is positive but too small to b
 ## Why you can trust it
 
 The baseline and the test use the same model, so the gain is the features and not the model. The
-model trains on earlier days and is tested on later days, so it never sees the answer. Every
+model trains on earlier days and is tested on later days, so it's OOS and there's no lookahead. Every
 score has error bars across days. I also tried labeling the market as calm, normal, or busy and
 feeding that in. It did not help, which shows the model already uses that information.
 
-## The poker connection
+## Poker
 
 I proposed this project as a carry-over from my poker engine,
 [TiltStack](https://github.com/THETILTED1/TiltStack). The idea that carries over is judging risk
