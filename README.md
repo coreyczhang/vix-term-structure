@@ -1,64 +1,67 @@
 # Order-Flow Volatility
 
-Firm-owned feature research for the hft-features lab, on futures order books. One question: do
-order-flow features help predict near-future volatility better than the standard benchmark? On
-real ES data the answer is yes, by a small amount, and the volatility forecast itself is strong
-enough to use.
+**Bottom line: this is worth running as a firm-owned feature-research side project. It already
+produces a usable ES volatility forecast, and it shows order flow adds a small but real signal
+over the standard benchmark. The next step is cross-asset flow, and the only thing I need is the
+peer data loaded.**
 
-## What it does
+## Recommendation
 
-Predicts how volatile ES will be over the next 1 to 30 seconds from order-book features, then
-checks whether order-flow features add anything over the standard volatility benchmark (HAR).
+Keep this as a firm-owned side project in the hft-features lab. It delivers two things today: a
+volatility forecast the desk can use for sizing and execution timing, and a clear read on how
+much order flow adds as a feature. Neither needs new infrastructure.
 
-## Why volatility
+## Why it is worth it
 
-The earlier project,
-[opponent-modeled-toxicity](https://github.com/CoreyZhang76/opponent-modeled-toxicity), showed
-we cannot beat the current features at predicting short-term price direction. Volatility is
-different. It is predictable, and the desk already uses a volatility forecast to size trades and
-to pick when to execute. So this is useful even where a direction forecast is not.
+### 1. The forecast is strong and the desk can use it
 
-## Poker origin
+On real ES, 14 days, out of sample, it sorts the next window as calm or busy at AUC 0.83 to
+0.89. Used for timing, trading in the calm windows cuts the volatility you trade through by
+about 27%. This is useful even though the earlier project showed we cannot predict short-term
+price direction.
 
-The idea comes from my poker engine, [TiltStack](https://github.com/THETILTED1/TiltStack). The
-useful part is estimating variance, not modeling an opponent. In poker you size a bet by how
-wide the range of outcomes is. Here you size and time trades by how volatile the next few
-seconds will be.
+### 2. Order flow adds a real, modest signal
 
-| TiltStack (poker) | This project |
-| --- | --- |
-| Judge the spread of outcomes before betting | Judge the spread of price moves before trading |
-| Read the table to gauge risk | Read the order flow to gauge risk |
-| Size the bet to volatility | Size and time the trade to volatility |
+Over the standard HAR benchmark, order flow adds a clean gain at 1s and 10s, driven by trade and
+quote intensity. At 5s and 30s the gain is positive but not significant yet. So order flow is a
+genuine feature contribution at the short end, and an add-on rather than the engine.
+
+### 3. The result is rigorous and honest
+
+Same model on the baseline and the test, so the gain is the features and not the model. Error
+bars across days, leakage-safe by construction, and a kill rule fixed before running. Where the
+signal does not resolve, the writeup says so.
+
+### 4. It builds on the prior work
+
+This is the successor to
+[opponent-modeled-toxicity](https://github.com/CoreyZhang76/opponent-modeled-toxicity), which
+was a clean null on price direction. The idea comes from my poker engine,
+[TiltStack](https://github.com/THETILTED1/TiltStack), and the transferable part is variance
+thinking: judge how wild the next moment is, then size to it. Reading an opponent does not carry
+over, and I do not claim it.
+
+## Next step and what I need
+
+Cross-asset flow, using NQ, VIX, and ZN order flow to predict ES volatility, is the strongest
+lever to grow the order-flow signal. VIX is a volatility instrument, so it is the natural place
+to look. It needs the peer instruments loaded into the store. After that, turning the 27% into
+basis points with an impact model.
 
 ## Method
 
-Three models, all tested out of sample on later days. The baseline and the test use the same
-model, so any gain is the features and not the model.
-
-1. HAR: the standard volatility benchmark, built from past volatility at several windows.
-2. HAR, boosted: same features, gradient boosting. The fair bar.
-3. HAR plus flow, boosted: adds the order-flow features.
-
-The result is the gap between 3 and 2. Details in [METHOD.md](METHOD.md).
+Three models, out of sample, walk-forward. HAR is the standard volatility benchmark, HAR boosted
+is the fair bar, and HAR plus flow is the test. The two boosted models differ only by the flow
+features, so the gain is the features and not the model. Detail in [METHOD.md](METHOD.md).
 
 ## Results
 
-Real ES, 14 days:
+Full tables with error bars in [FINDINGS.md](FINDINGS.md).
 
-- The forecast is strong. It sorts calm from busy windows with AUC 0.83 to 0.89.
-- Order flow adds a small, real gain at 1s and 10s. At 5s and 30s the gain is positive but not
-  significant.
-- Used for timing, trading in the calm windows cuts the volatility you trade through by about
-  27%.
-
-Full numbers in [FINDINGS.md](FINDINGS.md).
-
-## What you can deploy
-
-- A volatility forecast for ES that flags calm vs busy windows.
-- The order-flow features that help at short horizons, which are trade and quote intensity.
-- A forward-volatility target builder that works for any instrument in the store.
+| horizon | HAR AUC | HAR+flow AUC | flow R2 gain |
+|---------|---------|--------------|--------------|
+| 1s  | 0.826 | 0.845 | +0.052 |
+| 10s | 0.886 | 0.892 | +0.039 |
 
 ## Run
 
@@ -72,7 +75,7 @@ uv run python scripts/execution_value.py --days 14    # the timing result
 ## Layout
 
 ```
-README.md      this file
+README.md      this proposal
 METHOD.md      how the test works
 FINDINGS.md    the results
 src/ofv/       forward_rv.py (target), features.py (features + loader), arms.py (models)
