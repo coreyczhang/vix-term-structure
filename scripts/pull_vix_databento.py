@@ -1,12 +1,13 @@
 """Pull VIX futures (VX) from Databento for the cross-asset step.
 
-Dataset: XCBF.PITCH (Cboe Futures Exchange). Root: VX. Continuous symbology, calendar roll:
-VX.c.0 is the front month and VX.c.1 is the next. This pulls three things over the date range
-of the ES store:
+Dataset: XCBF.PITCH (Cboe Futures Exchange). Root: VX. Uses PARENT symbology (VX.FUT), which
+returns every listed VX futures contract in one request. We pick the front and next month by
+expiry from the definition schema, rather than relying on the continuous-symbology resolver,
+which was timing out server-side (504). This pulls, over the date range of the ES store:
 
-  1. definition   contract expiries, so we can get days-to-expiry for the constant-maturity blend
-  2. ohlcv-1s     1-second bars for the level (close), for front and next
-  3. trades + mbp-1 (optional, --flow)  the VX order flow, for the peer flow features
+  1. definition   contract expiries, so we can identify front/next and get days-to-expiry
+  2. ohlcv-1s     1-second bars for the level (close), all contracts
+  3. trades + mbp-1 (optional, --flow)  the VX order flow, all contracts (filter to front later)
 
 It needs DATABENTO_API_KEY in the environment and makes paid historical requests, so run it
 deliberately. Each schema is saved on its own and retried on transient errors, so a timeout on
@@ -58,23 +59,18 @@ def main():
     os.makedirs(args.out, exist_ok=True)
     print(f"pulling VX {args.start} to {args.end} into {args.out}/", flush=True)
 
-    base = {"dataset": "XCBF.PITCH", "stype_in": "continuous",
+    base = {"dataset": "XCBF.PITCH", "symbols": ["VX.FUT"], "stype_in": "parent",
             "start": args.start, "end": args.end}
-    front_next = ["VX.c.0", "VX.c.1"]
 
-    _fetch(client, args.out, "vx_definition.parquet", schema="definition",
-           symbols=front_next, **base)
-    _fetch(client, args.out, "vx_ohlcv_1s.parquet", schema="ohlcv-1s",
-           symbols=front_next, **base)
+    _fetch(client, args.out, "vx_definition.parquet", schema="definition", **base)
+    _fetch(client, args.out, "vx_ohlcv_1s.parquet", schema="ohlcv-1s", **base)
     if args.flow:
-        _fetch(client, args.out, "vx_trades.parquet", schema="trades",
-               symbols=["VX.c.0"], **base)
-        _fetch(client, args.out, "vx_mbp1.parquet", schema="mbp-1",
-               symbols=["VX.c.0"], **base)
+        _fetch(client, args.out, "vx_trades.parquet", schema="trades", **base)
+        _fetch(client, args.out, "vx_mbp1.parquet", schema="mbp-1", **base)
 
-    print("done. next: build the constant-maturity level with ofv.peer.constant_maturity_level "
-          "using the expiries, then as-of align it to ES event times with ofv.align.asof_align.",
-          flush=True)
+    print("done. next: from the definitions, pick the front and next contract by expiry, blend "
+          "their levels to 30 days with ofv.peer.constant_maturity_level, then as-of align to ES "
+          "event times with ofv.align.asof_align.", flush=True)
 
 
 if __name__ == "__main__":
