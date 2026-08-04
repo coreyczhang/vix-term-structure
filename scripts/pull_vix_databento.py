@@ -9,15 +9,35 @@ of the ES store:
   3. trades + mbp-1 (optional, --flow)  the VX order flow, for the peer flow features
 
 It needs DATABENTO_API_KEY in the environment and makes paid historical requests, so run it
-deliberately. It has not been run here, since there is no key in this environment.
+deliberately. Each schema is saved on its own and retried on transient errors, so a timeout on
+one does not lose the others.
 
-    export DATABENTO_API_KEY=...
-    uv run --extra databento python scripts/pull_vix_databento.py --start 2026-04-06 --end 2026-04-25
+    $env:DATABENTO_API_KEY = '...'                          # PowerShell
+    uv run --extra databento python scripts/pull_vix_databento.py --start 2026-04-06 --end 2026-04-07 --flow
 """
 from __future__ import annotations
 
 import argparse
 import os
+import time
+
+
+def _fetch(client, outdir, name, **kw):
+    """get_range with a few retries on transient errors; save parquet and print the columns."""
+    last = None
+    for attempt in range(1, 4):
+        try:
+            df = client.timeseries.get_range(**kw).to_df()
+            df.to_parquet(os.path.join(outdir, name))
+            print(f"wrote {name}: {len(df):,} rows | columns: {list(df.columns)}")
+            return df
+        except Exception as e:  # noqa: BLE001 - retry on any transient pull error
+            last = e
+            print(f"  {name}: attempt {attempt}/3 failed: {e}")
+            if attempt < 3:
+                time.sleep(5 * attempt)
+    print(f"  gave up on {name}: {last}")
+    return None
 
 
 def main():
@@ -36,32 +56,22 @@ def main():
     client = db.Historical(key)
     os.makedirs(args.out, exist_ok=True)
 
-    dataset = "XCBF.PITCH"
+    base = {"dataset": "XCBF.PITCH", "stype_in": "continuous",
+            "start": args.start, "end": args.end}
     front_next = ["VX.c.0", "VX.c.1"]
-    common = {"dataset": dataset, "symbols": front_next, "stype_in": "continuous",
-              "start": args.start, "end": args.end}
 
-    # 1. expiries, for days-to-expiry in the constant-maturity blend
-    defs = client.timeseries.get_range(schema="definition", **common).to_df()
-    defs.to_parquet(os.path.join(args.out, "vx_definition.parquet"))
-
-    # 2. level: 1-second bars, front and next
-    lvl = client.timeseries.get_range(schema="ohlcv-1s", **common).to_df()
-    lvl.to_parquet(os.path.join(args.out, "vx_ohlcv_1s.parquet"))
-
-    # 3. optional: front-month order flow
+    _fetch(client, args.out, "vx_definition.parquet", schema="definition",
+           symbols=front_next, **base)
+    _fetch(client, args.out, "vx_ohlcv_1s.parquet", schema="ohlcv-1s",
+           symbols=front_next, **base)
     if args.flow:
-        front = {"dataset": dataset, "symbols": ["VX.c.0"], "stype_in": "continuous",
-                 "start": args.start, "end": args.end}
-        client.timeseries.get_range(schema="trades", **front).to_df().to_parquet(
-            os.path.join(args.out, "vx_trades.parquet"))
-        client.timeseries.get_range(schema="mbp-1", **front).to_df().to_parquet(
-            os.path.join(args.out, "vx_mbp1.parquet"))
+        _fetch(client, args.out, "vx_trades.parquet", schema="trades",
+               symbols=["VX.c.0"], **base)
+        _fetch(client, args.out, "vx_mbp1.parquet", schema="mbp-1",
+               symbols=["VX.c.0"], **base)
 
-    print(f"wrote to {args.out}: definition, ohlcv-1s"
-          + (", trades, mbp-1" if args.flow else ""))
-    print("next: build the constant-maturity level with ofv.peer.constant_maturity_level using "
-          "the expiries, then as-of align it to ES event times with ofv.align.asof_align.")
+    print("done. next: build the constant-maturity level with ofv.peer.constant_maturity_level "
+          "using the expiries, then as-of align it to ES event times with ofv.align.asof_align.")
 
 
 if __name__ == "__main__":
