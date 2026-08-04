@@ -10,6 +10,10 @@ dependencies = [
     "pyarrow>=15",       # parquet feature stores
 ]
 
+[project.optional-dependencies]
+# Only needed to pull the VIX futures peer data; the core project does not require it.
+databento = ["databento>=0.34"]
+
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.5"]
 
