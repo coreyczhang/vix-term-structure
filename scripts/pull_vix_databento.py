@@ -27,16 +27,17 @@ def _fetch(client, outdir, name, **kw):
     last = None
     for attempt in range(1, 4):
         try:
+            print(f"{name}: requesting (attempt {attempt}/3)...", flush=True)
             df = client.timeseries.get_range(**kw).to_df()
             df.to_parquet(os.path.join(outdir, name))
-            print(f"wrote {name}: {len(df):,} rows | columns: {list(df.columns)}")
+            print(f"wrote {name}: {len(df):,} rows | columns: {list(df.columns)}", flush=True)
             return df
         except Exception as e:  # noqa: BLE001 - retry on any transient pull error
             last = e
-            print(f"  {name}: attempt {attempt}/3 failed: {e}")
+            print(f"  {name}: attempt {attempt}/3 failed: {e}", flush=True)
             if attempt < 3:
                 time.sleep(5 * attempt)
-    print(f"  gave up on {name}: {last}")
+    print(f"  gave up on {name}: {last}", flush=True)
     return None
 
 
@@ -55,6 +56,7 @@ def main():
         raise SystemExit("set DATABENTO_API_KEY in the environment first")
     client = db.Historical(key)
     os.makedirs(args.out, exist_ok=True)
+    print(f"pulling VX {args.start} to {args.end} into {args.out}/", flush=True)
 
     base = {"dataset": "XCBF.PITCH", "stype_in": "continuous",
             "start": args.start, "end": args.end}
@@ -71,7 +73,8 @@ def main():
                symbols=["VX.c.0"], **base)
 
     print("done. next: build the constant-maturity level with ofv.peer.constant_maturity_level "
-          "using the expiries, then as-of align it to ES event times with ofv.align.asof_align.")
+          "using the expiries, then as-of align it to ES event times with ofv.align.asof_align.",
+          flush=True)
 
 
 if __name__ == "__main__":
