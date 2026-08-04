@@ -73,11 +73,41 @@ about 3% (7.2e-04). So market types exist and can be named. They just do not hel
 beyond what the features already carry. This is the market-typing analog of poker opponent
 typing: useful for description, not for accuracy.
 
+## 5. Day-to-day stability
+
+`scripts/robustness_stability.py --days 14`. Per test day, not just the mean. Two different
+things vary, and separating them matters.
+
+First, the absolute skill swings by day. At 10s the HAR AUC ranges from 0.785 to 0.977 across the
+13 test days. So a single headline AUC is misleading. Report the range or the median, not a point.
+
+Second, the flow gain is steadier at the short horizons. Below is the fraction of days with a
+positive gain and a day-block bootstrap 95% interval for the mean, resampling whole days so the
+overlap inside a day is respected:
+
+| horizon | mean gain (AUC) | range across days | days positive | bootstrap 95% |
+|---------|-----------------|-------------------|---------------|---------------|
+| 1s  | +0.019 | -0.015 to +0.037 | 12/13 | [+0.011, +0.026] |
+| 5s  | +0.005 | -0.011 to +0.020 |  9/13 | [+0.000, +0.010] |
+| 10s | +0.006 | -0.003 to +0.014 | 12/13 | [+0.003, +0.008] |
+| 30s | +0.006 | -0.008 to +0.035 |  9/13 | [+0.001, +0.013] |
+
+At 1s and 10s the gain is positive on 12 of 13 days and the bootstrap interval clears zero. At 5s
+and 30s it is positive on 9 of 13 and swings more, so those stay unresolved.
+
+Caveat: this is within a single 14-day window. The bootstrap resamples those days, so it measures
+day-to-day sampling variability, not a different month or regime. Cross-window robustness needs
+data outside this window and is not tested yet.
+
 ## Verdict
 
 A usable ES volatility forecast, with a real execution use and a small order-flow gain at short
 horizons. Most of the power is HAR plus a boosted model. Order flow is an add-on, not the
 engine. The 28% is a risk reduction, not booked basis points yet.
+
+Two stability notes for anyone quoting this. The absolute skill is regime-dependent, so report
+the AUC as a range, not a point. And the order-flow gain holds day to day at 1s and 10s but only
+within this one window; a different month is not yet tested.
 
 ## Next
 
@@ -93,4 +123,5 @@ uv sync
 uv run python scripts/run_vol_es.py --days 10
 uv run python scripts/robustness.py --days 14
 uv run python scripts/execution_value.py --days 14
+uv run python scripts/robustness_stability.py --days 14
 ```
