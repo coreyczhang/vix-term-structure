@@ -20,3 +20,4 @@ reports/
 .idea/
 .pytest_cache/
 .ruff_cache/
+peer_vx/
