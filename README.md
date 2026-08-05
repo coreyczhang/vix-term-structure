@@ -70,4 +70,5 @@ Cross-asset VIX has now been tested three ways (level, change, and front-month f
 nothing to HAR on this window, so it is not the lever. See [FINDINGS.md](FINDINGS.md). The open
 cross-asset question is NQ and ZN flow, a different mechanism, and whether VIX behaves differently
 in a vol spike or at longer horizons. Separately, turn the 28% timing result into a dollar cost
-with an impact model.
+with an impact model. The full multi-month plan, with the pre-registered question and kill for
+each phase, is in [ROADMAP.md](ROADMAP.md).
