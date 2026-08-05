@@ -66,6 +66,8 @@ part that carries over is judging risk from how wide the outcomes are.
 
 ## Next
 
-Add NQ and ZN and test whether other instruments' order flow helps predict ES volatility. VIX is
-the best one to add, because it is a volatility product, but it needs a Cboe feed. After that,
-turn the 28% into a dollar cost with an impact model.
+Cross-asset VIX has now been tested three ways (level, change, and front-month flow) and adds
+nothing to HAR on this window, so it is not the lever. See [FINDINGS.md](FINDINGS.md). The open
+cross-asset question is NQ and ZN flow, a different mechanism, and whether VIX behaves differently
+in a vol spike or at longer horizons. Separately, turn the 28% timing result into a dollar cost
+with an impact model.

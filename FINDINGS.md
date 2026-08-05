@@ -99,11 +99,36 @@ Caveat: this is within a single 14-day window. The bootstrap resamples those day
 day-to-day sampling variability, not a different month or regime. Cross-window robustness needs
 data outside this window and is not tested yet.
 
+## 6. Cross-asset VIX adds nothing on this window
+
+`scripts/peer_vol_es.py` and `scripts/peer_flow_vol_es.py --days 14`. The 30-day constant-maturity
+VIX (front and next VX futures, blended in variance space) and front-month VX order flow, as-of
+aligned to ES. Three ways to use VIX, same-model marginal R2 over HAR:
+
+| VIX feature | 1s | 5s | 10s | 30s | verdict |
+|-------------|----|----|-----|-----|---------|
+| level       | -0.09 | -0.64 | -1.31 | -3.75 | hurts |
+| change (60s) | +0.006 | +0.051 | +0.038 | +0.007 | within noise |
+| front-month flow | +0.004 | -0.024 | -0.016 | +0.022 | within noise |
+
+The raw level hurts, badly and worse with horizon, because it is a cross-day level (VIX drifted
+23.7 to 20.3 over the window) that the model overfits in-sample and extrapolates out of sample.
+The stationary forms, the 60s change and the VX flow, do not hurt but do not clear zero either.
+
+So cross-asset VIX, in any form tested, does not add to HAR for ES short-horizon realized vol on
+this window. It is a clean null. This makes sense: VIX is a slow monthly implied-vol object, and
+at 1 to 30 second horizons the ES book's own dynamics dominate, which HAR already captures.
+
+Caveats, as caveats not escape hatches: 14 calm days (VIX 20 to 24); a vol spike might behave
+differently, and horizons beyond a minute are untested. Three honest forms are enough to call it
+here rather than grind feature variants until one clears zero.
+
 ## Verdict
 
 A usable ES volatility forecast, with a real execution use and a small order-flow gain at short
 horizons. Most of the power is HAR plus a boosted model. Order flow is an add-on, not the
-engine. The 28% is a risk reduction, not booked basis points yet.
+engine. The 28% is a risk reduction, not booked basis points yet. Cross-asset VIX was tested
+three ways and adds nothing on this window.
 
 Two stability notes for anyone quoting this. The absolute skill is regime-dependent, so report
 the AUC as a range, not a point. And the order-flow gain holds day to day at 1s and 10s but only
@@ -111,10 +136,13 @@ within this one window; a different month is not yet tested.
 
 ## Next
 
-1. Cross-asset flow: NQ, VIX, and ZN flow to predict ES volatility. Best lever to grow the flow
-   gain, since VIX is a volatility instrument. Needs the peer data loaded.
-2. Turn the 28% into basis points with an impact model.
-3. A bigger flow feature set, fixed in advance.
+1. Cross-asset VIX was tested and is null here, so it is not the lever. NQ and ZN flow are still
+   untested and are a different mechanism (index and rate peers may lead ES intraday, unlike the
+   slow VIX), so they are the remaining cross-asset question.
+2. Retest cross-asset in a vol spike and at minute-plus horizons, where VIX might behave
+   differently than on these calm days.
+3. Turn the 28% into basis points with an impact model.
+4. A bigger ES flow feature set, fixed in advance.
 
 ## Run
 
@@ -124,4 +152,6 @@ uv run python scripts/run_vol_es.py --days 10
 uv run python scripts/robustness.py --days 14
 uv run python scripts/execution_value.py --days 14
 uv run python scripts/robustness_stability.py --days 14
+uv run python scripts/peer_vol_es.py --peer-dir peer_vx --days 14   # cross-asset VIX (needs the pull)
+uv run python scripts/peer_flow_vol_es.py --days 14                 # cross-asset VX flow (local VIX data)
 ```
