@@ -9,6 +9,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
+from .families import FAMILIES
 from .forward_rv import log_rv_target
 
 STORE_DEFAULT = r"F:\czhang\features\ES-2026-04-full"
@@ -16,13 +17,20 @@ STORE_DEFAULT = r"F:\czhang\features\ES-2026-04-full"
 # Backward realized-vol ladder: the intraday HAR benchmark.
 HAR = ["realized_vol_10ms", "realized_vol_100ms", "realized_vol_1s", "realized_vol_10s"]
 
-# Order-flow block: intensity, imbalance, and book-churn features theory ties to volatility.
-FLOW = [
+# The first order-flow block we used (15 features). Kept for the ablation comparison in
+# curated_block_es.py; superseded by the curated block below.
+FLOW_LEGACY15 = [
     "ofi_100ms", "ofi_1s", "vpin_100ms", "vpin_1s",
     "signed_volume_1s", "trade_volume_1s", "trade_count_1s", "n_bbo_changes_1s",
     "spread_ticks", "imbalance_l1", "book_pressure", "book_revision_burst_5ms",
     "time_since_last_trade_us", "consecutive_same_side_trades", "tick_runs_n100",
 ]
+
+# The adopted order-flow block (curated6): the families that added over HAR in the ablation,
+# dropping the level-like MSP features that extrapolate. See FINDINGS.md sections 7 and 8.
+FLOW = list(dict.fromkeys(
+    FAMILIES["queue"] + FAMILIES["trade_flow"] + FAMILIES["order_events"]
+    + FAMILIES["imbalance"] + FAMILIES["book_shape"] + FAMILIES["ofi"]))
 
 FWD_H = {"rv_fwd_1s": 1.0, "rv_fwd_5s": 5.0, "rv_fwd_10s": 10.0, "rv_fwd_30s": 30.0}
 EPS = 1e-9

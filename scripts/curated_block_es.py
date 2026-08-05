@@ -26,7 +26,7 @@ from sklearn.metrics import roc_auc_score
 
 from ofv.arms import GBM_KW, oos_r2
 from ofv.families import ALL_FLOW, FAMILIES
-from ofv.features import FLOW, FWD_H, HAR, STORE_DEFAULT
+from ofv.features import FLOW, FLOW_LEGACY15, FWD_H, HAR, STORE_DEFAULT
 from ofv.forward_rv import log_rv_target
 
 HORIZONS = ["rv_fwd_1s", "rv_fwd_10s"]
@@ -38,13 +38,13 @@ def _dedup(cols):
 
 
 BLOCKS = {
-    "current15": FLOW,
+    "current15": FLOW_LEGACY15,
     "queue": FAMILIES["queue"],
     "curated3": _dedup(FAMILIES["queue"] + FAMILIES["trade_flow"] + FAMILIES["order_events"]),
     "curated6": _dedup(FAMILIES["queue"] + FAMILIES["trade_flow"] + FAMILIES["order_events"]
                        + FAMILIES["imbalance"] + FAMILIES["book_shape"] + FAMILIES["ofi"]),
 }
-NEED = sorted(set(META + HAR + FLOW + ALL_FLOW))
+NEED = sorted(set(META + HAR + FLOW + FLOW_LEGACY15 + ALL_FLOW))
 
 
 def load_ext(fp, cap):
@@ -59,7 +59,7 @@ def load_ext(fp, cap):
     for name, h in FWD_H.items():
         if name in HORIZONS:
             df[name] = log_rv_target(ts, mid, h, seconds_until_close=close)
-    cols = sorted(set(HAR + FLOW + ALL_FLOW)) + HORIZONS
+    cols = sorted(set(HAR + FLOW + FLOW_LEGACY15 + ALL_FLOW)) + HORIZONS
     clean = df[cols].replace([np.inf, -np.inf], np.nan)
     df = df.loc[clean.notna().all(axis=1)].reset_index(drop=True)
     if len(df) > cap:

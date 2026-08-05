@@ -20,13 +20,14 @@ from sklearn.metrics import roc_auc_score
 
 from ofv.arms import GBM_KW, oos_r2
 from ofv.families import ALL_FLOW, FAMILIES
-from ofv.features import FLOW, HAR, STORE_DEFAULT, load_day
+from ofv.features import FLOW_LEGACY15, HAR, STORE_DEFAULT, load_day
 
 HORIZONS = ["rv_fwd_1s", "rv_fwd_10s"]
 CURATED6 = list(dict.fromkeys(
     FAMILIES["queue"] + FAMILIES["trade_flow"] + FAMILIES["order_events"]
     + FAMILIES["imbalance"] + FAMILIES["book_shape"] + FAMILIES["ofi"]))
-BLOCKS = {"current15": FLOW, "curated6": CURATED6}
+BLOCKS = {"current15": FLOW_LEGACY15, "curated6": CURATED6}
+KEEP = list(dict.fromkeys(ALL_FLOW + FLOW_LEGACY15))
 
 
 def big_days(store, cap):
@@ -34,7 +35,7 @@ def big_days(store, cap):
     for f in sorted(glob.glob(os.path.join(store, "*.parquet"))):
         if os.path.getsize(f) <= 200 * 1024**2:
             continue
-        d = load_day(f, cap=cap, keep_extra=ALL_FLOW)
+        d = load_day(f, cap=cap, keep_extra=KEEP)
         if d is not None:
             out.append((os.path.basename(f).split("_")[1], d))
     return out
