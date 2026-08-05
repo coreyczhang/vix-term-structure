@@ -77,7 +77,8 @@ is in [ROADMAP.md](ROADMAP.md).
 
 `src/ofv/` holds the reusable pieces:
 - `forward_rv.py` builds the volatility target, `features.py` the feature lists and day loader,
-  `arms.py` the models and scoring, `align.py` and `peer.py` the cross-asset helpers.
+  `arms.py` the models and scoring, `families.py` the named feature groups, `align.py` and
+  `peer.py` the cross-asset helpers.
 
 `scripts/` is one script per question:
 - `run_vol_es.py` does order flow beat HAR (the three-model table)
@@ -86,6 +87,7 @@ is in [ROADMAP.md](ROADMAP.md).
 - `robustness_stability.py` how much the numbers move day to day
 - `cross_month.py` does the April model still work in May
 - `flow_families_es.py` which families of features add over HAR
+- `curated_block_es.py` does a curated feature block beat the 15-feature one
 - `regime_test.py` does a calm/normal/busy label help (it does not)
 - `peer_vol_es.py` and `peer_flow_vol_es.py` cross-asset VIX level and VX flow
 - `pull_vix_databento.py` pull the VIX futures data
