@@ -6,7 +6,8 @@ expiry from the definition schema, rather than relying on the continuous-symbolo
 which was timing out server-side (504). This pulls, over the date range of the ES store:
 
   1. definition   contract expiries, so we can identify front/next and get days-to-expiry
-  2. ohlcv-1s     1-second bars for the level (close), all contracts
+  2. bbo-1s       1-second top of book (bid/ask), all contracts, for the level and spread
+                  (matches the local VIX_bbo_1s format already on the research server)
   3. trades + mbp-1 (optional, --flow)  the VX order flow, all contracts (filter to front later)
 
 It needs DATABENTO_API_KEY in the environment and makes paid historical requests, so run it
@@ -63,7 +64,7 @@ def main():
             "start": args.start, "end": args.end}
 
     _fetch(client, args.out, "vx_definition.parquet", schema="definition", **base)
-    _fetch(client, args.out, "vx_ohlcv_1s.parquet", schema="ohlcv-1s", **base)
+    _fetch(client, args.out, "vx_bbo_1s.parquet", schema="bbo-1s", **base)
     if args.flow:
         _fetch(client, args.out, "vx_trades.parquet", schema="trades", **base)
         _fetch(client, args.out, "vx_mbp1.parquet", schema="mbp-1", **base)
