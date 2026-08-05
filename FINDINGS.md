@@ -163,10 +163,33 @@ Three things to take from it:
 So the useful block is HAR plus queue, trade flow, and order events, not the level-like MSP
 features. Watch any slow, level-like feature for the same extrapolation trap.
 
+## 8. A curated block beats the 15-feature one
+
+`scripts/curated_block_es.py --days 14`. Following the family scan, this compares the block used
+so far (current15) against curated blocks that drop the harmful MSP features. Gain over HAR, same
+model, at 1s and 10s.
+
+| block | 1s R2 gain | 1s AUC gain | 10s R2 gain | 10s AUC gain |
+|-------|------------|-------------|-------------|--------------|
+| current15 (15 feats) | +0.050 | +0.018 | +0.028 | +0.003 |
+| curated3 (36 feats)  | +0.054 | +0.023 | +0.067 | +0.012 |
+| curated6 (63 feats)  | +0.060 | +0.025 | +0.088 | +0.015 |
+
+curated3 is queue plus trade flow plus order events; curated6 adds imbalance, book shape, and OFI.
+
+The curated blocks beat the 15-feature block on both R2 and AUC at both horizons, and the bands
+clear zero. The lift is biggest at 10s, where curated6 roughly triples the gain over the
+15-feature block. Queue on its own is weaker than the 15-feature block, so it is the combination
+that wins, and dropping the level-like MSP features is what keeps it clean.
+
+So the order-flow contribution was understated by the feature set, not by the method. The block to
+adopt is curated6. The single-window caveat still applies, so this should be checked on another
+month before it is locked into the deployable model.
+
 ## Verdict
 
-A usable ES volatility forecast, with a real execution use and a small order-flow gain at short
-horizons. Most of the power is HAR plus a boosted model. Order flow is an add-on, not the
+A usable ES volatility forecast, with a real execution use and an order-flow gain at short
+horizons that is larger with the right feature set than the 15-feature block first suggested. Most of the power is HAR plus a boosted model. Order flow is an add-on, not the
 engine. The 28% is a risk reduction, not booked basis points yet. Cross-asset VIX was tested
 three ways and adds nothing on this window.
 
@@ -195,5 +218,6 @@ uv run python scripts/robustness_stability.py --days 14
 uv run python scripts/peer_vol_es.py --peer-dir peer_vx --days 14   # cross-asset VIX (needs the pull)
 uv run python scripts/peer_flow_vol_es.py --days 14                 # cross-asset VX flow (local VIX data)
 uv run python scripts/flow_families_es.py --days 14                 # which feature families add over HAR
+uv run python scripts/curated_block_es.py --days 14                 # does a curated block beat the 15-feature one
 uv run python scripts/cross_month.py                                # does the April model hold in May
 ```
