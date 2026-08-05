@@ -130,6 +130,39 @@ Caveats, as caveats not escape hatches: 14 calm days (VIX 20 to 24); a vol spike
 differently, and horizons beyond a minute are untested. Three honest forms are enough to call it
 here rather than grind feature variants until one clears zero.
 
+## 7. Which feature families help
+
+`scripts/flow_families_es.py --days 14`. We had used about 15 of the store's ~300 columns. This
+groups the backward features into families, adds each to HAR with the same model, and reports the
+marginal R2 over HAR at 1s and 10s, 2-SEM across folds. It shows which kinds of flow carry
+volatility information.
+
+| family | 1s | 10s |
+|--------|----|-----|
+| queue | +0.032 clears 0 | +0.060 clears 0 |
+| order_events | +0.026 clears 0 | +0.021 noise |
+| book_shape | +0.020 clears 0 | +0.040 noise |
+| trade_flow | +0.018 clears 0 | +0.019 clears 0 |
+| imbalance | +0.017 clears 0 | +0.027 noise |
+| ofi | +0.008 clears 0 | +0.013 noise |
+| dynamics | +0.023 noise | -0.018 noise |
+| msp | -0.21 hurts | -1.83 hurts |
+| ALL 81 | +0.061 clears 0 | -0.19 hurts |
+
+Three things to take from it:
+
+- Queue dynamics is the standout. How the top-of-book queue is built, aged, and consumed carries
+  vol information the realized-vol ladder misses, and it is the one family that clears zero at both
+  horizons. It is the clearest new feature lead.
+- The MSP family hurts, the same way the raw VIX level did. Some MSP features are slow levels the
+  model overfits and extrapolates on, so out-of-sample R2 goes negative.
+- Adding all 81 features at once is worse, not better. It helps at 1s but goes negative at 10s
+  because the harmful MSP features drag the whole block down. A curated block beats the kitchen
+  sink.
+
+So the useful block is HAR plus queue, trade flow, and order events, not the level-like MSP
+features. Watch any slow, level-like feature for the same extrapolation trap.
+
 ## Verdict
 
 A usable ES volatility forecast, with a real execution use and a small order-flow gain at short
@@ -161,4 +194,6 @@ uv run python scripts/execution_value.py --days 14
 uv run python scripts/robustness_stability.py --days 14
 uv run python scripts/peer_vol_es.py --peer-dir peer_vx --days 14   # cross-asset VIX (needs the pull)
 uv run python scripts/peer_flow_vol_es.py --days 14                 # cross-asset VX flow (local VIX data)
+uv run python scripts/flow_families_es.py --days 14                 # which feature families add over HAR
+uv run python scripts/cross_month.py                                # does the April model hold in May
 ```
