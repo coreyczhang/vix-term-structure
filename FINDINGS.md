@@ -99,6 +99,13 @@ Caveat: this is within a single 14-day window. The bootstrap resamples those day
 day-to-day sampling variability, not a different month or regime. Cross-window robustness needs
 data outside this window and is not tested yet.
 
+An out-of-month check (`scripts/cross_month.py`: train on all of April, test on May) is directional
+only, since May has just two complete days. It is reassuring. The April-trained forecaster does not
+break in May: R2 stays positive on both days and the flow gain stays positive at every horizon,
+about +0.02 to +0.07. Skill is regime-dependent as expected, strong on 2026-05-11 (HAR AUC 0.87 to
+0.95, in or above the April range) and weaker on 2026-05-13 (0.72 to 0.79, on a smaller file that
+may be a partial day). A real cross-regime verdict still needs more May days generated.
+
 ## 6. Cross-asset VIX adds nothing on this window
 
 `scripts/peer_vol_es.py` and `scripts/peer_flow_vol_es.py --days 14`. The 30-day constant-maturity

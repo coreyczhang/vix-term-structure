@@ -4,8 +4,8 @@ Trains HAR and HAR+flow on every usable day of one store (April) and tests on th
 (May). Only a couple of May days are complete, so this is a directional cross-regime signal, not
 a verdict with error bars. Reports per test day so the day-to-day result is visible.
 
-    uv run python scripts/cross_month.py --train-store F:\czhang\features\ES-2026-04-full \
-        --test-store F:\czhang\features\ES-2026-05-week
+    uv run python scripts/cross_month.py --train-store F:/czhang/features/ES-2026-04-full
+        --test-store F:/czhang/features/ES-2026-05-week
 """
 from __future__ import annotations
 
