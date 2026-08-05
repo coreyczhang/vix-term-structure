@@ -70,5 +70,25 @@ Cross-asset VIX has now been tested three ways (level, change, and front-month f
 nothing to HAR on this window, so it is not the lever. See [FINDINGS.md](FINDINGS.md). The open
 cross-asset question is NQ and ZN flow, a different mechanism, and whether VIX behaves differently
 in a vol spike or at longer horizons. Separately, turn the 28% timing result into a dollar cost
-with an impact model. The full multi-month plan, with the pre-registered question and kill for
-each phase, is in [ROADMAP.md](ROADMAP.md).
+with an impact model. The full multi-month plan, with what each phase tests and when to drop it,
+is in [ROADMAP.md](ROADMAP.md).
+
+## Repo layout
+
+`src/ofv/` holds the reusable pieces:
+- `forward_rv.py` builds the volatility target, `features.py` the feature lists and day loader,
+  `arms.py` the models and scoring, `align.py` and `peer.py` the cross-asset helpers.
+
+`scripts/` is one script per question:
+- `run_vol_es.py` does order flow beat HAR (the three-model table)
+- `robustness.py` full battery: gain, folds, AUC, and the drivers
+- `execution_value.py` the timing result (how much less volatility you trade through)
+- `robustness_stability.py` how much the numbers move day to day
+- `cross_month.py` does the April model still work in May
+- `flow_families_es.py` which families of features add over HAR
+- `regime_test.py` does a calm/normal/busy label help (it does not)
+- `peer_vol_es.py` and `peer_flow_vol_es.py` cross-asset VIX level and VX flow
+- `pull_vix_databento.py` pull the VIX futures data
+
+Docs: `METHOD.md` how the test works, `FINDINGS.md` the results, `ROADMAP.md` the plan,
+`DATABENTO.md` the data pull.

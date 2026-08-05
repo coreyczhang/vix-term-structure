@@ -1,14 +1,15 @@
 # Roadmap
 
-A multi-month plan built off the futures order-book feature research. Living document: each phase
-states a pre-registered question and a kill, so we check against it rather than drift.
+A multi-month plan for the project. Each phase lists the question it answers and the rule for
+when to drop it, so we can check progress against it instead of drifting. "Drop it" means: if the
+test does not clear its bar, we stop that thread and write down why, rather than keep pushing.
 
-## North star
+## Goal
 
-A validated, regime-robust short-horizon volatility forecast for the futures book, and, as the
-features-research output, a clear map of which order-flow features add to vol prediction, at which
-horizons, in which regimes. That map is the durable deliverable to the lab; the forecast and the
-execution-timing use are what make it matter to the desk.
+A short-horizon volatility forecast for the futures book that holds up across different market
+conditions, and, as the research output, a clear map of which order-flow features help predict
+volatility, at which horizons, and in which conditions. That map is the lasting output for the
+lab; the forecast and the execution-timing use are what make it useful day to day.
 
 ## How this stays aligned
 
