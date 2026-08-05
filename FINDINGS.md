@@ -183,8 +183,14 @@ clear zero. The lift is biggest at 10s, where curated6 roughly triples the gain 
 that wins, and dropping the level-like MSP features is what keeps it clean.
 
 So the order-flow contribution was understated by the feature set, not by the method. The block to
-adopt is curated6. The single-window caveat still applies, so this should be checked on another
-month before it is locked into the deployable model.
+adopt is curated6.
+
+An out-of-month check (`scripts/curated_cross_month.py`, train on April, test on the two May days)
+supports that. Both blocks stay positive over HAR on both May days, so the flow contribution is
+not April-only. And curated6 keeps a bigger gain than the 15-feature block on three of the four
+day-and-horizon cells, clearly at 10s on 2026-05-13 (R2 +0.11 vs +0.04, AUC +0.037 vs +0.019). The
+one exception is 2026-05-11 at 10s, where the 15-feature block had the better AUC. Two May days, so
+directional, but it points the right way rather than looking like April overfitting.
 
 ## Verdict
 
