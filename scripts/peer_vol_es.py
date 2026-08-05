@@ -90,46 +90,50 @@ def main():
 
     files = sorted(f for f in glob.glob(os.path.join(args.store, "*.parquet"))
                    if os.path.getsize(f) > 200 * 1024**2)[:args.days]
-    days = []
+    days, dates = [], []
     for f in files:
         d = load_day(f, cap=args.cap, keep_extra=["ts_event_utc"])
-        if d is not None:
-            d["cm_vix"] = cm_vix_for(d["ts_event_utc"].to_numpy("int64"), expiry_by_id, bbo)
-            days.append(d)
+        if d is None:
+            continue
+        ts = d["ts_event_utc"].to_numpy("int64")
+        cm = cm_vix_for(ts, expiry_by_id, bbo)
+        d["cm_vix"] = cm                                              # level
+        d["cm_chg"] = cm - asof_align(ts - 60_000_000_000, ts, cm)    # causal ~60s change
+        days.append(d)
+        dates.append(os.path.basename(f).split("_")[1])
     cov = np.mean([d["cm_vix"].notna().mean() for d in days])
     print(f"{len(days)} days, cm_vix coverage {cov:.1%}")
+    print("per-day cm_vix mean (shows the cross-day level shift):")
+    print("  " + ", ".join(f"{dt}:{d['cm_vix'].mean():.1f}" for dt, d in zip(dates, days)))
 
+    # three arms: HAR, HAR + the VIX level, HAR + the causal VIX change. level is expected to
+    # hurt out of sample (cross-day extrapolation); change is the stationary alternative.
+    feats = {"level": ["cm_vix"], "chg": ["cm_chg"]}
     horizons = list(FWD_H)
-    acc = {h: {"har": [], "peer": [], "gain": []} for h in horizons}
+    acc = {h: {"har": [], "level": [], "chg": []} for h in horizons}
     for i in range(1, len(days)):
-        tr = pd.concat(days[:i], ignore_index=True).dropna(subset=["cm_vix"])
-        te = days[i].dropna(subset=["cm_vix"])
-        Xh_tr, Xh_te = tr[HAR].to_numpy(), te[HAR].to_numpy()
-        Xp_tr = tr[HAR + ["cm_vix"]].to_numpy()
-        Xp_te = te[HAR + ["cm_vix"]].to_numpy()
+        tr = pd.concat(days[:i], ignore_index=True).dropna(subset=["cm_vix", "cm_chg"])
+        te = days[i].dropna(subset=["cm_vix", "cm_chg"])
         for h in horizons:
             ytr, yte = tr[h].to_numpy(), te[h].to_numpy()
             ybar = ytr.mean()
-            har = HistGradientBoostingRegressor(**GBM_KW).fit(Xh_tr, ytr)
-            peer = HistGradientBoostingRegressor(**GBM_KW).fit(Xp_tr, ytr)
-            rh = oos_r2(yte, har.predict(Xh_te), ybar)
-            rp = oos_r2(yte, peer.predict(Xp_te), ybar)
+            har = HistGradientBoostingRegressor(**GBM_KW).fit(tr[HAR].to_numpy(), ytr)
+            rh = oos_r2(yte, har.predict(te[HAR].to_numpy()), ybar)
             acc[h]["har"].append(rh)
-            acc[h]["peer"].append(rp)
-            acc[h]["gain"].append(rp - rh)
+            for name, cols in feats.items():
+                m = HistGradientBoostingRegressor(**GBM_KW).fit(tr[HAR + cols].to_numpy(), ytr)
+                acc[h][name].append(oos_r2(yte, m.predict(te[HAR + cols].to_numpy()), ybar) - rh)
 
-    print(f"\n{'horizon':>10} {'HAR R2':>8} {'HAR+VIX R2':>11} {'VIX gain':>10} "
-          f"{'2 SEM band':>18} verdict")
+    print(f"\n{'horizon':>10} {'HAR R2':>8} {'level gain':>22} {'change gain':>22}")
     for h in horizons:
-        g = np.array(acc[h]["gain"])
-        m = g.mean()
-        sem = g.std(ddof=1) / np.sqrt(len(g)) if len(g) > 1 else float("nan")
-        lo, hi = m - 2 * sem, m + 2 * sem
-        verdict = "clears 0" if lo > 0 else ("hurts" if hi < 0 else "within noise")
-        print(f"  {h:>8} {np.mean(acc[h]['har']):>+8.3f} {np.mean(acc[h]['peer']):>+11.3f} "
-              f"{m:>+10.4f} [{lo:>+.4f}, {hi:>+.4f}] {verdict}")
-    print("\nVIX gain is the same-model marginal R2 of the constant-maturity VIX over HAR. It is a "
-          "forward monthly implied-vol level, so treat it as a regime signal, not horizon-matched.")
+        row = f"  {h:>8} {np.mean(acc[h]['har']):>+8.3f}"
+        for name in ("level", "chg"):
+            g = np.array(acc[h][name])
+            sem = g.std(ddof=1) / np.sqrt(len(g)) if len(g) > 1 else float("nan")
+            row += f"  {g.mean():>+8.4f} [{g.mean()-2*sem:>+.3f},{g.mean()+2*sem:>+.3f}]"
+        print(row)
+    print("\nlevel = HAR + constant-maturity VIX level; change = HAR + its causal 60s change. If "
+          "level hurts but change does not, the raw level was overfitting the cross-day regime.")
 
 
 if __name__ == "__main__":
