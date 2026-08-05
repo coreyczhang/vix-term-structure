@@ -86,6 +86,7 @@ is in [ROADMAP.md](ROADMAP.md).
 - `execution_value.py` the timing result (how much less volatility you trade through)
 - `robustness_stability.py` how much the numbers move day to day
 - `cross_month.py` does the April model still work in May
+- `curated_cross_month.py` does the curated block still beat the 15-feature one in May
 - `flow_families_es.py` which families of features add over HAR
 - `curated_block_es.py` does a curated feature block beat the 15-feature one
 - `regime_test.py` does a calm/normal/busy label help (it does not)
