@@ -29,11 +29,21 @@ def test_asof_future_peer_values_do_not_leak():
     assert a[0] == b[0] == 2.0
 
 
-def test_constant_maturity_interpolates_to_target():
+def test_constant_maturity_interpolates_in_variance_space():
     # front 10 days, next 40 days, target 30: w_front = (40-30)/(40-10) = 1/3.
+    # Interpolation is in variance: sqrt(w*front^2 + (1-w)*next^2), not the vol average.
     cm = constant_maturity_level(front=12.0, nxt=18.0, front_dte=10.0, next_dte=40.0,
                                  target_days=30.0)
-    assert abs(cm - (1 / 3 * 12.0 + 2 / 3 * 18.0)) < 1e-9
+    expected = (1 / 3 * 12.0**2 + 2 / 3 * 18.0**2) ** 0.5
+    assert abs(cm - expected) < 1e-9
+
+
+def test_constant_maturity_does_not_undershoot_the_vol_average():
+    # Variance-space interpolation must sit at or above the naive vol average (concavity fix).
+    cm = constant_maturity_level(front=12.0, nxt=18.0, front_dte=10.0, next_dte=40.0,
+                                 target_days=30.0)
+    vol_average = 1 / 3 * 12.0 + 2 / 3 * 18.0
+    assert cm > vol_average
 
 
 def test_constant_maturity_clips_outside_the_bracket():

@@ -17,13 +17,16 @@ from .align import asof_align
 
 
 def constant_maturity_level(front, nxt, front_dte, next_dte, target_days: float = 30.0):
-    """Blend the two bracketing futures into a constant-maturity level.
+    """Blend the two bracketing futures into a constant-maturity level, in VARIANCE space.
 
-    Weight the front and next contracts so the blended days-to-expiry equals target_days:
+    The volatility term structure is concave, so averaging the two vols directly undershoots
+    the true level (the reverse of Jensen's inequality). Variance is additive, so interpolate
+    in variance and convert back to volatility:
         w_front = (next_dte - target_days) / (next_dte - front_dte)
-    so that w_front * front_dte + (1 - w_front) * next_dte == target_days. Weights are clipped
-    to [0, 1] for the periods where target_days falls outside the two expiries (for example
-    right after a roll).
+        cm      = sqrt(w_front * front**2 + (1 - w_front) * next**2)
+    The weight sets the blended days-to-expiry to target_days, and clips to [0, 1] when
+    target_days falls outside the two expiries (for example right after a roll). See Carr and
+    Wu, "A Tale of Two Indices".
     """
     front = np.asarray(front, "float64")
     nxt = np.asarray(nxt, "float64")
@@ -32,7 +35,7 @@ def constant_maturity_level(front, nxt, front_dte, next_dte, target_days: float 
     denom = nd - fd
     w = np.where(denom != 0, (nd - target_days) / denom, 1.0)
     w = np.clip(w, 0.0, 1.0)
-    return w * front + (1.0 - w) * nxt
+    return np.sqrt(w * front**2 + (1.0 - w) * nxt**2)
 
 
 def align_peer_to_es(es_ts_ns, peer_ts_ns, peer_values):
