@@ -93,6 +93,10 @@ is in [ROADMAP.md](ROADMAP.md).
 - `regime_test.py` does a calm/normal/busy label help (it does not)
 - `peer_vol_es.py` and `peer_flow_vol_es.py` cross-asset VIX level and VX flow
 - `pull_vix_databento.py` pull the VIX futures data
+- `fit_surrogate.py` and `export_replay.py` build the interactive tool's model and replay data
+
+`web/forecaster.html` is a self-contained interactive: drive the drivers by hand, or replay a
+recorded session through the model. See `web/README.md`.
 
 Docs: `METHOD.md` how the test works, `FINDINGS.md` the results, `ROADMAP.md` the plan,
 `DATABENTO.md` the data pull.
