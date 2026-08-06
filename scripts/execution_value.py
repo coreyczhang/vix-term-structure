@@ -51,7 +51,7 @@ def main():
 
     files = sorted(f for f in glob.glob(os.path.join(args.store, "*.parquet"))
                    if os.path.getsize(f) > 200 * 1024**2)[:args.days]
-    days = [d for d in (load_day(f, cap=args.cap, keep_extra=["mid"]) for f in files)
+    days = [d for d in (load_day(f, cap=args.cap, keep_extra=["mid", "spread_ticks"]) for f in files)
             if d is not None]
     scale = 1e9 if np.median(days[0]["mid"]) > 1e6 else 1.0
     print(f"{len(days)} days, {len(days) - 1} folds, mid scale /{scale:g} "
