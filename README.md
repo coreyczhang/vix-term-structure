@@ -1,4 +1,4 @@
-# A working short-term ES volatility forecast. Order flow adds a small gain.
+# A working short-term ES volatility forecast. Order flow adds a real gain.
 
 This project predicts how volatile ES will be over the next few seconds. It is easier to predict than direction. The desk can use it to
 size trades and to trade at calmer moments.
@@ -19,27 +19,28 @@ flow helps.
 ## Result 1: the forecast works
 
 I tested it on 14 days of real ES, always on days it was not trained on. It sorts the next window
-into calm or busy with a score (AUC) of 0.83 to 0.89. Most of that score comes from HAR.
+into calm or busy with a score (AUC) of 0.83 to 0.90. Most of that score comes from HAR.
 
 It is useful in practice. If you trade only in the windows the model calls calm, you trade
-through about 28% less volatility than trading at random times. Across test days the range is 22%
-to 33%.
+through about 29% less volatility than trading at random times. Across test days the range is 23%
+to 34%.
 
-## Result 2: order flow helps a little
+## Result 2: order flow helps
 
-Order flow adds a small, real gain over HAR at the short horizons. The features that help are
-trade and quote activity, which is how busy the book is.
+Order flow adds a real gain over HAR at the short horizons. The features that help are order-event
+and quote activity (adds, cancels, and book updates) and how the top of the book is sloped, which
+together say how hard the book is being worked. These come from a curated feature block; an earlier
+15-feature block gave smaller gains (see FINDINGS.md).
 
 | horizon | HAR score | HAR + flow score | gain from flow | range across days |
 |---------|-----------|------------------|----------------|-------------------|
-| 1s  | 0.826 | 0.845 | +0.019 | +0.011 to +0.027 |
-| 5s  | 0.878 | 0.883 | +0.005 | -0.000 to +0.010 |
-| 10s | 0.886 | 0.892 | +0.006 | +0.003 to +0.008 |
-| 30s | 0.874 | 0.880 | +0.006 | -0.000 to +0.012 |
+| 1s  | 0.827 | 0.852 | +0.025 | +0.018 to +0.031 |
+| 5s  | 0.878 | 0.894 | +0.016 | +0.011 to +0.022 |
+| 10s | 0.885 | 0.901 | +0.016 | +0.011 to +0.022 |
+| 30s | 0.873 | 0.882 | +0.008 | -0.002 to +0.018 |
 
-The gain at 1s and 10s stays above zero across test days, so it is real. At 5s and 30s the range
-touches zero, so we cannot be sure, even though the average gain is about the same. That range is
-the only thing separating 10s from 30s here.
+The gain stays above zero across test days at 1s, 5s, and 10s, so it is real there. Only at 30s
+does the range touch zero, so that horizon we cannot be sure of.
 
 ## Caveats
 
@@ -69,7 +70,7 @@ part that carries over is judging risk from how wide the outcomes are.
 Cross-asset VIX has now been tested three ways (level, change, and front-month flow) and adds
 nothing to HAR on this window, so it is not the lever. See [FINDINGS.md](FINDINGS.md). The open
 cross-asset question is NQ and ZN flow, a different mechanism, and whether VIX behaves differently
-in a vol spike or at longer horizons. Separately, turn the 28% timing result into a dollar cost
+in a vol spike or at longer horizons. Separately, turn the 29% timing result into a dollar cost
 with an impact model. The full multi-month plan, with what each phase tests and when to drop it,
 is in [ROADMAP.md](ROADMAP.md).
 

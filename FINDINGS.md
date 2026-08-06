@@ -1,9 +1,11 @@
 # Findings
 
-Real ES data, 14 days, walk-forward, out of sample. Error bars are 2 SEM across the 13 folds.
+Real ES data, 14 days, walk-forward, out of sample. Error bars are 2 SEM across the 13 folds. The
+order-flow block is curated6, the adopted feature set (sections 7 and 8); the first 15-feature
+block is kept as FLOW_LEGACY15 for the ablation.
 
-Summary: the volatility forecast is strong and usable. Order flow adds a small, real gain at the
-short horizons.
+Summary: the volatility forecast is strong and usable, and the order-flow block adds a real gain
+at the short horizons, clean out to 10s with the curated feature set.
 
 ## 1. The forecast works
 
@@ -11,12 +13,12 @@ short horizons.
 
 | horizon | HAR R2 | HAR+flow R2 | HAR AUC | HAR+flow AUC |
 |---------|--------|-------------|---------|--------------|
-| 1s  | +0.138 | +0.190 | 0.826 | 0.845 |
-| 5s  | +0.187 | +0.248 | 0.878 | 0.883 |
-| 10s | +0.318 | +0.357 | 0.886 | 0.892 |
-| 30s | +0.297 | +0.379 | 0.874 | 0.880 |
+| 1s  | +0.139 | +0.203 | 0.827 | 0.852 |
+| 5s  | +0.206 | +0.324 | 0.878 | 0.894 |
+| 10s | +0.296 | +0.397 | 0.885 | 0.901 |
+| 30s | +0.313 | +0.408 | 0.873 | 0.882 |
 
-The AUC is the number that matters. Sorting the next window as calm or busy hits 0.83 to 0.89.
+The AUC is the number that matters. Sorting the next window as calm or busy hits 0.83 to 0.90.
 The desk can act on that. Compare this to the direction project, where R2 was near 0.05 to 0.14
 and nothing beat the current features.
 
@@ -27,14 +29,16 @@ folds+ is the share of the 13 folds where the gain is positive.
 
 | horizon | flow gain | band | folds+ | ΔAUC | band |
 |---------|-----------|------|--------|------|------|
-| 1s  | +0.052 | [+0.036, +0.069] | 0.92 | +0.019 | [+0.011, +0.027] |
-| 5s  | +0.060 | [-0.019, +0.139] | 0.85 | +0.005 | [-0.000, +0.010] |
-| 10s | +0.039 | [+0.000, +0.077] | 0.85 | +0.006 | [+0.003, +0.008] |
-| 30s | +0.082 | [-0.052, +0.217] | 0.69 | +0.006 | [-0.000, +0.012] |
+| 1s  | +0.064 | [+0.048, +0.081] | 1.00 | +0.025 | [+0.018, +0.032] |
+| 5s  | +0.118 | [+0.047, +0.189] | 0.92 | +0.016 | [+0.010, +0.022] |
+| 10s | +0.101 | [+0.041, +0.161] | 1.00 | +0.016 | [+0.010, +0.022] |
+| 30s | +0.095 | [-0.036, +0.226] | 0.77 | +0.008 | [-0.002, +0.019] |
 
-Clean at 1s and 10s. Positive but not significant at 5s and 30s. The features that help are
-trade and quote intensity: `n_bbo_changes_1s`, `trade_count_1s`, `trade_volume_1s`, `vpin_1s`.
-How hard the book is worked in the last second adds something past volatility alone misses.
+Clean at 1s, 5s, and 10s now, in both R2 and the calm-vs-busy AUC. Only 30s stays unresolved
+(the band straddles zero). The features that help are order-event and quote intensity plus book
+slope: `add_count_bid_1s`, `add_count_ask_1s`, `n_bbo_changes_1s`, `cancel_count_ask_1s`,
+`trade_count_1s`, `slope_bid`. How hard the book is being worked, and how the top of it is
+sloped, adds information past volatility alone.
 
 ## 3. Execution value
 
@@ -43,13 +47,15 @@ model calls calmest, and measure what you trade through.
 
 | selection | volatility traded through | vs uniform | half-spread paid (bps) |
 |-----------|---------------------------|------------|------------------------|
-| trade anytime | 2.83e-04 | | 0.209 |
-| calm by HAR | 2.06e-04 | -27.2% | 0.216 |
-| calm by HAR+flow | 2.04e-04 | -28.0% | 0.218 |
+| trade anytime | 2.83e-04 | | 0.208 |
+| calm by HAR | 2.06e-04 | -27.0% | 0.214 |
+| calm by HAR+flow | 2.01e-04 | -29.0% | 0.217 |
 
-Trading in the calm windows cuts the volatility you trade through by about 28%, with a 2-SEM
-band of 22% to 33% across folds. The spread does not improve, so the value is lower volatility,
-not a tighter spread. Order flow picks slightly calmer windows than HAR, by about 1%.
+Trading in the calm windows cuts the volatility you trade through by about 29%, with a 2-SEM
+band of 23% to 34% across folds. The spread does not improve, so the value is lower volatility,
+not a tighter spread. With the curated block, order flow now picks meaningfully calmer windows
+than HAR alone, and that edge clears zero (the flow model trades through less realized vol than
+the HAR model, band above zero).
 
 ## 4. Market-regime typing adds nothing
 
@@ -87,24 +93,25 @@ overlap inside a day is respected:
 
 | horizon | mean gain (AUC) | range across days | days positive | bootstrap 95% |
 |---------|-----------------|-------------------|---------------|---------------|
-| 1s  | +0.019 | -0.015 to +0.037 | 12/13 | [+0.011, +0.026] |
-| 5s  | +0.005 | -0.011 to +0.020 |  9/13 | [+0.000, +0.010] |
-| 10s | +0.006 | -0.003 to +0.014 | 12/13 | [+0.003, +0.008] |
-| 30s | +0.006 | -0.008 to +0.035 |  9/13 | [+0.001, +0.013] |
+| 1s  | +0.025 | -0.001 to +0.042 | 12/13 | [+0.018, +0.031] |
+| 5s  | +0.016 | -0.003 to +0.038 | 12/13 | [+0.011, +0.022] |
+| 10s | +0.016 | +0.003 to +0.034 | 13/13 | [+0.011, +0.022] |
+| 30s | +0.008 | -0.027 to +0.041 | 10/13 | [-0.002, +0.018] |
 
-At 1s and 10s the gain is positive on 12 of 13 days and the bootstrap interval clears zero. At 5s
-and 30s it is positive on 9 of 13 and swings more, so those stay unresolved.
+With the curated block the gain is positive on 12 or 13 of 13 days at 1s, 5s, and 10s, and the
+bootstrap interval clears zero at all three. At 10s it is positive on every one of the 13 days.
+Only 30s stays unresolved.
 
 Caveat: this is within a single 14-day window. The bootstrap resamples those days, so it measures
 day-to-day sampling variability, not a different month or regime. Cross-window robustness needs
 data outside this window and is not tested yet.
 
-An out-of-month check (`scripts/cross_month.py`: train on all of April, test on May) is directional
-only, since May has just two complete days. It is reassuring. The April-trained forecaster does not
-break in May: R2 stays positive on both days and the flow gain stays positive at every horizon,
-about +0.02 to +0.07. Skill is regime-dependent as expected, strong on 2026-05-11 (HAR AUC 0.87 to
-0.95, in or above the April range) and weaker on 2026-05-13 (0.72 to 0.79, on a smaller file that
-may be a partial day). A real cross-regime verdict still needs more May days generated.
+An out-of-month check (train on all of April, test on May) is directional only, since May has just
+two complete days. It is reassuring. The April-trained forecaster does not break in May: R2 stays
+positive on both days. Skill is regime-dependent as expected, strong on 2026-05-11 (HAR AUC 0.87
+to 0.95, in or above the April range) and weaker on 2026-05-13 (0.72 to 0.79, on a smaller file
+that may be a partial day). The curated block's out-of-month flow gain is in section 8. A real
+cross-regime verdict still needs more May days generated.
 
 ## 6. Cross-asset VIX adds nothing on this window
 
@@ -196,12 +203,12 @@ directional, but it points the right way rather than looking like April overfitt
 
 A usable ES volatility forecast, with a real execution use and an order-flow gain at short
 horizons that is larger with the right feature set than the 15-feature block first suggested. Most of the power is HAR plus a boosted model. Order flow is an add-on, not the
-engine. The 28% is a risk reduction, not booked basis points yet. Cross-asset VIX was tested
+engine. The 29% is a risk reduction, not booked basis points yet. Cross-asset VIX was tested
 three ways and adds nothing on this window.
 
 Two stability notes for anyone quoting this. The absolute skill is regime-dependent, so report
-the AUC as a range, not a point. And the order-flow gain holds day to day at 1s and 10s but only
-within this one window; a different month is not yet tested.
+the AUC as a range, not a point. And the order-flow gain holds day to day at 1s, 5s, and 10s but
+only within this one window; a different month is not yet tested.
 
 ## Next
 
@@ -210,7 +217,7 @@ within this one window; a different month is not yet tested.
    slow VIX), so they are the remaining cross-asset question.
 2. Retest cross-asset in a vol spike and at minute-plus horizons, where VIX might behave
    differently than on these calm days.
-3. Turn the 28% into basis points with an impact model.
+3. Turn the 29% into basis points with an impact model.
 4. A bigger ES flow feature set, fixed in advance.
 
 ## Run

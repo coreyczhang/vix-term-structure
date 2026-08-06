@@ -25,8 +25,9 @@ lab; the forecast and the execution-timing use are what make it useful day to da
 
 ## Status now
 
-- Deployable core: the ES vol forecaster ranks calm vs busy windows at AUC 0.83 to 0.89 on one
-  14-day window, with a small order-flow gain at 1s and 10s and a ~28% execution-timing reduction.
+- Deployable core: the ES vol forecaster ranks calm vs busy windows at AUC 0.83 to 0.90 on one
+  14-day window, with an order-flow gain at 1s, 5s, and 10s (curated feature block) and a ~29%
+  execution-timing reduction.
 - Cross-asset VIX: a clean null on this window. Built as specified, constant maturity from front
   and next VX in variance space, but the raw level hurts (cross-day extrapolation) and the change
   and flow are within noise. The term structure was nearly flat on these calm days, so both the
@@ -44,7 +45,7 @@ the April window? Kill: if they do not, the deployable claim is downgraded to th
 ## Phase 1: solidify the core
 
 - Cross-regime validation of the forecaster and the flow gain.
-- Economic translation of the 28% into basis points under a stated impact and participation model,
+- Economic translation of the 29% into basis points under a stated impact and participation model,
   with whoever owns execution.
 - Productionize the forward-RV target and the flow features that help into the MSP pipeline.
 
