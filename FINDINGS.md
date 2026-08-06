@@ -199,6 +199,34 @@ day-and-horizon cells, clearly at 10s on 2026-05-13 (R2 +0.11 vs +0.04, AUC +0.0
 one exception is 2026-05-11 at 10s, where the 15-feature block had the better AUC. Two May days, so
 directional, but it points the right way rather than looking like April overfitting.
 
+## 9. Direction is statistically real, but not tradable alpha
+
+`scripts/directional_es.py` and `scripts/directional_alpha.py --days 14`. A separate question from
+volatility: do the directional flow features (OFI, signed volume, imbalance, microprice) predict
+the sign of the next move? Statistically, strongly. Out of sample, on the signed forward return:
+
+| horizon | R2 (signed) | up-AUC | sign hit |
+|---------|-------------|--------|----------|
+| 10ms  | +0.156 | 0.831 | 88.3% |
+| 100ms | +0.092 | 0.752 | 79.4% |
+| 1s    | +0.019 | 0.630 | 63.7% |
+
+But it is inside the spread. Mean spread is 1.1 ticks; the gross directional edge is only about
+0.15 to 0.23 ticks per event. Trading only when the predicted move beats the spread, and netting
+the realized move against the spread crossed:
+
+| horizon | gross edge | net / trade | traded | win% |
+|---------|------------|-------------|--------|------|
+| 10ms  | +0.16t | +0.61t [-0.11, +1.34] | 0.2% | 27% |
+| 100ms | +0.21t | +0.14t [-0.53, +0.81] | 0.4% | 31% |
+| 1s    | +0.23t | -0.50t [-1.29, +0.29] | 1.8% | 34% |
+
+The model almost never predicts a move bigger than the spread (0.2 to 1.8% of events), and when it
+does the after-cost P&L bands straddle or sit below zero with a sub-coin-flip win rate. So the
+direction is the known microprice and imbalance leads-mid effect: real, but sub-spread and not
+monetizable by crossing it. This confirms the earlier direction null, now with a cost test. The
+alpha here is execution timing and sizing off the volatility forecast, not a directional bet.
+
 ## Verdict
 
 A usable ES volatility forecast, with a real execution use and an order-flow gain at short
@@ -233,4 +261,6 @@ uv run python scripts/peer_flow_vol_es.py --days 14                 # cross-asse
 uv run python scripts/flow_families_es.py --days 14                 # which feature families add over HAR
 uv run python scripts/curated_block_es.py --days 14                 # does a curated block beat the 15-feature one
 uv run python scripts/cross_month.py                                # does the April model hold in May
+uv run python scripts/directional_es.py --days 14                   # does flow predict direction?
+uv run python scripts/directional_alpha.py --days 14                # is the direction tradable net of spread?
 ```

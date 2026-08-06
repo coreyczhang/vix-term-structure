@@ -91,6 +91,7 @@ is in [ROADMAP.md](ROADMAP.md).
 - `flow_families_es.py` which families of features add over HAR
 - `curated_block_es.py` does a curated feature block beat the 15-feature one
 - `regime_test.py` does a calm/normal/busy label help (it does not)
+- `directional_es.py` and `directional_alpha.py` does flow predict direction, and is it tradable
 - `peer_vol_es.py` and `peer_flow_vol_es.py` cross-asset VIX level and VX flow
 - `pull_vix_databento.py` pull the VIX futures data
 - `fit_surrogate.py` and `export_replay.py` build the interactive tool's model and replay data
