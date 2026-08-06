@@ -240,13 +240,15 @@ only within this one window; a different month is not yet tested.
 
 ## Next
 
-1. Cross-asset VIX was tested and is null here, so it is not the lever. NQ and ZN flow are still
-   untested and are a different mechanism (index and rate peers may lead ES intraday, unlike the
-   slow VIX), so they are the remaining cross-asset question.
-2. Retest cross-asset in a vol spike and at minute-plus horizons, where VIX might behave
-   differently than on these calm days.
-3. Turn the 29% into basis points with an impact model.
-4. A bigger ES flow feature set, fixed in advance.
+Done since the first cut: a bigger, pre-registered ES flow block (curated6, sections 7 and 8) and
+a cost-aware directional test (section 9, direction is sub-spread and not tradable). Still open:
+
+1. NQ and ZN flow, untested, a different mechanism from the slow VIX (index and rate peers may
+   lead ES intraday). The remaining cross-asset question.
+2. Retest cross-asset in a vol spike and at minute-plus horizons.
+3. Turn the 29% timing result into basis points with an impact model, and use the vol forecast to
+   size positions (vol targeting) and child orders.
+4. Cross-regime validation on more feature-store months. The standing gate.
 
 ## Run
 
