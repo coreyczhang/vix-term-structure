@@ -12,9 +12,13 @@ data. We predict log volatility.
 ## Features
 
 - HAR: past realized volatility at 10ms, 100ms, 1s, and 10s. The standard benchmark.
-- Flow: order-flow features on top of HAR. Order-flow imbalance, VPIN, trade and quote counts,
-  trade volume, spread, book pressure, book churn, and a few more. All look backward only. These
-  measure how hard the book is being worked.
+- Flow: the order-flow block on top of HAR. The adopted set is curated6, defined in
+  `src/ofv/families.py`: queue dynamics (counts, ages, size entropy, head of queue), trade flow
+  (trade and signed volume, counts, VPIN), order events (add, cancel, and modify counts, book
+  updates), level-1 imbalance and book pressure, book shape (depth ratios, slopes, gaps), and
+  order-flow imbalance. All look backward only. The level-like MSP features are left out on
+  purpose, because they extrapolate across days and hurt out of sample. How the block was chosen
+  is in FINDINGS sections 7 and 8.
 
 ## Models
 
@@ -31,8 +35,8 @@ Keeping the model equal removes that.
 ## Metrics
 
 - R2 in log-volatility space. The research metric.
-- AUC for calling a busy window. The desk only needs to know if the next window is busy, and
-  this measures that. In `robustness.py`.
+- AUC for calling a busy window. Sizing and execution only need to know if the next window is
+  busy, not its exact level, and this measures that. In `robustness.py`.
 - Execution value. Trade only in the forecast-calm windows and measure the volatility traded
   through. In `execution_value.py`.
 

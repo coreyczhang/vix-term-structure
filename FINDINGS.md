@@ -18,9 +18,9 @@ at the short horizons, clean out to 10s with the curated feature set.
 | 10s | +0.296 | +0.397 | 0.885 | 0.901 |
 | 30s | +0.313 | +0.408 | 0.873 | 0.882 |
 
-The AUC is the number that matters. Sorting the next window as calm or busy hits 0.83 to 0.90.
-The desk can act on that. Compare this to the direction project, where R2 was near 0.05 to 0.14
-and nothing beat the current features.
+The AUC is the number that matters. Sorting the next window as calm or busy hits 0.83 to 0.90,
+which is enough to act on for sizing and execution timing. Compare this to the direction project,
+where R2 was near 0.05 to 0.14 and nothing beat the current features.
 
 ## 2. Order flow adds a little
 
