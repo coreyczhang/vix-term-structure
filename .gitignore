@@ -21,3 +21,5 @@ reports/
 .pytest_cache/
 .ruff_cache/
 peer_vx/
+web/surrogate.json
+web/replay.json
