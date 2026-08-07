@@ -85,6 +85,7 @@ is in [ROADMAP.md](ROADMAP.md).
 - `run_vol_es.py` does order flow beat HAR (the three-model table)
 - `robustness.py` full battery: gain, folds, AUC, and the drivers
 - `execution_value.py` the timing result (how much less volatility you trade through)
+- `impact_bps.py` turns the timing result into basis points, split into timing risk and impact
 - `robustness_stability.py` how much the numbers move day to day
 - `cross_month.py` does the April model still work in May
 - `curated_cross_month.py` does the curated block still beat the 15-feature one in May

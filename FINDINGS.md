@@ -227,12 +227,48 @@ direction is the known microprice and imbalance leads-mid effect: real, but sub-
 monetizable by crossing it. This confirms the earlier direction null, now with a cost test. The
 alpha here is execution timing and sizing off the volatility forecast, not a directional bet.
 
+## 10. Timing risk vs market impact, in basis points
+
+`scripts/impact_bps.py --days 14`, 10s horizon. This turns the 29% into cost, and splits it into
+the two things execution pays for.
+
+| selection | vol traded through (bps) | volume/s | top-of-book size |
+|-----------|--------------------------|----------|------------------|
+| trade anytime | 2.83 | 204 | 60 |
+| calm by HAR | 2.06 | 70 | 65 |
+| calm by HAR+flow | 2.01 | 66 | 66 |
+
+Timing risk is the volatility you carry while working an order, and it is proportional to the
+volatility traded through. So the 29% cut is a 29% cut in timing risk: about 0.82 bps less per
+window (band 0.57 to 1.07).
+
+Market impact is different, and here honesty matters. Impact rises with volatility but falls with
+volume (square-root law). Calm windows have lower volatility, which helps, but they are also about
+3x thinner, which hurts. Which wins depends on how you size the child order:
+
+| sizing | net impact, calm vs anytime | reading |
+|--------|-----------------------------|---------|
+| fixed clip | x1.20 [1.07, 1.33] | higher: the thinness beats the calmer tape |
+| size to volume (POV) | x0.71 [0.66, 0.77] | lower: only volatility is left, so impact falls with it |
+
+So the forecast helps execution, but only if you size to the available volume. Dumping a fixed
+number of contracts into a calm window trades through less volatility yet pays more impact. Sizing
+as a constant share of volume gets both: about 29% less timing risk and about 29% less impact.
+Illustratively, at 10% participation, impact runs about 0.89 bps trading anytime versus 0.64 bps in
+calm windows under POV.
+
+Caveats: 14 calm days, a seconds horizon, a 1s trade-volume proxy for liquidity, and illustrative
+impact parameters. The ratio is parameter-free; the absolute bps are not. Real fills or a
+desk-calibrated impact model would turn this from an estimate into booked basis points.
+
 ## Verdict
 
 A usable ES volatility forecast, with a real execution use and an order-flow gain at short
 horizons that is larger with the right feature set than the 15-feature block first suggested. Most of the power is HAR plus a boosted model. Order flow is an add-on, not the
-engine. The 29% is a risk reduction, not booked basis points yet. Cross-asset VIX was tested
-three ways and adds nothing on this window.
+engine. The 29% is mainly a timing-risk reduction (about 0.8 bps a window); it also cuts market
+impact, but only if child orders are sized to the thinner volume (section 10). It is a modeled
+estimate, not booked basis points yet. Cross-asset VIX was tested three ways and adds nothing on
+this window.
 
 Two stability notes for anyone quoting this. The absolute skill is regime-dependent, so report
 the AUC as a range, not a point. And the order-flow gain holds day to day at 1s, 5s, and 10s but
@@ -240,14 +276,16 @@ only within this one window; a different month is not yet tested.
 
 ## Next
 
-Done since the first cut: a bigger, pre-registered ES flow block (curated6, sections 7 and 8) and
-a cost-aware directional test (section 9, direction is sub-spread and not tradable). Still open:
+Done since the first cut: a bigger, pre-registered ES flow block (curated6, sections 7 and 8); a
+cost-aware directional test (section 9, direction is sub-spread and not tradable); the 29% turned
+into basis points (section 10); and vol targeting for position sizing, which turns out to be risk
+control, not alpha (see `web/sizing.html`). Still open:
 
 1. NQ and ZN flow, untested, a different mechanism from the slow VIX (index and rate peers may
    lead ES intraday). The remaining cross-asset question.
 2. Retest cross-asset in a vol spike and at minute-plus horizons.
-3. Turn the 29% timing result into basis points with an impact model, and use the vol forecast to
-   size positions (vol targeting) and child orders.
+3. A book-replay execution simulator on full order-book depth, and real fills or a desk-calibrated
+   impact model, to turn the modeled basis points into booked ones.
 4. Cross-regime validation on more feature-store months. The standing gate.
 
 ## Run
@@ -257,6 +295,7 @@ uv sync
 uv run python scripts/run_vol_es.py --days 10
 uv run python scripts/robustness.py --days 14
 uv run python scripts/execution_value.py --days 14
+uv run python scripts/impact_bps.py --days 14                       # timing risk vs impact, in basis points
 uv run python scripts/robustness_stability.py --days 14
 uv run python scripts/peer_vol_es.py --peer-dir peer_vx --days 14   # cross-asset VIX (needs the pull)
 uv run python scripts/peer_flow_vol_es.py --days 14                 # cross-asset VX flow (local VIX data)
