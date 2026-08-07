@@ -104,10 +104,17 @@ Read this honestly, because the sizing changes the story:
 **So the deployable figure is a real but modest ~0.31 net Sharpe with ~−27% drawdowns** — a
 harvestable risk premium, not a high-Sharpe alpha. The tail is still deep even at 12% vol; a genuine
 tail hedge is long VIX calls, which need options prices we do not have and would cost some carry.
-Open levers: less-frequent rebalancing (or a no-trade band) to cut the vol-target cost drag, an
-options tail hedge, and combining the premium with the project's other books rather than running it
-alone. 2018–2026 (~7.7 years) is dominated by a handful of vol events, so treat the level as
-indicative.
+2018–2026 (~7.7 years) is dominated by a handful of vol events, so treat the level as indicative.
+
+**Portfolio test (`scripts/vrp_portfolio.py`) — it does not diversify the directional books.** We
+hoped blending the carry with the equity books would raise the portfolio Sharpe. It does the
+opposite. Vol-targeted to a common 12% (2018–2026), the carry is both lower-Sharpe (0.36 vs buy&hold
+0.56, trend 0.61) and **highly correlated with long equity — +0.74 buy&hold, +0.63 trend, and still
++0.6 / +0.46 in the worst-decile equity days.** Short-vol and long-equity share the same crash, so
+equal-risk blends *reduce* Sharpe below the best single book (carry+trend 0.53 < 0.61; carry+buy&hold
+0.49 < 0.56). The genuine diversifier for short-vol is long-convexity — a real trend/managed-futures
+book or long options — which we do not have here. Honest conclusion: harvest the VRP as a standalone
+modest sleeve with its own tail hedge, not as a smoother for a long-equity book.
 
 ## Recommendation
 
@@ -116,9 +123,10 @@ indicative.
    (un-sized) book but not once you vol-target — so its value here is as *one* way to de-risk, not a
    stacking edge.
 2. **Make it robust before sizing capital to it:** an options tail hedge (long VIX calls) for the
-   crash, less-frequent rebalancing / a no-trade band to cut the vol-target cost drag, and — most
-   promising — combining the premium with the project's other books (directional/execution) rather
-   than running it standalone, so the ~0.31 diversifies a portfolio instead of carrying it.
+   crash, and less-frequent rebalancing / a no-trade band to cut the vol-target cost drag. Note the
+   portfolio test above: the carry does *not* diversify the equity books (it shares their crash), so
+   pairing it with a genuine long-convexity book (managed futures / long options) — which we do not
+   currently have — is what a diversified vol sleeve would need.
 3. Drop dispersion (infra) and deprioritize VIX sector rotation (off-lane, modest, coincident
    signal).
 
