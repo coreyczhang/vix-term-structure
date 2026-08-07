@@ -112,4 +112,6 @@ is in [ROADMAP.md](ROADMAP.md).
 recorded session through the model. See `web/README.md`.
 
 Docs: `METHOD.md` how the test works, `FINDINGS.md` the results, `ROADMAP.md` the plan,
-`DATABENTO.md` the data pull.
+`DATABENTO.md` the data pull, `docs/VOL_STRATEGIES.md` a research note on the core volatility
+strategies (VRP harvesting, dispersion, VIX sector rotation, dynamic vol targeting) and which one
+we can actually run, with our own VRP measurement.
