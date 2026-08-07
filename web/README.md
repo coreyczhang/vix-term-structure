@@ -1,4 +1,25 @@
-# Interactive tool
+# Interactive tools
+
+Two self-contained pages. Open either in any browser, no server needed.
+
+## `sizing.html` — position sizing with a volatility forecast
+
+Takes one directional S&P signal (buy & hold, a 200-day trend rule, or a 50-day momentum
+long/short) and sizes it two ways on the same real ES data (2021–2026): a fixed position, and a
+position scaled by a vol forecast so it targets a chosen level of risk. Move the target-vol and
+leverage-cap sliders and watch the two equity curves, plus annual return, realized vol, Sharpe,
+and max drawdown for each.
+
+The point it makes is honest: vol-targeting is risk *control*, not free alpha. It holds realized
+vol near the target you pick and cuts max drawdown a lot; for a steady signal Sharpe is about the
+same, and for an unstable signal Sharpe improves because sizing pulls exposure down exactly when
+that signal bleeds in high-vol stretches. The forecast vol here is a longer-horizon version of the
+volatility this project forecasts at the seconds scale.
+
+Rebuild: `uv run python scripts/export_sizing.py` re-reads ES daily closes and re-bakes the
+embedded `var DATA=...;` line in place. The committed page already has the data embedded.
+
+## `forecaster.html` — the volatility forecaster
 
 `forecaster.html` is a self-contained page. Open it in any browser, no server needed. Two modes:
 
