@@ -3,6 +3,17 @@
 This project predicts how volatile ES will be over the next few seconds. Volatility is easier to
 predict than direction, and the forecast can feed position sizing and execution timing.
 
+## Live tools
+
+Two interactive pages, hosted publicly (each links back here for code and methodology):
+
+- Position sizing with a volatility forecast — https://coreyzhang76.github.io/es-position-sizing/
+- Short-term volatility forecaster — https://coreyzhang76.github.io/es-position-sizing/forecaster.html
+
+Source is `web/sizing.html` and `web/forecaster.html`. After editing either, run
+`uv run python scripts/publish_site.py` to rebuild the standalone pages and push them to the public
+site (repo `es-position-sizing`), so the live site never drifts from the code.
+
 ## Recommendation
 
 Keep this as a firm-owned side project. It works today on real ES data. To go further I want to
