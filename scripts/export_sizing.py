@@ -17,11 +17,13 @@ import pandas as pd
 
 ES_DIR = r"F:\data\databento\ES_minute"
 HTML = os.path.join(os.path.dirname(__file__), "..", "web", "sizing.html")
-N_FILES = 1700   # ~6.5 years, spans calm and stressed regimes
+N_FILES = None   # None = full history; the risk-control result is robust across regimes
 
 
 def build():
-    fs = sorted(glob.glob(os.path.join(ES_DIR, "*.parquet")))[-N_FILES:]
+    fs = sorted(glob.glob(os.path.join(ES_DIR, "*.parquet")))
+    if N_FILES:
+        fs = fs[-N_FILES:]
     closes, dates = [], []
     for f in fs:
         try:
