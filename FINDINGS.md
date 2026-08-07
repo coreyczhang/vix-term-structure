@@ -261,6 +261,68 @@ Caveats: 14 calm days, a seconds horizon, a 1s trade-volume proxy for liquidity,
 impact parameters. The ratio is parameter-free; the absolute bps are not. Real fills or a
 desk-calibrated impact model would turn this from an estimate into booked basis points.
 
+## 11. When does vol targeting beat fixed sizing, and how to sustain it
+
+`scripts/vol_target_conditions.py`, equity index futures daily 2010-2026 (ES, plus NQ and RTY for
+breadth). Sharpe is scale-invariant, so "beats fixed at the same average risk" means simply higher
+Sharpe. Everything is causal (vol forecast and signals lagged a day).
+
+**Why it usually does not beat fixed here (the mechanism).** Vol targeting lifts Sharpe only when
+high volatility predicts *low* future returns. On these markets, 2010-2026, the opposite held: the
+highest-vol days paid the most.
+
+| ES, sorted by forecast vol | mean annual return | Sharpe |
+|----------------------------|--------------------|--------|
+| low-vol third  | +0.2%  | +0.02 |
+| mid-vol third  | +10.4% | +0.88 |
+| high-vol third | +19.4% | +0.93 |
+
+`corr(forecast vol, next-day return) = +0.037` on ES, +0.029 on NQ, +0.044 on RTY -- all positive.
+Post-2010 equity index futures rallied out of high-vol states (the "buy the dip" regime), so
+scaling down in high vol *sells the days that pay*. Vol targeting still cuts variance, but it also
+cuts return here, and the two roughly cancel.
+
+**So when does it help?** By signal, at the same average risk:
+
+| signal | fixed Sharpe | vol-tgt Sharpe | max drawdown |
+|--------|--------------|----------------|--------------|
+| buy & hold | +0.66 | +0.61 | -36% -> -19% |
+| trend (200d) | +0.21 | +0.38 | -43% -> -26% |
+| momentum (50d) | +0.03 | +0.05 | -55% -> -44% |
+
+It helps signals that *bleed in high volatility* (trend, momentum get whipsawed there), and hurts a
+long-only signal a little. But the trend gain is small and, from the bootstrap in the sizing work,
+within noise. It does not reliably beat fixed on Sharpe for any signal, in any vol regime (rolling
+one-year windows: vol-tgt buy & hold beats fixed only 12% of the time). NQ and RTY tell the same
+story.
+
+**What is robust: risk control.** In every case above the worst drawdown shrinks a lot. The catch:
+that benefit is concentrated in crises. Year by year, vol-tgt had the smaller drawdown in only
+6 of 17 ES years -- it cut the big ones (2020 -31->-18%, 2022 -23->-16%, 2011 -19->-14%) but was
+slightly worse in calm grinds, where it over-levers into a small selloff.
+
+**How to sustain a version that does not give up Sharpe.** Make the de-risking *conditional*: apply
+vol targeting only in the states where high vol predicts bad returns (here, down-trends -- price
+below its 200-day average), and hold the fixed position otherwise.
+
+| ES, buy & hold | Sharpe | max drawdown |
+|----------------|--------|--------------|
+| fixed | +0.66 | -31% |
+| always vol-tgt | +0.62 | -19% |
+| conditional (de-risk only in down-trend) | +0.66 | -20% |
+
+Conditional targeting keeps fixed's Sharpe *and* captures almost all the drawdown cut, because it
+stops de-risking during high-vol rallies. Also cap calm-period leverage so a benign selloff is not
+hitting a levered book.
+
+**Bottom line.** You cannot make blanket vol targeting outperform fixed on Sharpe in all conditions
+-- on ES/NQ/RTY the volatility-return relationship works against it. What you *can* sustain across
+conditions is (a) large tail-drawdown reduction as a risk overlay, and (b) Sharpe-neutral risk
+control via conditional de-risking. This matches the literature: it raises Sharpe for risk assets
+via the leverage effect (Moreira & Muir 2017, JF 72(4); Harvey et al. 2018, JPM 45(1)), but the
+gains are regime-dependent and fragile out of sample (Cederburg et al. 2020, JFE), and conditional
+targeting is the documented fix.
+
 ## Verdict
 
 A usable ES volatility forecast, with a real execution use and an order-flow gain at short
@@ -296,6 +358,7 @@ uv run python scripts/run_vol_es.py --days 10
 uv run python scripts/robustness.py --days 14
 uv run python scripts/execution_value.py --days 14
 uv run python scripts/impact_bps.py --days 14                       # timing risk vs impact, in basis points
+uv run python scripts/vol_target_conditions.py                      # when vol targeting beats fixed, and how
 uv run python scripts/robustness_stability.py --days 14
 uv run python scripts/peer_vol_es.py --peer-dir peer_vx --days 14   # cross-asset VIX (needs the pull)
 uv run python scripts/peer_flow_vol_es.py --days 14                 # cross-asset VX flow (local VIX data)
