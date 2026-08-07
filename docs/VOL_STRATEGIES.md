@@ -79,38 +79,46 @@ volatility is already elevated.
 | 2020-03-12 | 50.7 → 60.0 | -9.3 vol pts |
 | 2024-08-04 | 22.5 → 30.8 | -8.3 vol pts |
 
-**Tradable carry, roll-aware (`scripts/vrp_carry.py`).** With the full VX curve pulled
-(`scripts/pull_vix_term.py`), we short the *actual* front contract and roll it 3 days before
-expiry, so the roll-down is captured — unlike the continuous-front proxy. Fully-collateralized short
-of one front contract, 2018–2026:
+**Tradable carry, roll-aware and net of costs (`scripts/vrp_net.py`).** With the full VX curve
+pulled (`scripts/pull_vix_term.py`), we short the *actual* front contract and roll it 3 days before
+expiry (roll-down captured, unlike the continuous-front proxy), key on the liquid contract per
+expiry, then add costs and the dynamic-vol-targeting overlay. 2018–2026:
 
-| book | Sharpe | ann vol | max drawdown | growth of $1 | in market |
-|------|--------|---------|--------------|--------------|-----------|
-| always short | +0.47 | 76% | −89% | 1.7× | 98% |
-| **forecast-calm filter** | **+0.58** | 61% | −83% | **4.6×** | 75% |
+| book | Sharpe | ann vol | max drawdown | growth of $1 |
+|------|--------|---------|--------------|--------------|
+| gross always-short | +0.44 | 76% | −89% | 1.3× |
+| gross + forecast-calm filter | +0.54 | 61% | −84% | 3.7× |
+| **vol-targeted to 12% (investable)** | **+0.31** | **13%** | **−27%** | 1.4× |
+| vol-target + forecast-calm | +0.30 | 12% | −28% | 1.3× |
 
-The raw carry Sharpe (~0.47) matches the literature's ~0.5. The result that matters: **the project's
-forecast-calm regime filter — harvest only when the vol forecast says calm — lifts Sharpe to 0.58
-and nearly triples compounded wealth (1.7× → 4.6× at identical sizing)** by stepping aside in
-high-vol regimes. That is the forecaster earning its keep on a real strategy.
+Read this honestly, because the sizing changes the story:
+- Gross carry Sharpe ~0.44 matches the literature's ~0.5.
+- At *full, non-investable* notional (~76% vol), the forecast-calm regime filter lifts Sharpe to
+  0.54 and nearly triples compounded wealth — the forecaster adding value.
+- But at *investable* sizing — vol-targeted to a ~12% book, −27% drawdown — the **net Sharpe is
+  ~0.31**, and the regime filter no longer adds (0.30): vol-targeting already does the de-risking, so
+  the forecaster and the overlay are *substitutes, not additive*. Costs are negligible; the Sharpe
+  give-up is the vol-timing drag plus daily-rebalance cost.
+- A naive contango filter *hurt* (0.18) and a post-spike stop *hurt* (0.23) — reported as-is.
 
-**Honesty notes.** (a) The −80s% drawdowns are at the absurd sizing of a fully-collateralized
-*single* front contract (~76% annualized vol). A real book runs this vol-targeted to ~10–15% vol,
-which scales the drawdown down proportionally — exactly the dynamic-vol-targeting overlay — but the
-tail is still deep and needs tail hedges on top. (b) Transaction costs and roll slippage are not
-modelled, and a clean term-structure (contango) filter is still open — a naive front<next filter
-did *not* help here (Sharpe 0.47 → 0.35) and needs a proper constant-maturity signal. (c) 2018–2026
-only (~7.7 years), dominated by a handful of vol events.
+**So the deployable figure is a real but modest ~0.31 net Sharpe with ~−27% drawdowns** — a
+harvestable risk premium, not a high-Sharpe alpha. The tail is still deep even at 12% vol; a genuine
+tail hedge is long VIX calls, which need options prices we do not have and would cost some carry.
+Open levers: less-frequent rebalancing (or a no-trade band) to cut the vol-target cost drag, an
+options tail hedge, and combining the premium with the project's other books rather than running it
+alone. 2018–2026 (~7.7 years) is dominated by a handful of vol events, so treat the level as
+indicative.
 
 ## Recommendation
 
-1. Pursue **VRP harvesting** as the deployable strategy; it is the natural home for the forecaster
-   (regime filter) and vol targeting (sizing overlay). The roll-aware backtest above already shows
-   the forecast-calm filter lifting Sharpe 0.47 → 0.58 and nearly tripling compounded wealth.
-2. **Harden the backtest:** add transaction costs and roll slippage, size it with the
-   dynamic-vol-targeting overlay to a ~10–15% vol book (and add explicit tail hedges), and build a
-   proper constant-maturity term-structure/contango filter (the naive one did not help). This turns
-   the ~0.58 gross Sharpe into a net, investable figure.
+1. **VRP harvesting is real but modest at investable sizing (~0.31 net Sharpe, −27% DD).** Pitch it
+   honestly as a harvestable risk premium, not a high-Sharpe alpha. The forecaster helps the raw
+   (un-sized) book but not once you vol-target — so its value here is as *one* way to de-risk, not a
+   stacking edge.
+2. **Make it robust before sizing capital to it:** an options tail hedge (long VIX calls) for the
+   crash, less-frequent rebalancing / a no-trade band to cut the vol-target cost drag, and — most
+   promising — combining the premium with the project's other books (directional/execution) rather
+   than running it standalone, so the ~0.31 diversifies a portfolio instead of carrying it.
 3. Drop dispersion (infra) and deprioritize VIX sector rotation (off-lane, modest, coincident
    signal).
 
