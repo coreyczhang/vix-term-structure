@@ -20,7 +20,7 @@
     color:var(--ink-3);margin:0 0 7px}
   .pagehead h1{font-size:clamp(21px,3vw,27px);line-height:1.14;margin:0 0 6px;font-weight:650;
     letter-spacing:-.01em;text-wrap:balance}
-  .pagenote{font-size:14px;color:var(--ink-2);margin:0;max-width:74ch}
+  .pagenote{font-size:15px;color:var(--ink-2);margin:0;max-width:60ch;line-height:1.5}
 
   .board{display:grid;grid-template-columns:1fr 340px;gap:18px;margin-top:20px;align-items:start}
   @media(max-width:860px){.board{grid-template-columns:1fr}}
@@ -64,7 +64,7 @@
   input[type=range]::-moz-range-thumb{width:16px;height:16px;border-radius:50%;background:var(--accent);
     cursor:pointer;border:2px solid #fff}
   input[type=range]:focus-visible::-webkit-slider-thumb{outline:2px solid var(--ink);outline-offset:2px}
-  .hint{font-size:11.5px;color:var(--ink-3);margin:6px 0 0;line-height:1.4}
+  .hint{font-size:12.5px;color:var(--ink-3);margin:6px 0 0;line-height:1.4}
 
   /* stat tiles */
   .stats{margin-top:18px}
@@ -91,7 +91,7 @@
   .takeaway p{margin:0;font-size:13.5px;color:var(--ink-2);line-height:1.55}
   .takeaway p b{color:var(--ink)}
 
-  .foot{margin-top:22px;font-size:12px;color:var(--ink-3);line-height:1.55;max-width:78ch}
+  .foot{margin-top:22px;font-size:12.5px;color:var(--ink-3);line-height:1.6;max-width:70ch}
   .foot code{font-family:var(--mono);font-size:11.5px;background:var(--surface-2);
     border:1px solid var(--line);border-radius:2px;padding:1px 5px;color:var(--ink-2)}
 </style>
@@ -100,10 +100,8 @@
   <div class="pagehead">
     <p class="eyebrow">Hull Tactical &middot; Research</p>
     <h1>Sizing a position with a volatility forecast</h1>
-    <p class="pagenote">Take one directional signal and size it two ways at the same average risk:
-      a fixed position, and a position scaled by a volatility forecast to hold a chosen risk level.
-      Same signal, same data (S&amp;P 500 futures, 2010&ndash;2026). Vol-targeting doesn&rsquo;t add
-      return &mdash; it controls it: steadier volatility and smaller drawdowns.</p>
+    <p class="pagenote">One signal, sized two ways at the same average risk. Real S&amp;P 500 futures,
+      2010&ndash;2026.</p>
   </div>
 
   <div class="board">
@@ -143,29 +141,22 @@
       <div class="fld">
         <div class="lab"><span class="t">Target volatility</span><span class="v" id="tvLab">10%</span></div>
         <input type="range" id="tv" min="6" max="18" step="1" value="10">
-        <p class="hint">The risk budget both strategies aim for. Vol-targeting scales the position
-          daily to hold this level; the fixed line takes the same average size.</p>
+        <p class="hint">The risk level both lines aim for.</p>
       </div>
 
       <div class="fld">
         <div class="lab"><span class="t">Leverage cap</span><span class="v" id="capLab">3.0&times;</span></div>
         <input type="range" id="cap" min="1" max="4" step="0.5" value="3">
-        <p class="hint">Ceiling on position size when the forecast says the market is very calm.</p>
+        <p class="hint">Position ceiling when the market looks very calm.</p>
       </div>
     </div>
   </div>
 
   <p class="foot">
-    Sizing rule: <code>position = signal &times; min(target vol &divide; forecast vol, cap)</code>.
-    The fixed line holds a constant position sized to the same average exposure, so both take the
-    same risk on average and the only difference is <em>when</em> risk is taken. Forecast volatility
-    is a causal EWMA of past daily returns (20-day half-life) &mdash; a longer-horizon version of the
-    volatility this project forecasts at the seconds scale. Both use only information known the day
-    before (no lookahead). Returns are close-to-close on continuous front-month ES, 2010&ndash;2026;
-    costs and slippage are not modeled. Honest takeaway: on the S&amp;P, vol-targeting is risk
-    control &mdash; steadier volatility and materially smaller drawdowns (about 40% smaller for buy
-    &amp; hold) at about the same Sharpe &mdash; not a source of extra return. Research illustration,
-    not a live track record.
+    <code>position = signal &times; min(target vol &divide; forecast vol, cap)</code>. Both lines carry
+    the same average risk; only the <em>timing</em> of risk differs. Causal, no lookahead. On the
+    S&amp;P, vol-targeting is risk control &mdash; steadier vol and smaller drawdowns at about the
+    same Sharpe, not extra return. Illustration, not a live track record.
   </p>
 </div>
 
@@ -314,20 +305,11 @@ var DATA={"dates":["20100608","20100609","20100610","20100611","20100613","20100
 
   function renderTakeaway(name,f,v,targetVol){
     var relDD = Math.abs(f.dd)>0 ? (Math.abs(f.dd)-Math.abs(v.dd))/Math.abs(f.dd)*100 : 0;
-    var dS = v.sharpe - f.sharpe;
-    var risk = '<b>Vol-targeting held realized volatility at '+pctAbs(v.vol)+'</b> (your '+targetVol+
-               '% target), while the fixed line &mdash; same average size &mdash; ran at '+
-               pctAbs(f.vol)+' and swung wider in stress.';
-    var dd = relDD>1 ? ' Max drawdown was <b>'+relDD.toFixed(0)+'% smaller</b> ('+pct(f.dd)+
-                       ' &rarr; '+pct(v.dd)+').'
-                     : (relDD<-1? ' Max drawdown was larger here ('+pct(f.dd)+' &rarr; '+pct(v.dd)+').':'');
-    var sh;
-    if(Math.abs(dS)<=0.03) sh=' Sharpe is about the same ('+f.sharpe.toFixed(2)+' vs '+v.sharpe.toFixed(2)+
-        ') &mdash; the same reward per unit of risk, at a risk level you now choose and hold.';
-    else if(dS<0) sh=' Sharpe gives up a little ('+f.sharpe.toFixed(2)+' &rarr; '+v.sharpe.toFixed(2)+
-        ') &mdash; on the S&amp;P, sizing buys drawdown control, not extra return.';
-    else sh=' Sharpe also improved ('+f.sharpe.toFixed(2)+' &rarr; '+v.sharpe.toFixed(2)+
-        ') &mdash; this signal loses most in the high-volatility stretches that sizing pulls back from.';
+    var risk='<b>Vol held at '+pctAbs(v.vol)+'</b> (target '+targetVol+'%); fixed ran at '+pctAbs(f.vol)+'.';
+    var dd = relDD>1 ? ' Max drawdown <b>'+relDD.toFixed(0)+'% smaller</b> ('+pct(f.dd)+' &rarr; '+pct(v.dd)+').'
+                     : (relDD<-1? ' Max drawdown larger ('+pct(f.dd)+' &rarr; '+pct(v.dd)+').':'');
+    var sh=' Sharpe '+f.sharpe.toFixed(2)+' &rarr; '+v.sharpe.toFixed(2)+
+           ' &mdash; risk control, not extra return.';
     document.getElementById('takeaway').innerHTML = risk + dd + sh;
   }
 
