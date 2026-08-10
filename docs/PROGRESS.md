@@ -1,12 +1,10 @@
-# Progress report for order-flow and volatility research
-
-3-10 August 2026. All results are out-of-sample on Databento data.
+# Progress report for order-flow and volatility research (3-10 August 2026)
 
 ## Bottom line
 
 Short-horizon ES volatility is forecastable (AUC 0.83–0.90, OOS). Its one deployable use
 is execution timing confirmed as basis-point savings on the live order book. The edge is
-execution and risk management built on a working volatility forecast but it cannot be used as a new directional signal yet.
+execution and risk management built on a working volatility forecast but it cannot be used as a new directional signal yet. All results are out-of-sample on Databento data.
 
 ## Recommendation
 
