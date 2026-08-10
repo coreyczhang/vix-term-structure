@@ -323,6 +323,36 @@ via the leverage effect (Moreira & Muir 2017, JF 72(4); Harvey et al. 2018, JPM 
 gains are regime-dependent and fragile out of sample (Cederburg et al. 2020, JFE), and conditional
 targeting is the documented fix.
 
+## 12. Execution simulator on the real book
+
+`scripts/exec_sim.py`, one RTH session of the ES front-month 10-level book (databento mbp-10,
+2026-05-14). We replay the book and execute one parent BUY two ways, both POV-sized (child ~ a share
+of each one-minute window's volume): uniform across all windows, vs tilted into the forecast-calm
+third (a causal HAR-style vol forecast standing in for the full model). Each child walks the real
+ask book, so its fill price reflects the spread and depth actually there; impact = fill VWAP vs the
+mid at the moment traded, size-weighted.
+
+Calm-tilting cuts the volatility traded through ~30% at any parent size — confirming section 3's
+timing result on real fills. Whether it also wins on execution cost depends on parent size, because
+calm windows are thinner:
+
+| parent (% of day volume) | uniform impact | calm impact | calm vs uniform |
+|---|---|---|---|
+| 0.2% | 0.185 bp | 0.176 bp | −5% |
+| 0.5% | 0.210 bp | 0.238 bp | +13% |
+| 1.0% | 0.255 bp | 0.362 bp | +42% |
+| 2.0% | 0.376 bp | 0.601 bp | +60% |
+| 5.0% | 0.759 bp | 1.234 bp | +63% |
+
+So the timing edge is a genuine net win only for **small parents (≲0.5% of daily volume)**: there you
+cut both the volatility traded through (−30%) and the impact (−5%). For larger orders, packing into
+the thinner calm windows raises impact faster than the timing benefit buys — you have to spread the
+order across more time/days instead. This is section 10's tension made concrete on real fills.
+
+Caveats: one session, one contract, a HAR-style causal forecast proxy for the full model, 5-tick
+slippage past visible depth, and small absolute numbers (ES is deep). The crossover is the lesson,
+not the decimals.
+
 ## Verdict
 
 A usable ES volatility forecast, with a real execution use and an order-flow gain at short
@@ -359,6 +389,7 @@ uv run python scripts/robustness.py --days 14
 uv run python scripts/execution_value.py --days 14
 uv run python scripts/impact_bps.py --days 14                       # timing risk vs impact, in basis points
 uv run python scripts/vol_target_conditions.py                      # when vol targeting beats fixed, and how
+uv run python scripts/exec_sim.py                                   # execution fill sim on the real L10 book
 uv run python scripts/robustness_stability.py --days 14
 uv run python scripts/peer_vol_es.py --peer-dir peer_vx --days 14   # cross-asset VIX (needs the pull)
 uv run python scripts/peer_flow_vol_es.py --days 14                 # cross-asset VX flow (local VIX data)

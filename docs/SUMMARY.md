@@ -38,7 +38,9 @@ edge is timing and risk management, not a new alpha signal.
 ## Deployable now vs needs more
 - **Now:** the forecaster + execution-timing scheduler (POV-sized), on ES, on the CME feed we have.
 - **Needs work:** turn the ~29% into booked bps with real desk execution logs or a desk-calibrated
-  impact model (cross-team); a book-replay execution simulator on the MBO data we hold (in progress);
+  impact model (cross-team). A book-replay execution simulator on real L10 book data now runs
+  (FINDINGS §12): calm-tilting cuts vol-traded-through ~30% and is a *net* execution win for small
+  parents (≲0.5% of daily volume), but larger orders must spread across more days. Also open:
   cross-regime validation on more feature-store months (the standing gate); NQ/ZN cross-asset flow.
 
 ## Honest framing
