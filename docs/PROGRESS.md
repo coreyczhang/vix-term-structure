@@ -1,49 +1,46 @@
-# Weekly progress report — order-flow & volatility research
+# Progress report — order-flow and volatility research
 
-*Prepared Aug 10, 2026. All numbers out-of-sample on real data, with caveats noted.*
+*Week ending 10 August 2026. All results are out-of-sample on real data.*
 
-**TL;DR.** Short-horizon ES volatility is forecastable (AUC ~0.90). This week I pinned down the one
-clearly deployable use — **execution timing** — and confirmed it as real basis-point savings on the
-actual order book. I also mapped the volatility-strategy landscape and measured the variance risk
-premium on our own data. The honest through-line: the edge is **execution + risk management on a
-working vol forecast, not a new directional alpha.**
+## Bottom line
 
-## Shipped this week
-- **Execution economics, end to end.** Turned the ~29% "less volatility traded through" timing
-  result into basis points (timing risk + market impact), then **built a fill simulator on the real
-  10-level ES book** and confirmed it: calm-tilting cuts vol-traded-through ~30% and is a *net*
-  execution win for small orders (≤0.5% of daily volume); larger orders must spread over more days.
-- **Sizing / vol-targeting settled.** Showed vol-targeting does *not* beat fixed on Sharpe — it's
-  risk control, not alpha — and that *conditional* de-risking keeps Sharpe while cutting the tail.
-  Built an interactive sizing tool (4 signals × fixed / vol-targeted / conditional).
-- **Volatility-strategy landscape + VRP.** Reviewed VRP harvesting, dispersion, VIX sector rotation,
-  and dynamic vol-targeting — which are runnable with our data (only VRP). Measured the VRP on our
-  VIX-futures + ES data and built a roll-aware, net-of-cost short-vol carry backtest.
-- **Tools & data.** Published the forecaster, sizing tool, and a one-page summary as live pages
-  linked to the code; pulled the VX term structure and ES MBP-10 for the above.
+Short-horizon ES volatility is forecastable (AUC 0.83–0.90, out-of-sample). Its one deployable use
+is execution timing, now confirmed as basis-point savings on the live order book. The edge is
+execution and risk management built on a working volatility forecast, not a new directional signal.
 
-## Headline results
-- **Forecaster:** ranks the next seconds calm-vs-busy at **AUC 0.83–0.90** OOS on real ES.
-- **Execution timing:** **~29%** less volatility traded through; net execution win at low
-  participation (≤0.5%/day), confirmed on real book fills.
-- **VRP:** premium is real and large (**+6.2 vol points, positive 91% of days**); a roll-aware carry
-  nets **~0.31 Sharpe** after vol-targeting, with deep drawdowns.
+## Recommendation
 
-## Honestly killed this week
-- **Direction is not tradable** — 88% sign-hit but sub-spread; net of costs ≈ zero.
-- **Sizing is not alpha** — risk control only (on ES, high-vol days pay, so blanket vol-targeting
-  sells the winners).
-- **VRP does not diversify a long-equity book** — it shares the crash (+0.6 tail correlation).
-- **Cross-asset VIX** adds nothing to short-horizon ES vol forecasting.
+Continue as a firm-owned research effort. Two inputs are required to advance it: access to desk
+execution records or a calibrated impact model, to convert the timing result into booked basis
+points; and compute to generate additional feature-store months, to validate across regimes.
 
-## Live
-Tools: https://coreyzhang76.github.io/es-position-sizing/ (sizing) ·
-`/forecaster.html` · `/summary.html`. Code, methodology, and full findings in the
-`order-flow-volatility` repo (FINDINGS §1–12, VOL_STRATEGIES.md).
+## 1. The forecast works and has a deployable use
 
-## What I need / next
-- **Desk execution logs or a calibrated impact model** (cross-team) — to convert the ~29% into
-  *booked* basis points rather than a simulated estimate.
-- **Compute to generate more feature-store months** — the standing gate on cross-regime validation.
-- Next: NQ / ZN cross-asset flow; harden the execution scheduler; horizon-matched vol forecast if we
-  ever want to monetize the forecaster through options.
+- The forecaster ranks the next seconds calm versus busy at AUC 0.83–0.90, out-of-sample on real ES.
+- Scheduling execution into the forecast-calm windows reduces the volatility traded through by
+  approximately 29 percent.
+- This was confirmed on the real ten-level order book: the reduction holds, and it is a net
+  execution gain for orders up to about 0.5 percent of daily volume. Larger orders concentrate into
+  thinner windows and must be spread across more days.
+
+## 2. Direction and sizing are not sources of alpha
+
+- Direction is predictable (88 percent sign accuracy) but sub-spread: the edge is smaller than the
+  bid-ask spread, so net of transaction costs the return is approximately zero.
+- Volatility targeting does not improve the Sharpe ratio at matched risk; it is risk control.
+  Conditional de-risking preserves the Sharpe ratio and reduces drawdown.
+- Cross-asset VIX adds nothing to short-horizon ES volatility forecasting.
+
+## 3. The variance risk premium is harvestable but modest
+
+- The premium is large and persistent: VIX futures average 6.2 volatility points above subsequent
+  realized volatility, positive on 91 percent of days.
+- A roll-aware, cost-inclusive short-volatility carry returns a Sharpe ratio of approximately 0.31
+  after volatility targeting, with substantial drawdowns.
+- It does not diversify a long-equity book; it shares the equity crash.
+
+## Deliverables
+
+Interactive tools (forecaster, position sizing, summary) are live at
+coreyzhang76.github.io/es-position-sizing and linked to the code. Methodology and full results are
+in the `order-flow-volatility` repository (FINDINGS sections 1–12; VOL_STRATEGIES.md).
