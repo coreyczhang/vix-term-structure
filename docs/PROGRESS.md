@@ -1,12 +1,12 @@
-# Progress report — order-flow and volatility research
+# Progress report of order-flow and volatility research
 
-*Week ending 10 August 2026. All results are out-of-sample on real data.*
+3-10 August 2026. All results are out-of-sample on real data.
 
 ## Bottom line
 
-Short-horizon ES volatility is forecastable (AUC 0.83–0.90, out-of-sample). Its one deployable use
+Short-horizon ES volatility is forecastable (AUC 0.83–0.90, OOS). Its one deployable use
 is execution timing, now confirmed as basis-point savings on the live order book. The edge is
-execution and risk management built on a working volatility forecast, not a new directional signal.
+execution and risk management built on a working volatility forecast, but it cannot be used as a new directional signal yet.
 
 ## Recommendation
 
@@ -42,5 +42,4 @@ points; and compute to generate additional feature-store months, to validate acr
 ## Deliverables
 
 Interactive tools (forecaster, position sizing, summary) are live at
-coreyzhang76.github.io/es-position-sizing and linked to the code. Methodology and full results are
-in the `order-flow-volatility` repository (FINDINGS sections 1–12; VOL_STRATEGIES.md).
+coreyzhang76.github.io/es-position-sizing and linked to the code.
