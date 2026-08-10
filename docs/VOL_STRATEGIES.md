@@ -58,6 +58,16 @@ Dynamic vol targeting is a risk overlay, not a standalone alpha.
 
 Front-month VIX future (VX.n.0) daily 2018-11 to 2026-08, vs subsequent 21-day realized vol of ES.
 
+**The lens (Natenburg's framework).** A vol trader's edge is a better estimate of future *realized*
+vol than the market's *implied*; the premium we measure is exactly that gap. In greeks terms,
+harvesting it is being **short gamma, long theta** — you collect a little almost every day (positive
+91% of days, below) and pay when gamma bites in a spike (the −16 vol-point day). That is why short
+vol looks easy and rarely is; the honest question is never the win rate, it is the tail. The
+theoretical identity is that a delta-hedged short option earns ≈ Σ(implied² − realized²) — the same
+quantity we proxy with VX vs subsequent ES realized vol. One boundary the framework makes explicit:
+the VRP is a ~30-day-horizon object while our forecaster is a seconds model, so monetizing the
+forecaster *through options* would need a horizon-matched forecast, not this one.
+
 **The premium is real and large.**
 
 | | value |
