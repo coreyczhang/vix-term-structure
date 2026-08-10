@@ -92,26 +92,35 @@ is in [ROADMAP.md](ROADMAP.md).
   `arms.py` the models and scoring, `families.py` the named feature groups, `align.py` and
   `peer.py` the cross-asset helpers.
 
-`scripts/` is one script per question:
-- `run_vol_es.py` does order flow beat HAR (the three-model table)
-- `robustness.py` full battery: gain, folds, AUC, and the drivers
-- `execution_value.py` the timing result (how much less volatility you trade through)
-- `impact_bps.py` turns the timing result into basis points, split into timing risk and impact
-- `robustness_stability.py` how much the numbers move day to day
-- `cross_month.py` does the April model still work in May
-- `curated_cross_month.py` does the curated block still beat the 15-feature one in May
-- `flow_families_es.py` which families of features add over HAR
-- `curated_block_es.py` does a curated feature block beat the 15-feature one
-- `regime_test.py` does a calm/normal/busy label help (it does not)
-- `directional_es.py` and `directional_alpha.py` does flow predict direction, and is it tradable
-- `peer_vol_es.py` and `peer_flow_vol_es.py` cross-asset VIX level and VX flow
-- `pull_vix_databento.py` pull the VIX futures data
-- `fit_surrogate.py` and `export_replay.py` build the interactive tool's model and replay data
+`scripts/` is one script per question, grouped by topic.
 
-`web/forecaster.html` is a self-contained interactive: drive the drivers by hand, or replay a
-recorded session through the model. See `web/README.md`.
+Forecaster and order flow:
+- `run_vol_es.py` does order flow beat HAR (the three-model table)
+- `robustness.py` full battery: gain, folds, AUC, drivers; `robustness_stability.py` day to day
+- `flow_families_es.py` which feature families help; `curated_block_es.py` does the curated block win
+- `cross_month.py` / `curated_cross_month.py` does the April model hold in May
+- `regime_test.py` does a calm/normal/busy label help (it does not)
+- `directional_es.py` / `directional_alpha.py` does flow predict direction, and is it tradable (no, sub-spread)
+
+Execution:
+- `execution_value.py` the timing result (less volatility traded through)
+- `impact_bps.py` the timing result in basis points (timing risk vs impact)
+- `exec_sim.py` fill simulator on the real ten-level book
+
+Cross-asset, sizing, and the volatility premium:
+- `peer_vol_es.py` / `peer_flow_vol_es.py` cross-asset VIX level and VX flow (null)
+- `vol_target_conditions.py` when does vol targeting beat fixed
+- `vrp_measure.py` the variance risk premium on our data; `vrp_net.py` net roll-aware carry; `vrp_portfolio.py` does it diversify
+
+Data pulls (need a Databento key):
+- `pull_vix_databento.py` VIX futures for the cross-asset test; `pull_vix_term.py` the VX term structure; `pull_es_mbp10.py` the ES ten-level book
+
+Build the interactive tools:
+- `fit_surrogate.py` / `export_replay.py` the forecaster's model and replay; `export_sizing.py` the sizing data; `publish_site.py` rebuild and publish the live pages
+
+`web/` holds three self-contained interactives — `sizing.html`, `forecaster.html`, `summary.html`
+— published to the live site by `publish_site.py`. See `web/README.md`.
 
 Docs: `METHOD.md` how the test works, `FINDINGS.md` the results, `ROADMAP.md` the plan,
-`DATABENTO.md` the data pull, `docs/VOL_STRATEGIES.md` a research note on the core volatility
-strategies (VRP harvesting, dispersion, VIX sector rotation, dynamic vol targeting) and which one
-we can actually run, with our own VRP measurement.
+`DATABENTO.md` the data. In `docs/`: `VOL_STRATEGIES.md` the volatility-strategy note,
+`SUMMARY.md` the one-page overview, `PROGRESS.md` the latest progress report.
