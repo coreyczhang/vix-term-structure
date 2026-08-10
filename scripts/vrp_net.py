@@ -106,13 +106,19 @@ def main():
 
     hs = args.half_spread
 
-    def book(filter_arr, voltarget=False, stop=False):
+    def book(filter_arr, voltarget=False, stop=False, band=0.0):
         filt = np.nan_to_num(filter_arr.astype(float))
         base = np.ones(n)
         if voltarget:
             ev = pd.Series(ret).ewm(halflife=20).std().shift(1).to_numpy() * SQ
             base = np.clip(args.target / np.where(ev > 0, ev, np.nan), 0, args.cap)
             base = np.nan_to_num(base)
+            if band > 0:                                    # no-trade band: only resize on big drift
+                held = base[0]
+                for i in range(n):
+                    if abs(base[i] - held) > band * max(held, 1e-9):
+                        held = base[i]
+                    base[i] = held
         pos = filt * base
         if stop:
             pos = pos * (~np.concatenate([[False], spike[:-1]])).astype(float)
@@ -134,8 +140,9 @@ def main():
         ("+ vol-target", book(allw, voltarget=True)),
         ("forecast-calm + vol-target", book(calm, voltarget=True)),
         ("CM-contango + vol-target", book(contango, voltarget=True)),
-        ("calm + contango + vol-target", book(calm & contango, voltarget=True)),
         ("calm + vol-target + spike-stop", book(calm, voltarget=True, stop=True)),
+        ("vol-target + 20% no-trade band", book(allw, voltarget=True, band=0.20)),
+        ("vol-target + 40% no-trade band", book(allw, voltarget=True, band=0.40)),
     ]
     for name, (a, v, sh, dd, fin, im) in rows:
         print(f"{name:<34}{sh:>+6.2f}{v:>7.0%}{dd:>+8.0%}{fin:>7.2f}{im:>7.0%}")

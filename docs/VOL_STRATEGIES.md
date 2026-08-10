@@ -122,9 +122,11 @@ modest sleeve with its own tail hedge, not as a smoother for a long-equity book.
    honestly as a harvestable risk premium, not a high-Sharpe alpha. The forecaster helps the raw
    (un-sized) book but not once you vol-target — so its value here is as *one* way to de-risk, not a
    stacking edge.
-2. **Make it robust before sizing capital to it:** an options tail hedge (long VIX calls) for the
-   crash, and less-frequent rebalancing / a no-trade band to cut the vol-target cost drag. Note the
-   portfolio test above: the carry does *not* diversify the equity books (it shares their crash), so
+2. **Make it robust before sizing capital to it.** The realistic lever is an options tail hedge
+   (long VIX calls) for the crash — which needs options prices we do not have. Rebalance bands were
+   tested (20% / 40% no-trade band) and did *not* help: the vol-target Sharpe give-up is the
+   vol-timing drag, not transaction cost, so cheaper trading does not recover it. And per the
+   portfolio test above, the carry does *not* diversify the equity books (it shares their crash), so
    pairing it with a genuine long-convexity book (managed futures / long options) — which we do not
    currently have — is what a diversified vol sleeve would need.
 3. Drop dispersion (infra) and deprioritize VIX sector rotation (off-lane, modest, coincident
