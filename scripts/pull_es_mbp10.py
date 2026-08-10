@@ -1,22 +1,23 @@
 """Pull ES front-month MBP-10 (10-level book) for the execution-fill simulator.
 
 The execution-timing result (~29% less vol traded through, FINDINGS section 3/10) is measured at
-the feature level. To turn it into realized fills / basis points we need to WALK a real book: an
-order-book replay of a parent order scheduled uniformly vs tilted to the forecast-calm windows,
-with POV sizing, measuring implementation shortfall.
+the feature level. To turn it into realized fills / basis points we replay a real book: a parent
+order scheduled uniformly vs tilted to the forecast-calm windows, POV-sized, measuring shortfall.
 
-We hold raw ES MBO locally, but hand-reconstructing the CME book stalled at ~78% L1 accuracy
-(subtle Trade/Fill/aggressor normalization). Rather than ship a subtly-wrong book into a P&L, we
-let Databento reconstruct it server-side: the mbp-10 schema IS the 10-level book, correct by
-construction. We pull just the front contract (ESM6, June-2026) over the days we have MBO for.
+We hold raw ES MBO locally, but hand-reconstructing the CME book stalled at ~78% L1 accuracy, so we
+let Databento reconstruct it server-side (mbp-10 IS the 10-level book, correct by construction).
 
-Run it YOURSELF with your Databento key (this script reads it from the environment; I never handle
-it). mbp-10 event-level for one contract over ~1 week is moderate but not tiny.
+Sizing: full-session ES mbp-10 is >5 GB/day, so by default we pull ONE regular-trading-hours session
+(one contract) and STREAM it straight to a .dbn.zst file (path=...) rather than into memory -- enough
+to build and validate the fill sim. Widen later once the mechanics are proven.
+
+Run it YOURSELF with your Databento key (read from the environment; I never handle it):
 
     $env:DATABENTO_API_KEY = '<your key>'
-    uv run --extra databento python scripts/pull_es_mbp10.py --start 2026-05-11 --end 2026-05-17
+    uv run --extra databento python scripts/pull_es_mbp10.py            # one RTH session, ~2026-05-14
+    # widen: --start 2026-05-13T13:30 --end 2026-05-15T20:00
 
-Output: es_mbp10/es_mbp10.parquet (gitignored). Then scripts/exec_sim.py builds the fill sim.
+Output: es_mbp10/es_mbp10.dbn.zst (gitignored). Then scripts/exec_sim.py replays it.
 """
 from __future__ import annotations
 
@@ -25,28 +26,11 @@ import os
 import time
 
 
-def _fetch(client, outdir, name, **kw):
-    last = None
-    for attempt in range(1, 4):
-        try:
-            print(f"{name}: requesting (attempt {attempt}/3)...", flush=True)
-            df = client.timeseries.get_range(**kw).to_df()
-            df.to_parquet(os.path.join(outdir, name))
-            print(f"wrote {name}: {len(df):,} rows | columns: {list(df.columns)}", flush=True)
-            return df
-        except Exception as e:  # noqa: BLE001
-            last = e
-            print(f"  {name}: attempt {attempt}/3 failed: {e}", flush=True)
-            if attempt < 3:
-                time.sleep(5 * attempt)
-    print(f"  gave up on {name}: {last}", flush=True)
-    return None
-
-
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--start", default="2026-05-11", help="YYYY-MM-DD (days we hold ES MBO for)")
-    ap.add_argument("--end", default="2026-05-17", help="YYYY-MM-DD, exclusive")
+    # default = one RTH session on 2026-05-14 (CDT 08:30-15:00 = 13:30-20:00 UTC)
+    ap.add_argument("--start", default="2026-05-14T13:30:00", help="UTC start (date or timestamp)")
+    ap.add_argument("--end", default="2026-05-14T20:00:00", help="UTC end, exclusive")
     ap.add_argument("--symbol", default="ESM6", help="front ES outright for the window")
     ap.add_argument("--out", default="es_mbp10", help="output directory")
     args = ap.parse_args()
@@ -58,14 +42,24 @@ def main():
         raise SystemExit("set DATABENTO_API_KEY in the environment first (use your own key)")
     client = db.Historical(key)
     os.makedirs(args.out, exist_ok=True)
-    print(f"pulling {args.symbol} mbp-10 {args.start}..{args.end} into {args.out}/", flush=True)
+    path = os.path.join(args.out, "es_mbp10.dbn.zst")
+    print(f"streaming {args.symbol} mbp-10 {args.start}..{args.end} -> {path}", flush=True)
 
-    _fetch(client, args.out, "es_mbp10.parquet", dataset="GLBX.MDP3", schema="mbp-10",
-           symbols=[args.symbol], stype_in="raw_symbol", start=args.start, end=args.end)
-
-    print("done. next (offline): scripts/exec_sim.py replays this book, schedules a parent order "
-          "uniformly vs tilted to forecast-calm windows with POV sizing, and reports realized "
-          "implementation shortfall in basis points for the two schedules.", flush=True)
+    last = None
+    for attempt in range(1, 4):
+        try:
+            client.timeseries.get_range(
+                dataset="GLBX.MDP3", schema="mbp-10", symbols=[args.symbol],
+                stype_in="raw_symbol", start=args.start, end=args.end, path=path)  # streams to disk
+            mb = os.path.getsize(path) / 1024**2
+            print(f"done: wrote {path} ({mb:.0f} MB). next: scripts/exec_sim.py replays it.", flush=True)
+            return
+        except Exception as e:  # noqa: BLE001
+            last = e
+            print(f"  attempt {attempt}/3 failed: {e}", flush=True)
+            if attempt < 3:
+                time.sleep(5 * attempt)
+    raise SystemExit(f"pull failed: {last}")
 
 
 if __name__ == "__main__":
