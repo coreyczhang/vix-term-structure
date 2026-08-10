@@ -1,4 +1,4 @@
-# Progress report of order-flow and volatility research
+# Progress report for order-flow and volatility research
 
 3-10 August 2026. All results are out-of-sample on real data.
 
