@@ -19,13 +19,16 @@ WEB = os.path.join(REPO, "web")
 DEFAULT_PAGES = os.path.join(os.path.dirname(REPO), "es-position-sizing")
 
 # (source fragment, repo standalone copy, filename in the public site, <title>)
+# The summary/overview is the landing page (index.html); it links to the two tools.
 PAGES = [
-    ("sizing.html", "sizing_standalone.html", "index.html",
+    ("summary.html", "summary_standalone.html", "index.html",
+     "Order-flow & volatility research — Hull Tactical"),
+    ("summary.html", "summary_standalone.html", "summary.html",
+     "Order-flow & volatility research — Hull Tactical"),
+    ("sizing.html", "sizing_standalone.html", "sizing.html",
      "Position sizing with a volatility forecast — Hull Tactical"),
     ("forecaster.html", "forecaster_standalone.html", "forecaster.html",
      "ES short-term volatility forecaster — Hull Tactical"),
-    ("summary.html", "summary_standalone.html", "summary.html",
-     "Order-flow & volatility research — Hull Tactical"),
 ]
 
 
