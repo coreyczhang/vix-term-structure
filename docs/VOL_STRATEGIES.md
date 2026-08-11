@@ -126,6 +126,25 @@ equal-risk blends *reduce* Sharpe below the best single book (carry+trend 0.53 <
 book or long options — which we do not have here. Honest conclusion: harvest the VRP as a standalone
 modest sleeve with its own tail hedge, not as a smoother for a long-equity book.
 
+**The term-structure trade fixes this (`scripts/vx_term_structure.py`) — and is the direction we are
+building toward.** Instead of shorting the illiquid front outright, trade the front/next **calendar
+spread** (short front, long next). It harvests the roll-down while carrying far less outright
+vol-level exposure. Roll-aware, 2018–2026 (curve in contango 83% of days):
+
+| trade | Sharpe | max drawdown | ES-beta (crash exposure) |
+|-------|--------|--------------|--------------------------|
+| outright short front (naked short-vol) | 0.48 | −89% | +3.23 |
+| calendar spread (short front, long next) | **0.73** | **−43%** | **+0.88** |
+| spread, contango-only | 0.47 | −29% | +0.64 |
+
+The calendar spread keeps *more* carry (Sharpe 0.73 vs 0.48) at roughly a quarter of the crash beta
+(0.88 vs 3.23) and half the drawdown — exactly the two failures of the naked short (the −89% tail and
+sharing the equity crash). And the term-structure *slope* (front vs next, contango vs backwardation)
+is itself a signal: it drives the carry and, on inversion, flags stress. Caveats: pre-cost (two legs
+to trade), 2018–2026, a simple first-vs-second spread. Next: add costs and the vol-targeting overlay
+for a net figure, build a proper slope/roll-yield signal, and add the liquid ETP version (short VXX,
+or VXX vs VXZ).
+
 ## Recommendation
 
 1. **VRP harvesting is real but modest at investable sizing (~0.31 net Sharpe, −27% DD).** Pitch it
