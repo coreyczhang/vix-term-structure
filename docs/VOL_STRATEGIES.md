@@ -150,10 +150,19 @@ survives costs is the *structure*: the calendar spread carries about a quarter o
 crash beta (0.88 vs 3.23) and half its drawdown. That is the real, durable edge — trade the shape,
 shed the crash — not a free Sharpe boost.
 
+**ETF version (`scripts/etp_term_structure.py`, VXX vs VIXM/VXZ, 2023–2026).** Same idea in liquid
+ETFs: short VXX (front ~1–2 month) / long a mid-term ETF (VIXM or VXZ, ~4–7 month). It keeps the carry
+(Sharpe ~0.74) while cutting crash beta from 2.9 (naked short VXX) toward ~1.3 and drawdown from −75%
+to −42% — the same shape as the futures spread, in one-instrument legs (tighter spreads, no roll to
+manage). But the hedge is *coarser*: front vs 4–7-month legs leave more residual crash beta than the
+futures front/next spread's 0.88, and the 3.3-year window (post-2023) was an unusually calm,
+contango-heavy stretch that flatters short-vol. Also note VXX/VIXM/VXZ reverse-split, so raw prices
+must be split-adjusted (split-day returns zeroed). Expense ratios (~0.85%/yr) and short-VXX borrow
+still to net.
+
 The term-structure *slope* (front vs next, contango vs backwardation) is itself a signal: it drives
-the carry and, on inversion, flags stress. Caveats: 2018–2026, a simple first-vs-second spread, and
-a rough two-leg cost model. Next: cut the cost drag (bands, or the liquid ETP version — short VXX, or
-VXX vs VXZ), and build a proper slope/roll-yield signal.
+the carry and, on inversion, flags stress. Overall next steps: build a proper slope/roll-yield signal,
+net the ETF costs, and get longer ETF history to test outside the calm 2023–2026 window.
 
 ## Recommendation
 
