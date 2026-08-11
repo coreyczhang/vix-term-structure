@@ -11,9 +11,10 @@ a poker engine: judge how wide the range of outcomes is, then size and time arou
 - Intraday: the order-flow forecaster ranks the next seconds calm vs busy at AUC 0.83–0.90; timing
   execution into the calm windows cuts the volatility traded through about 29 percent, confirmed on
   the real order book.
-- Term structure (the current direction): a front/next VIX calendar spread earns Sharpe 0.73 at about
-  a quarter of the crash beta of a naked short-volatility trade, and it diversifies a long-equity
-  book. See `docs/VOL_STRATEGIES.md`.
+- Term structure (the current direction): a front/next VIX calendar spread carries about a quarter of
+  the crash beta of a naked short-volatility trade (Sharpe 0.73 gross, ~0.43 net of two-leg costs).
+  The durable win is structural — trade the curve's shape, shed the crash — not a free Sharpe. See
+  `docs/VOL_STRATEGIES.md`.
 - Honestly ruled out: direction is not tradable net of costs (sub-spread), position sizing is risk
   control not alpha, and cross-asset VIX adds nothing to the intraday forecast.
 

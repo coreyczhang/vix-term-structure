@@ -107,16 +107,45 @@ def main():
         x = np.nan_to_num(x); return x.mean()*A / (x.std(ddof=1)*SQ + 1e-12)
     def dd(x):
         eq = np.cumprod(1+np.nan_to_num(x)); return (eq/np.maximum.accumulate(eq)-1).min()
-    es_vt, sp_vt = vt(es), vt(spread)
-    blend = 0.5*(es_vt + sp_vt)
-    print("\ndiversification -- add a calendar-spread sleeve to long equity (both vol-targeted 12%):")
-    print(f"  buy&hold ES only   Sharpe {sh(es_vt):+.2f}  maxDD {dd(es_vt):+.0%}")
-    print(f"  spread only        Sharpe {sh(sp_vt):+.2f}  maxDD {dd(sp_vt):+.0%}")
-    print(f"  50/50 blend        Sharpe {sh(blend):+.2f}  maxDD {dd(blend):+.0%}  "
-          f"corr(ES,spread) {np.corrcoef(np.nan_to_num(es_vt), np.nan_to_num(sp_vt))[0,1]:+.2f}")
-    print("\nread: the naked short shared the equity crash and hurt the blend; if the calendar "
-          "spread's low ES-beta lets the blend beat buy&hold alone, it genuinely diversifies "
-          "(pre-cost; two legs to trade).")
+    # net of costs: two legs cross the spread on each resize, ~3 legs traded per monthly roll
+    roll = np.array([1.0 if (i > 0 and front[i] is not None and front[i] != front[i-1]) else 0.0
+                     for i in range(n)])
+
+    def vt_net(x, tgt=0.12, hs=0.025, band=0.0):
+        ev = pd.Series(x).ewm(halflife=20).std().shift(1).to_numpy() * SQ
+        lev = np.nan_to_num(np.clip(tgt / np.where(ev > 0, ev, np.nan), 0, 4))
+        if band > 0:
+            held = lev[0]
+            for i in range(n):
+                if abs(lev[i] - held) > band * max(held, 1e-9):
+                    held = lev[i]
+                lev[i] = held
+        pos = np.concatenate([[0.0], lev[:-1]])
+        turn = np.abs(np.diff(pos, prepend=0.0))
+        price = np.where(fL > 0, fL, np.nan)
+        cost = (hs / price) * (2 * turn + 3 * pos * roll)
+        return pos * x - np.nan_to_num(cost)
+
+    es_vt = vt(es)
+    sp_vt = vt(spread)
+    sp_net = vt_net(spread)
+    sp_band = vt_net(spread, band=0.30)
+    print("\ninvestable calendar spread (vol-targeted to 12%; costs = 2 legs on resize, 3 per roll):")
+    print(f"  gross                Sharpe {sh(sp_vt):+.2f}  maxDD {dd(sp_vt):+.0%}")
+    print(f"  net, daily rebalance Sharpe {sh(sp_net):+.2f}  maxDD {dd(sp_net):+.0%}")
+    print(f"  net, 30% band        Sharpe {sh(sp_band):+.2f}  maxDD {dd(sp_band):+.0%}  "
+          f"(rebalance less often to cut the two-leg cost drag)")
+
+    best = sp_band if sh(sp_band) > sh(sp_net) else sp_net
+    blend = 0.5*(es_vt + best)
+    print("\ndiversification -- add the net spread sleeve to long equity (both 12% vol):")
+    print(f"  buy&hold ES only     Sharpe {sh(es_vt):+.2f}  maxDD {dd(es_vt):+.0%}")
+    print(f"  net spread only      Sharpe {sh(best):+.2f}  maxDD {dd(best):+.0%}")
+    print(f"  50/50 blend          Sharpe {sh(blend):+.2f}  maxDD {dd(blend):+.0%}  "
+          f"corr {np.corrcoef(np.nan_to_num(es_vt), np.nan_to_num(best))[0,1]:+.2f}")
+    print("\nread: gross, the calendar spread diversifies (blend > ES alone) at a quarter of the "
+          "naked short's crash beta. Net of two-leg costs the edge shrinks; the binding constraint is "
+          "trading cost, so a rebalance band is the lever -- the honest net number is what to report.")
 
 
 if __name__ == "__main__":
