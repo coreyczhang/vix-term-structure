@@ -166,8 +166,20 @@ Timing the calendar spread by the slope does not beat holding it always-on (Shar
 (−28% vs −43%). And backwardation turns out to be a *lagging* indicator, not a leading one: it follows
 a vol spike, and the front then mean-reverts *down* over the next week (−1.6% vs +0.9% in contango) —
 good for a short, not a reason to step aside. So the durable version is the always-on calendar spread;
-the slope is not a useful overlay. Remaining next steps: net the ETF costs, and get longer ETF history
-to test outside the calm 2023–2026 window.
+the slope is not a useful overlay.
+
+**Micro → macro bridge (`scripts/micro_macro_bridge.py`).** Does intraday realized vol — what the
+forecaster predicts — lead the VIX curve? Directionally, no: intraday RV *lags* the front future (the
+implied moves first; correlation peaks at k=−1, +0.22, and barely predicts forward, +0.05). But it is
+a useful *risk filter*. Stepping aside from a naked short when intraday RV is elevated lifts Sharpe
+0.48 → 0.65 and cuts drawdown −89% → −62%; on the calendar spread it cuts drawdown −43% → −28% at a
+small Sharpe cost. So the intraday forecaster's calm/busy call connects to the term-structure trade as
+a regime filter for when to be *out* of short vol — the micro→macro link is risk timing, not
+directional prediction. (Structure still beats filtering: the always-on calendar spread at 0.73 tops
+the filtered naked short at 0.65.)
+
+Remaining next steps: net the ETF costs, and get longer ETF history to test outside the calm 2023–2026
+window.
 
 ## Recommendation
 
