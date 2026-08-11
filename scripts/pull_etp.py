@@ -25,7 +25,7 @@ import time
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--start", default="2018-11-06", help="YYYY-MM-DD (aligns with the VX curve)")
+    ap.add_argument("--start", default="2023-03-28", help="YYYY-MM-DD (DBEQ.BASIC starts 2023-03-28)")
     ap.add_argument("--end", default="2026-08-07", help="YYYY-MM-DD, exclusive")
     ap.add_argument("--dataset", default="DBEQ.BASIC", help="US equities dataset (adjust if it errors)")
     ap.add_argument("--symbols", default="VXX,VIXM,VXZ",
