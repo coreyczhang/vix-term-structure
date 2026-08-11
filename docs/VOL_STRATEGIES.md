@@ -160,9 +160,14 @@ contango-heavy stretch that flatters short-vol. Also note VXX/VIXM/VXZ reverse-s
 must be split-adjusted (split-day returns zeroed). Expense ratios (~0.85%/yr) and short-VXX borrow
 still to net.
 
-The term-structure *slope* (front vs next, contango vs backwardation) is itself a signal: it drives
-the carry and, on inversion, flags stress. Overall next steps: build a proper slope/roll-yield signal,
-net the ETF costs, and get longer ETF history to test outside the calm 2023–2026 window.
+**The slope as a signal — tested, it does not improve the trade (`scripts/vx_slope_signal.py`).**
+Timing the calendar spread by the slope does not beat holding it always-on (Sharpe 0.73 always-on vs
+0.56 contango-gated vs 0.39 slope-scaled); the contango gate only trades return for a smaller drawdown
+(−28% vs −43%). And backwardation turns out to be a *lagging* indicator, not a leading one: it follows
+a vol spike, and the front then mean-reverts *down* over the next week (−1.6% vs +0.9% in contango) —
+good for a short, not a reason to step aside. So the durable version is the always-on calendar spread;
+the slope is not a useful overlay. Remaining next steps: net the ETF costs, and get longer ETF history
+to test outside the calm 2023–2026 window.
 
 ## Recommendation
 
