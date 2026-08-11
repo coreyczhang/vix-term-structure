@@ -139,11 +139,17 @@ vol-level exposure. Roll-aware, 2018–2026 (curve in contango 83% of days):
 
 The calendar spread keeps *more* carry (Sharpe 0.73 vs 0.48) at roughly a quarter of the crash beta
 (0.88 vs 3.23) and half the drawdown — exactly the two failures of the naked short (the −89% tail and
-sharing the equity crash). And the term-structure *slope* (front vs next, contango vs backwardation)
-is itself a signal: it drives the carry and, on inversion, flags stress. Caveats: pre-cost (two legs
-to trade), 2018–2026, a simple first-vs-second spread. Next: add costs and the vol-targeting overlay
-for a net figure, build a proper slope/roll-yield signal, and add the liquid ETP version (short VXX,
-or VXX vs VXZ).
+sharing the equity crash).
+
+And unlike the naked short, **it diversifies a long-equity book.** Both vol-targeted to 12%, a 50/50
+blend of buy & hold ES and the calendar spread returns Sharpe 0.63 vs 0.55 for ES alone, at lower
+drawdown (−21% vs −22%). The naked short *lowered* the blend (it shared the crash); the calendar
+spread *raises* it. That reverses the portfolio-test negative above.
+
+The term-structure *slope* (front vs next, contango vs backwardation) is itself a signal: it drives
+the carry and, on inversion, flags stress. Caveats: pre-cost (two legs to trade), 2018–2026, a simple
+first-vs-second spread. Next: add costs and the vol-targeting overlay for a net figure, build a proper
+slope/roll-yield signal, and add the liquid ETP version (short VXX, or VXX vs VXZ).
 
 ## Recommendation
 

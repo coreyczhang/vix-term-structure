@@ -96,8 +96,27 @@ def main():
     stats(short_front, "outright short front")
     stats(spread, "calendar spread")
     stats(np.where(contango, spread, 0.0), "spread, contango-only")
-    print("\nread: if the calendar spread keeps the carry (Sharpe) at a much lower ES-beta than the "
-          "naked short, it is the better term-structure trade -- carry without the equity-crash tail.")
+
+    # does the calendar spread DIVERSIFY a long-equity book? (the naked short did not)
+    def vt(x, tgt=0.12):
+        ev = pd.Series(x).ewm(halflife=20).std().shift(1).to_numpy() * SQ
+        lev = np.nan_to_num(np.clip(tgt / np.where(ev > 0, ev, np.nan), 0, 4))
+        return np.concatenate([[0.0], lev[:-1]]) * x
+
+    def sh(x):
+        x = np.nan_to_num(x); return x.mean()*A / (x.std(ddof=1)*SQ + 1e-12)
+    def dd(x):
+        eq = np.cumprod(1+np.nan_to_num(x)); return (eq/np.maximum.accumulate(eq)-1).min()
+    es_vt, sp_vt = vt(es), vt(spread)
+    blend = 0.5*(es_vt + sp_vt)
+    print("\ndiversification -- add a calendar-spread sleeve to long equity (both vol-targeted 12%):")
+    print(f"  buy&hold ES only   Sharpe {sh(es_vt):+.2f}  maxDD {dd(es_vt):+.0%}")
+    print(f"  spread only        Sharpe {sh(sp_vt):+.2f}  maxDD {dd(sp_vt):+.0%}")
+    print(f"  50/50 blend        Sharpe {sh(blend):+.2f}  maxDD {dd(blend):+.0%}  "
+          f"corr(ES,spread) {np.corrcoef(np.nan_to_num(es_vt), np.nan_to_num(sp_vt))[0,1]:+.2f}")
+    print("\nread: the naked short shared the equity crash and hurt the blend; if the calendar "
+          "spread's low ES-beta lets the blend beat buy&hold alone, it genuinely diversifies "
+          "(pre-cost; two legs to trade).")
 
 
 if __name__ == "__main__":

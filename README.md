@@ -1,7 +1,21 @@
-# A working short-term ES volatility forecast. Order flow adds a real gain.
+# Forecasting and trading volatility, from the order book to the term structure
 
-This project predicts how volatile ES will be over the next few seconds. Volatility is easier to
-predict than direction, and the forecast can feed position sizing and execution timing.
+This project studies one thing at two scales: how wide the range of outcomes is in the S&P 500 — its
+volatility — and what that is worth. At the seconds scale, a forecaster reads the order book to call
+the next window calm or busy. At the months scale, the VIX futures term structure is the market's own
+forecast of volatility across horizons, and its shape is tradable. The through-line, carried over from
+a poker engine: judge how wide the range of outcomes is, then size and time around it.
+
+## Headline results
+
+- Intraday: the order-flow forecaster ranks the next seconds calm vs busy at AUC 0.83–0.90; timing
+  execution into the calm windows cuts the volatility traded through about 29 percent, confirmed on
+  the real order book.
+- Term structure (the current direction): a front/next VIX calendar spread earns Sharpe 0.73 at about
+  a quarter of the crash beta of a naked short-volatility trade, and it diversifies a long-equity
+  book. See `docs/VOL_STRATEGIES.md`.
+- Honestly ruled out: direction is not tradable net of costs (sub-spread), position sizing is risk
+  control not alpha, and cross-asset VIX adds nothing to the intraday forecast.
 
 ## Live tools
 
