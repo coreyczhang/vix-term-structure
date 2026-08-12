@@ -36,8 +36,9 @@ points; and compute to generate additional feature-store months, to validate acr
 
 - The premium is large and persistent: VIX futures average 6.2 volatility points above subsequent
   realized volatility, positive on 91 percent of days.
-- Shorting the front outright captures this premium but shares the equity crash (a Sharpe ratio of
-  approximately 0.31 after volatility targeting, with an 89 percent drawdown and a beta of 3.2 to ES).
+- Shorting the front outright captures this premium but carries the full equity crash: a beta of 3.2
+  to ES and an 89 percent gross drawdown, and only about a 0.31 Sharpe ratio once sized to an
+  investable risk level (a 27 percent drawdown at that size).
 - Trading the front-to-next calendar spread instead keeps more of the carry at approximately one
   quarter of the crash beta (0.73 Sharpe gross; roughly 0.43 net in futures and 0.73 net in the liquid
   ETF wrapper). The durable result is structural, trading the shape of the curve rather than its level,

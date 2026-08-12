@@ -1,11 +1,18 @@
 # Interactive tools
 
-Two self-contained pages. Open either in any browser, no server needed.
+Three self-contained pages. Open any in a browser, no server needed. `summary.html` is the
+overview / landing page (published as `index.html` on the live site by `scripts/publish_site.py`).
+
+## `summary.html` — overview
+
+The one-page overview of the whole project: what works (the forecaster, execution timing, the VIX
+term-structure trade), what did not, and what is deployable. Links to the two interactive tools and
+to the code. This is the live site's landing page.
 
 ## `sizing.html` — position sizing with a volatility forecast
 
 Takes one directional S&P signal (buy & hold, a 200-day trend rule, or a 50-day momentum
-long/short) and sizes it two ways on the same real ES data (2021–2026): a fixed position, and a
+long/short) and sizes it two ways on the same real ES data (2010–2026): a fixed position, and a
 position scaled by a vol forecast so it targets a chosen level of risk. Move the target-vol and
 leverage-cap sliders and watch the two equity curves, plus annual return, realized vol, Sharpe,
 and max drawdown for each.

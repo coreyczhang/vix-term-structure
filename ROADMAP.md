@@ -6,10 +6,12 @@ test does not clear its bar, we stop that thread and write down why, rather than
 
 ## Goal
 
-A short-horizon volatility forecast for the futures book that holds up across different market
-conditions, and, as the research output, a clear map of which order-flow features help predict
-volatility, at which horizons, and in which conditions. That map is the lasting output for the
-lab; the forecast and the execution-timing use are what make it useful day to day.
+One volatility question at two scales. At the seconds scale, a short-horizon volatility forecast for
+the futures book that holds up across market conditions, plus a map of which order-flow features help
+predict volatility, at which horizons, and in which conditions. At the macro scale, a tradable read on
+the VIX term structure — where the variance risk premium is harvestable with the least crash risk. The
+feature map is the lasting research output; the forecast, its execution-timing use, and the
+term-structure trade are what make it useful.
 
 ## How this stays aligned
 
@@ -27,12 +29,18 @@ lab; the forecast and the execution-timing use are what make it useful day to da
 
 - Deployable core: the ES vol forecaster ranks calm vs busy windows at AUC 0.83 to 0.90 on one
   14-day window, with an order-flow gain at 1s, 5s, and 10s (curated feature block) and a ~29%
-  execution-timing reduction.
-- Cross-asset VIX: a clean null on this window. Built as specified, constant maturity from front
-  and next VX in variance space, but the raw level hurts (cross-day extrapolation) and the change
-  and flow are within noise. The term structure was nearly flat on these calm days, so both the
-  variance-space correction and the cross-asset signal had little to bite on.
-- Limit: everything is a single calm 14-day window.
+  execution-timing reduction, now translated into basis points and confirmed on a book-replay
+  execution simulator.
+- VIX term structure (the macro scale): a front/next calendar spread harvests the variance risk
+  premium at about a quarter of the crash beta of a naked short (Sharpe 0.73 vs 0.48; ES-beta 0.88 vs
+  3.23), net ~0.43 in futures and ~0.73 in liquid ETFs. The durable win is structural, not a free
+  Sharpe. See docs/TERM_STRUCTURE.md.
+- Cross-asset VIX as an intraday *predictor* (distinct from the term-structure trade above): a clean
+  null on this window. Constant maturity from front and next VX in variance space, but the raw level
+  hurts (cross-day extrapolation) and the change and flow are within noise — the term structure was
+  nearly flat on these calm days, so there was little to bite on.
+- Limit: the intraday work is a single calm 14-day window; the term-structure ETF result is a calm
+  2023–2026 window.
 
 ## Gating priority: more data
 

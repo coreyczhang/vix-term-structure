@@ -1,9 +1,9 @@
 """VIX term-structure trades: the calendar spread and the slope as signal.
 
-Petri's pivot: instead of shorting the illiquid front VIX future outright, trade the TERM STRUCTURE.
-A front/next calendar spread (short front, long next) harvests the roll-down carry while carrying
-much less outright vol-level exposure -- so it should keep the carry with far lower crash beta to
-equities (which is where the naked short-vol trade fails as a diversifier).
+Instead of shorting the illiquid front VIX future outright, trade the term structure. A front/next
+calendar spread (short front, long next) harvests the roll-down carry while carrying much less
+outright vol-level exposure -- so it should keep the carry with far lower crash beta to equities
+(which is where the naked short-vol trade fails as a diversifier).
 
 From vx_term/ (the whole VX curve, daily 2018-2026). Compares, roll-aware and causal:
   outright short front   -- the naked short-vol trade (baseline)

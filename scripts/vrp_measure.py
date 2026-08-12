@@ -9,9 +9,9 @@ What this CAN show honestly:
   - that a forecast-calm regime filter sidesteps most spike days (cuts the peak drawdown).
 
 What it CANNOT show: a tradable carry Sharpe. Differencing a CONTINUOUS front-month misses the
-roll-down that is the actual harvest, so the naive short P&L here understates the trade. A real
-tradable backtest needs the VX term structure (front + next, or spot VIX) -- a data pull we have
-not done. For the strategy Sharpe, see the literature (FINDINGS / docs/VOL_STRATEGIES.md).
+roll-down that is the actual harvest, so the naive short P&L here understates the trade. The
+tradable, roll-aware backtest lives in scripts/vx_term_structure.py (the calendar spread) and
+scripts/etp_term_structure.py (the ETF version); see docs/TERM_STRUCTURE.md.
 
     uv run python scripts/vrp_measure.py     (reads ~2400 VIX daily files; ~1-2 min)
 """
