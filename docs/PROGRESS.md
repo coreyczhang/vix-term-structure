@@ -48,5 +48,8 @@ points; and compute to generate additional feature-store months, to validate acr
 
 ## Deliverables
 
-Interactive tools (forecaster, position sizing, summary) are live at
-coreyzhang76.github.io/es-position-sizing and linked to the code.
+Interactive tools (VIX term structure, forecaster, position sizing, overview) are live at
+coreyzhang76.github.io/es-position-sizing and linked to the code. New this week: an interactive VIX
+term-structure page (coreyzhang76.github.io/es-position-sizing/term_structure.html) that steps from a
+naked short to the calendar spread on real 2018-2026 data, showing the crash exposure fall away as the
+next-month hedge is added.
