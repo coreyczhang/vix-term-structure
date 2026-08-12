@@ -332,7 +332,7 @@ third (a causal HAR-style vol forecast standing in for the full model). Each chi
 ask book, so its fill price reflects the spread and depth actually there; impact = fill VWAP vs the
 mid at the moment traded, size-weighted.
 
-Calm-tilting cuts the volatility traded through ~30% at any parent size — confirming section 3's
+Calm-tilting cuts the volatility traded through ~30% at any parent size, confirming section 3's
 timing result on real fills. Whether it also wins on execution cost depends on parent size, because
 calm windows are thinner:
 
@@ -346,7 +346,7 @@ calm windows are thinner:
 
 So the timing edge is a genuine net win only for **small parents (≲0.5% of daily volume)**: there you
 cut both the volatility traded through (−30%) and the impact (−5%). For larger orders, packing into
-the thinner calm windows raises impact faster than the timing benefit buys — you have to spread the
+the thinner calm windows raises impact faster than the timing benefit buys, so you have to spread the
 order across more time/days instead. This is section 10's tension made concrete on real fills.
 
 Caveats: one session, one contract, a HAR-style causal forecast proxy for the full model, 5-tick

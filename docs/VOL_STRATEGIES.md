@@ -1,9 +1,9 @@
 # Core volatility strategies: what they are, and which one we can actually run
 
-**Bottom line.** Most "volatility alpha" is really *risk-premium harvesting* — you get paid to hold
+**Bottom line.** Most "volatility alpha" is really *risk-premium harvesting*: you get paid to hold
 risk other people are shedding (crash insurance, correlation, beta), not handed free alpha. Of the
 four strategies below, only one is both a real edge and runnable with our data and setup:
-**variance-risk-premium (VRP) harvesting**. And its whole problem — surviving the tail — is exactly
+**variance-risk-premium (VRP) harvesting**. And its whole problem, surviving the tail, is exactly
 what this project's two assets fix: the **vol forecaster** (regime filter to step aside before
 spikes) and **dynamic vol targeting** (sizing overlay). Dispersion needs a single-stock options
 desk we don't have. VIX-triggered sector rotation is an allocation-side, ETF strategy off our lane.
@@ -11,34 +11,34 @@ Dynamic vol targeting is a risk overlay, not a standalone alpha.
 
 ## The four strategies
 
-### 1. VRP harvesting (short volatility) — the one to pursue
+### 1. VRP harvesting (short volatility): the one to pursue
 - **Mechanism.** Implied vol trades above subsequently-realized vol on average; option/vol sellers
   collect the gap. Instruments: short VIX futures, short straddles/strangles, variance swaps,
   put-writing.
-- **Source of return.** A *risk premium*, not alpha — you are the insurer. Steady positive carry,
+- **Source of return.** A *risk premium*, not alpha: you are the insurer. Steady positive carry,
   negative skew, rare large losses.
 - **Evidence.** Gross Sharpe ~0.6 in equities, ~1.0 for a global composite, but catastrophic tails
   (Feb-2018 "Volmageddon" wiped out short-vol ETPs; Mar-2020). Sizing dominates outcomes, and a
   regime filter has been shown to lift Sharpe ~0.52 → 0.81 and cut max drawdown ~28% → 16%.
 - **Fit for us.** Best fit. We already have VIX futures (CFE / XCBF.PITCH) and ES, so a systematic
-  short-vol book runs on futures — no single-stock options desk needed. Our forecaster is the
+  short-vol book runs on futures, no single-stock options desk needed. Our forecaster is the
   regime filter; vol targeting is the sizing overlay. See our own measurement below.
 
-### 2. Dispersion trading — skip (wrong infrastructure)
+### 2. Dispersion trading: skip (wrong infrastructure)
 - **Mechanism.** Index implied vol is rich vs the basket of single-stock implied vols (institutions
   buy index protection), so implied correlation > realized correlation. Sell index vol, buy
   single-stock vol; profit when stocks decorrelate.
-- **Source.** The *correlation risk premium* — short correlation, lose when correlation spikes to 1
+- **Source.** The *correlation risk premium*: short correlation, lose when correlation spikes to 1
   in a crash.
-- **Evidence.** Persistent gap — S&P implied correlation ~39.5% vs realized ~32.5%, usually 10-20
+- **Evidence.** Persistent gap: S&P implied correlation ~39.5% vs realized ~32.5%, usually 10-20
   points rich in calm markets; loses hard in stress. Increasingly crowded / capacity-constrained.
 - **Fit for us.** No. Requires a single-stock options book (dozens of legs), heavy options
   execution and vega/gamma management. Out of scope for a tactical S&P-futures shop.
 
-### 3. VIX-triggered sector rotation — off our lane, modest
+### 3. VIX-triggered sector rotation: off our lane, modest
 - **Mechanism.** Use VIX level/regime to rotate between defensive (utilities, staples, low-vol) and
   cyclical/high-beta (tech) sectors: high VIX → defensive, mean-reverting VIX → risk-on.
-- **Source.** Mostly beta-timing plus the low-vol anomaly — part genuine (vol regimes are
+- **Source.** Mostly beta-timing plus the low-vol anomaly: part genuine (vol regimes are
   persistent), part just risk-off beta. Prone to overfit backtests.
 - **Evidence.** Regime-aware sector studies report higher Sharpe (e.g., 1.17 vs 0.66), but these are
   hindsight-heavy, and VIX is a *coincident/lagging* trigger (it spikes after the move).
@@ -46,7 +46,7 @@ Dynamic vol targeting is a risk overlay, not a standalone alpha.
   Our forecaster could improve the *timing* (forecast the regime instead of reacting to VIX), but
   the payoff is small and off our remit.
 
-### 4. Dynamic volatility targeting — done; it's the overlay, not an alpha
+### 4. Dynamic volatility targeting: done; it's the overlay, not an alpha
 - **Mechanism.** Scale exposure inverse to forecast vol. Fully covered in
   [FINDINGS section 11](../FINDINGS.md) and the [sizing tool](../web/sizing.html).
 - **Source.** *Risk control*, not alpha. It lifts Sharpe only when high vol predicts low returns
@@ -60,12 +60,12 @@ Front-month VIX future (VX.n.0) daily 2018-11 to 2026-08, vs subsequent 21-day r
 
 **The lens (Natenburg's framework).** A vol trader's edge is a better estimate of future *realized*
 vol than the market's *implied*; the premium we measure is exactly that gap. In greeks terms,
-harvesting it is being **short gamma, long theta** — you collect a little almost every day (positive
+harvesting it is being **short gamma, long theta**: you collect a little almost every day (positive
 91% of days, below) and pay when gamma bites in a spike (the −16 vol-point day). That is why short
 vol looks easy and rarely is; the honest question is never the win rate, it is the tail. The
-theoretical identity is that a delta-hedged short option earns ≈ Σ(implied² − realized²) — the same
+theoretical identity is that a delta-hedged short option earns ≈ Σ(implied² − realized²), the same
 quantity we proxy with VX vs subsequent ES realized vol. One boundary the framework makes explicit:
-the VRP is a ~30-day-horizon object while our forecaster is a seconds model, so monetizing the
+the VRP is a ~30-day-horizon object while our forecaster is a seconds model, so making money from the
 forecaster *through options* would need a horizon-matched forecast, not this one.
 
 **The premium is real and large.**
@@ -78,7 +78,7 @@ forecaster *through options* would need a horizon-matched forecast, not this one
 | premium positive | **91% of days** |
 
 And it is bigger exactly when fear is high: mean premium +4.4 in the low-VX third, +6.5 mid, **+7.7
-in the high-VX third**. That is the insurance premium — people overpay most for protection when
+in the high-VX third**. That is the insurance premium: people overpay most for protection when
 volatility is already elevated.
 
 **The tail is the whole risk.** A short-vol position loses violently on spike days:
@@ -104,32 +104,32 @@ expiry, then add costs and the dynamic-vol-targeting overlay. 2018–2026:
 Read this honestly, because the sizing changes the story:
 - Gross carry Sharpe ~0.44 matches the literature's ~0.5.
 - At *full, non-investable* notional (~76% vol), the forecast-calm regime filter lifts Sharpe to
-  0.54 and nearly triples compounded wealth — the forecaster adding value.
-- But at *investable* sizing — vol-targeted to a ~12% book, −27% drawdown — the **net Sharpe is
+  0.54 and nearly triples compounded wealth, the forecaster adding value.
+- But at *investable* sizing (vol-targeted to a ~12% book, −27% drawdown) the **net Sharpe is
   ~0.31**, and the regime filter no longer adds (0.30): vol-targeting already does the de-risking, so
   the forecaster and the overlay are *substitutes, not additive*. Costs are negligible; the Sharpe
   give-up is the vol-timing drag plus daily-rebalance cost.
-- A naive contango filter *hurt* (0.18) and a post-spike stop *hurt* (0.23) — reported as-is.
+- A naive contango filter *hurt* (0.18) and a post-spike stop *hurt* (0.23), reported as-is.
 
-**So the deployable figure is a real but modest ~0.31 net Sharpe with ~−27% drawdowns** — a
+**So the deployable figure is a real but modest ~0.31 net Sharpe with ~−27% drawdowns**, a
 harvestable risk premium, not a high-Sharpe alpha. The tail is still deep even at 12% vol; a genuine
 tail hedge is long VIX calls, which need options prices we do not have and would cost some carry.
 2018–2026 (~7.7 years) is dominated by a handful of vol events, so treat the level as indicative.
 
-**Portfolio test (`scripts/vrp_portfolio.py`) — it does not diversify the directional books.** We
+**Portfolio test (`scripts/vrp_portfolio.py`): it does not diversify the directional books.** We
 hoped blending the carry with the equity books would raise the portfolio Sharpe. It does the
 opposite. Vol-targeted to a common 12% (2018–2026), the carry is both lower-Sharpe (0.36 vs buy&hold
-0.56, trend 0.61) and **highly correlated with long equity — +0.74 buy&hold, +0.63 trend, and still
+0.56, trend 0.61) and **highly correlated with long equity: +0.74 buy&hold, +0.63 trend, and still
 +0.6 / +0.46 in the worst-decile equity days.** Short-vol and long-equity share the same crash, so
 equal-risk blends *reduce* Sharpe below the best single book (carry+trend 0.53 < 0.61; carry+buy&hold
-0.49 < 0.56). The genuine diversifier for short-vol is long-convexity — a real trend/managed-futures
-book or long options — which we do not have here. Honest conclusion: harvest the VRP as a standalone
+0.49 < 0.56). The genuine diversifier for short-vol is long-convexity, a real trend/managed-futures
+book or long options, which we do not have here. Honest conclusion: harvest the VRP as a standalone
 modest sleeve with its own tail hedge, not as a smoother for a long-equity book.
 
-**The developed form is the term-structure trade — see [TERM_STRUCTURE.md](TERM_STRUCTURE.md).**
+**The developed form is the term-structure trade, see [TERM_STRUCTURE.md](TERM_STRUCTURE.md).**
 Rather than shorting the illiquid front outright, trade the front/next **calendar spread** (short
 front, long next). It keeps more carry (Sharpe 0.73 vs 0.48 for the naked short) at about a quarter of
-the crash beta (0.88 vs 3.23) and half the drawdown — fixing both failures of the naked short. Net of
+the crash beta (0.88 vs 3.23) and half the drawdown, fixing both failures of the naked short. Net of
 costs it's ~0.43 in futures and ~0.73 in the liquid ETF wrapper (short VXX / long VIXM or VXZ); the
 durable win is the structure, not a free Sharpe. That doc also covers the ETF version, the slope as a
 (non-)signal, and the micro→macro risk-filter bridge, with full caveats.

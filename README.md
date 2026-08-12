@@ -2,7 +2,7 @@
 
 One question at three scales: how wide is the range of outcomes in the S&P 500, and what is it worth.
 It carries over from a poker engine (judge the range, then size to it), becomes an intraday forecaster
-that reads the order book, and reaches up to the VIX term structure — the market's own volatility
+that reads the order book, and reaches up to the VIX term structure, the market's own volatility
 forecast across horizons, whose shape is tradable. All results are out-of-sample on real data
 (Databento).
 
@@ -13,7 +13,7 @@ forecast across horizons, whose shape is tradable. All results are out-of-sample
 ## The intraday forecaster
 
 I predict volatility over the next 1, 5, 10, and 30 seconds from the order book, comparing two models:
-**HAR** (the standard way to predict volatility from recent volatility — the benchmark) and HAR plus
+**HAR** (the standard way to predict volatility from recent volatility, the benchmark) and HAR plus
 order-flow features. The question is whether order flow helps.
 
 Tested on 14 days of real ES, always on days it was not trained on, it sorts the next window into calm
@@ -27,14 +27,14 @@ or busy at AUC 0.83–0.90. Trading only in the calm windows cuts the volatility
 | 10s | 0.885 | 0.901 | +0.016 | +0.011 to +0.022 |
 | 30s | 0.873 | 0.882 | +0.008 | -0.002 to +0.018 |
 
-The helping features are order/quote activity and top-of-book slope — how hard the book is being
-worked. Same model on both arms, so the gain is the features; trained on earlier days, tested on
+The helping features are order/quote activity and top-of-book slope: how hard the book is being
+worked. Same model on both arms, so the gain is the features. Trained on earlier days, tested on
 later, so no lookahead. Details in [FINDINGS.md](FINDINGS.md).
 
 ## The VIX term structure
 
-The same question at the macro scale. A front/next VIX **calendar spread** — short the front future,
-hold the next against it — harvests the volatility risk premium (VIX futures run ~6 points above later
+The same question at the macro scale. A front/next VIX **calendar spread** (short the front future,
+hold the next against it) harvests the volatility risk premium (VIX futures run ~6 points above later
 realized vol, 91% of days) while the legs' shared vol-level exposure mostly cancels:
 
 | trade | Sharpe | max drawdown | ES-beta (crash exposure) |
@@ -44,19 +44,19 @@ realized vol, 91% of days) while the legs' shared vol-level exposure mostly canc
 
 More carry than a naked short at about a quarter of the crash beta. Net of two-leg futures costs it's
 ~0.43; in liquid ETFs (short VXX / long VIXM or VXZ) it's ~0.73 net, being a low-turnover hold. The
-win is structural — trade the shape, shed the crash — not a free Sharpe. Full detail and caveats:
+win is structural: trade the shape, shed the crash, not a free Sharpe. Full detail and caveats:
 [docs/TERM_STRUCTURE.md](docs/TERM_STRUCTURE.md).
 
 ## The bridge
 
 The two scales connect: the intraday forecaster does not predict the curve's direction (intraday
 realized vol lags the front future), but its calm/busy call works as a risk filter for the curve
-trade — flagging when to step out of short vol, cutting a naked short's drawdown from −89% to −62%.
+trade, flagging when to step out of short vol, cutting a naked short's drawdown from −89% to −62%.
 Risk timing, not prediction.
 
 ## Honestly ruled out
 
-- **Direction** is predictable (~88%) but smaller than the spread — about zero net of costs.
+- **Direction** is predictable (~88%) but smaller than the spread, about zero net of costs.
 - **Timing the curve trade by its slope** does not beat holding it always-on.
 - **Position sizing** controls risk and drawdown; it does not add return.
 - **Cross-asset VIX** adds nothing to the intraday forecast (level, change, and flow all null).
@@ -64,7 +64,7 @@ Risk timing, not prediction.
 ## Poker
 
 Carried over from my poker engine, [TiltStack](https://github.com/THETILTED1/TiltStack): judge risk by
-how wide the range of outcomes is — bet more when the hand is calm, less when it's wild; trade more
+how wide the range of outcomes is: bet more when the hand is calm, less when it's wild; trade more
 when the next seconds look calm; and read the curve that prices exactly that width.
 
 ## Repo layout
@@ -88,8 +88,8 @@ and `peer.py` the cross-asset helpers.
   `pull_es_mbp10.py`
 - **Build the tools:** `fit_surrogate.py`, `export_replay.py`, `export_sizing.py`, `publish_site.py`
 
-`web/` holds three self-contained interactives — `summary.html` (overview/landing), `sizing.html`,
-`forecaster.html` — published to the live site by `publish_site.py`.
+`web/` holds three self-contained interactives: `summary.html` (overview/landing), `sizing.html`,
+`forecaster.html`, published to the live site by `publish_site.py`.
 
 **Docs:** `METHOD.md` (how the forecaster test works), `FINDINGS.md` (intraday results),
 `docs/TERM_STRUCTURE.md` (the curve trade), `docs/VOL_STRATEGIES.md` (the wider strategy landscape),
