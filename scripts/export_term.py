@@ -79,13 +79,30 @@ def main():
 
     D = json.loads(re.search(r"var DATA=(\{.*?\});",
         open(os.path.join(REPO, "web", "sizing.html"), encoding="utf-8").read()).group(1))
-    es = np.nan_to_num(pd.Series(D["r"], index=D["dates"], dtype="float64").reindex(dates).to_numpy())
+    esser = pd.Series(D["r"], index=D["dates"], dtype="float64")
+    es_fut = np.nan_to_num(esser.reindex(dates).to_numpy())
 
     def rd(a, k=6):
-        return [round(float(x), k) for x in a]
+        return [round(float(x), k) for x in np.asarray(a)]
 
-    TS = {"dates": [int(x) for x in dates], "rf": rd(rf), "rn": rd(rn), "es": rd(es),
-          "contango": [int(x) for x in contango]}
+    fut = {"dates": [int(x) for x in dates], "rf": rd(rf), "rn": rd(rn), "es": rd(es_fut),
+           "contango": [int(x) for x in contango]}
+
+    # ETF wrapper: short VXX (front ~1-2mo) vs long VIXM or VXZ (mid ~4-7mo), 2023-2026.
+    ed = pd.read_parquet(os.path.join(REPO, "etp", "etp_ohlcv_1d.parquet"),
+                         columns=["close", "volume", "symbol"])
+    ed["date"] = pd.to_datetime(ed.index).strftime("%Y%m%d")
+    ed = ed.sort_values("volume").groupby(["symbol", "date"], as_index=False).last()
+    piv = ed.pivot(index="date", columns="symbol", values="close").sort_index()
+    rv = piv.pct_change()
+    rv = rv.mask(rv.abs() > 0.9, 0.0).fillna(0.0)          # zero reverse-split jumps + first row
+    edates = list(piv.index)
+    es_etf = np.nan_to_num(esser.reindex(edates).to_numpy())
+    etf = {"dates": [int(x) for x in edates], "vxx": rd(rv["VXX"].to_numpy()),
+           "mid": {"VIXM": rd(rv["VIXM"].to_numpy()), "VXZ": rd(rv["VXZ"].to_numpy())},
+           "es": rd(es_etf)}
+
+    TS = {"fut": fut, "etf": etf}
     blob = "var TS=" + json.dumps(TS, separators=(",", ":")) + ";/*TSDATA*/"
     page = os.path.join(REPO, "web", "term_structure.html")
     html = open(page, encoding="utf-8").read()
@@ -94,17 +111,25 @@ def main():
         raise SystemExit("marker var TS=...;/*TSDATA*/ not found in web/term_structure.html")
     open(page, "w", encoding="utf-8").write(html)
 
-    def stats(x):
+    def stats(x, esv):
+        x = np.asarray(x, dtype="float64")
         m, s = np.nanmean(x), np.nanstd(x, ddof=1)
         eq = np.cumprod(1 + np.nan_to_num(x))
         dd = (eq / np.maximum.accumulate(eq) - 1).min()
-        beta = np.polyfit(es, x, 1)[0]
+        beta = np.polyfit(esv, x, 1)[0]
         return m * A / (s * SQ), dd, beta
 
-    print(f"baked {n} days {dates[0]}..{dates[-1]}  contango {np.mean(slope[~np.isnan(slope)] > 0):.0%}")
-    for label, x in [("naked short", -rf), ("calendar spread", -rf + rn)]:
-        sh, dd, beta = stats(x)
-        print(f"  {label:16s} Sharpe {sh:+.2f}  maxDD {dd:+.0%}  ES-beta {beta:+.2f}")
+    print(f"FUTURES {dates[0]}..{dates[-1]}  {n} days  contango {np.mean(slope[~np.isnan(slope)] > 0):.0%}")
+    for label, x in [("naked short front", -rf), ("calendar spread", -rf + rn)]:
+        sh, dd, beta = stats(x, es_fut)
+        print(f"  {label:20s} Sharpe {sh:+.2f}  maxDD {dd:+.0%}  ES-beta {beta:+.2f}")
+    vxx = rv["VXX"].to_numpy()
+    print(f"ETFs    {edates[0]}..{edates[-1]}  {len(edates)} days")
+    for mid in ["VIXM", "VXZ"]:
+        mr = rv[mid].to_numpy()
+        for label, x in [("short VXX", -vxx), (f"short VXX / +1 {mid}", -vxx + mr)]:
+            sh, dd, beta = stats(x, es_etf)
+            print(f"  {label:20s} Sharpe {sh:+.2f}  maxDD {dd:+.0%}  ES-beta {beta:+.2f}")
 
 
 if __name__ == "__main__":
