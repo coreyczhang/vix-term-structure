@@ -70,6 +70,21 @@ question at the macro scale — the market's own forecast of volatility across h
 is tradable. The forecaster is the foundation and the micro→macro bridge; the term structure is where
 it becomes a trade.
 
+## Where this leads
+Two concrete things come out of this:
+- **A crash-hedged volatility sleeve.** The calendar spread is a candidate standalone strategy — it
+  harvests the variance risk premium (net ~0.43 in futures, ~0.73 in liquid ETFs) at about a quarter
+  of the crash beta of a naked short. It is a risk premium, not a high-Sharpe alpha, and the ETF
+  numbers sit on a calm 2023–2026 window, so the honest pitch is "a structurally safer way to be short
+  vol," to be sized modestly and tested through a real spike before capital.
+- **A new kind of feature.** The curve's slope and the size of the premium are a read on *how wide the
+  range of outcomes is* — forward-looking information the firm's price-direction feature set does not
+  currently carry. That is the longer-term value: not just a trade, but a volatility signal to feed the
+  engine.
+
+Next steps: longer ETF history to test outside the calm window, and wiring the slope / premium in as a
+feature alongside the intraday forecaster.
+
 ## Reproduce
 ```
 uv run python scripts/vrp_measure.py          # the premium
