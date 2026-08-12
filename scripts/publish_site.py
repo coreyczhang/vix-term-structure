@@ -29,6 +29,8 @@ PAGES = [
      "Position sizing with a volatility forecast — Hull Tactical"),
     ("forecaster.html", "forecaster_standalone.html", "forecaster.html",
      "ES short-term volatility forecaster — Hull Tactical"),
+    ("term_structure.html", "term_structure_standalone.html", "term_structure.html",
+     "The VIX term structure trade — Hull Tactical"),
 ]
 
 
