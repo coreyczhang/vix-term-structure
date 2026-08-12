@@ -1,10 +1,13 @@
-# Progress report for order-flow and volatility research (3-10 August 2026)
+# Progress report for order-flow and volatility research (3-12 August 2026)
 
 ## Bottom line
 
-Short-horizon ES volatility is forecastable (AUC 0.83–0.90, OOS). Its one deployable use
-is execution timing confirmed as basis-point savings on the live order book. The edge is
-execution and risk management built on a working volatility forecast but it cannot be used as a new directional signal yet. All results are out-of-sample on Databento data.
+Short-horizon ES volatility is forecastable (AUC 0.83–0.90, OOS), and its deployable use is execution
+timing, confirmed as basis-point savings on the live order book. The same volatility question at the
+macro scale is the VIX term structure, where a calendar spread harvests the variance risk premium
+while shedding most of the crash. The edge is execution, risk management, and a crash-hedged premium
+harvest built on a working volatility forecast, not a new directional signal. All results are
+out-of-sample on Databento data.
 
 ## Recommendation
 
@@ -29,13 +32,18 @@ points; and compute to generate additional feature-store months, to validate acr
   Conditional de-risking preserves the Sharpe ratio and reduces drawdown.
 - Cross-asset VIX adds nothing to short-horizon ES volatility forecasting.
 
-## 3. The variance risk premium is harvestable but modest
+## 3. The VIX term structure harvests the premium with far less crash risk
 
 - The premium is large and persistent: VIX futures average 6.2 volatility points above subsequent
   realized volatility, positive on 91 percent of days.
-- A roll-aware, cost-inclusive short-volatility carry returns a Sharpe ratio of approximately 0.31
-  after volatility targeting, with substantial drawdowns.
-- It does not diversify a long-equity book; it shares the equity crash.
+- Shorting the front outright captures this premium but shares the equity crash (a Sharpe ratio of
+  approximately 0.31 after volatility targeting, with an 89 percent drawdown and a beta of 3.2 to ES).
+- Trading the front-to-next calendar spread instead keeps more of the carry at approximately one
+  quarter of the crash beta (0.73 Sharpe gross; roughly 0.43 net in futures and 0.73 net in the liquid
+  ETF wrapper). The durable result is structural, trading the shape of the curve rather than its level,
+  not a free Sharpe ratio.
+- The intraday forecaster connects to this trade as a risk filter, flagging when to step out of short
+  volatility, not as a predictor of the curve's direction.
 
 ## Deliverables
 
