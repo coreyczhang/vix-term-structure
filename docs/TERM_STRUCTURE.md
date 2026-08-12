@@ -1,16 +1,15 @@
-# Trading the VIX term structure
+# The VIX term structure trade
 
-**Thesis: trade the *shape* of the VIX curve, not its level — harvest the volatility risk premium
-while shedding most of the equity-crash risk that sinks a naked short-vol trade.** All results are
-out-of-sample on real data (Databento); every weak version of the idea was tested and reported, not
-hidden.
+Trade the shape of the VIX curve, not its level: harvest the volatility risk premium while shedding
+most of the equity-crash risk that sinks a naked short-vol trade. All results are out-of-sample on
+real data (Databento); every weak version of the idea is reported, not hidden.
 
 ## The idea
 Selling volatility outright earns a real premium but carries the full equity crash — it blows up in
-a spike (2018, 2020) and just piles onto a long-equity book. Instead, trade the *curve*: short the
-front VIX future and hold the next month against it (a **calendar spread**). In contango the front
-rolls down toward spot faster than the next, so the spread harvests that roll differential while the
-two legs' shared vol-level exposure largely cancels.
+a spike (2018, 2020) and piles onto a long-equity book. Instead, trade the curve: short the front VIX
+future and hold the next month against it (a **calendar spread**). In contango the front rolls down
+toward spot faster than the next, so the spread harvests that roll differential while the two legs'
+shared vol-level exposure largely cancels.
 
 ## The result (futures, roll-aware, 2018–2026)
 `scripts/vx_term_structure.py`
