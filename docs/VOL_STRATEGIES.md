@@ -126,83 +126,25 @@ equal-risk blends *reduce* Sharpe below the best single book (carry+trend 0.53 <
 book or long options — which we do not have here. Honest conclusion: harvest the VRP as a standalone
 modest sleeve with its own tail hedge, not as a smoother for a long-equity book.
 
-**The term-structure trade fixes this (`scripts/vx_term_structure.py`) — and is the direction we are
-building toward.** Instead of shorting the illiquid front outright, trade the front/next **calendar
-spread** (short front, long next). It harvests the roll-down while carrying far less outright
-vol-level exposure. Roll-aware, 2018–2026 (curve in contango 83% of days):
-
-| trade | Sharpe | max drawdown | ES-beta (crash exposure) |
-|-------|--------|--------------|--------------------------|
-| outright short front (naked short-vol) | 0.48 | −89% | +3.23 |
-| calendar spread (short front, long next) | **0.73** | **−43%** | **+0.88** |
-| spread, contango-only | 0.47 | −29% | +0.64 |
-
-The calendar spread keeps *more* carry (Sharpe 0.73 vs 0.48) at roughly a quarter of the crash beta
-(0.88 vs 3.23) and half the drawdown — exactly the two failures of the naked short (the −89% tail and
-sharing the equity crash).
-
-**Net of costs it's more modest — and the durable win is structural, not the Sharpe.** Vol-targeted
-to 12%, the spread is 0.59 Sharpe gross but **~0.43 net** of two-leg trading costs (a 30% rebalance
-band only recovers it to 0.43; the binding constraint is trading cost). Gross, adding it to a
-long-equity book diversifies (50/50 blend 0.63 vs 0.55 for ES alone); **net, the blend (0.54) is
-level with ES alone (0.55)** — the diversification benefit is eaten by costs. So the result that
-survives costs is the *structure*: the calendar spread carries about a quarter of the naked short's
-crash beta (0.88 vs 3.23) and half its drawdown. That is the real, durable edge — trade the shape,
-shed the crash — not a free Sharpe boost.
-
-**ETF version (`scripts/etp_term_structure.py`, VXX vs VIXM/VXZ, 2023–2026).** Same idea in liquid
-ETFs: short VXX (front ~1–2 month) / long a mid-term ETF (VIXM or VXZ, ~4–7 month). It keeps the carry
-(Sharpe ~0.74) while cutting crash beta from 2.9 (naked short VXX) toward ~1.3 and drawdown from −75%
-to −42% — the same shape as the futures spread, in one-instrument legs (tighter spreads, no roll to
-manage). But the hedge is *coarser*: front vs 4–7-month legs leave more residual crash beta than the
-futures front/next spread's 0.88, and the 3.3-year window (post-2023) was an unusually calm,
-contango-heavy stretch that flatters short-vol. Also note VXX/VIXM/VXZ reverse-split, so raw prices
-must be split-adjusted (split-day returns zeroed).
-
-Net of costs, though, the ETF wrapper is *much* more efficient than the futures spread. Expense
-ratios (~0.85%/yr) are already in the ETF prices; the only extra friction is the short-VXX borrow
-(~1–2%/yr, occasionally more) plus light rebalancing, and because it's a low-turnover static hold
-that friction barely dents it: net Sharpe ~0.73 (from 0.74 gross) even at a 4%/yr drag. That recovers
-the edge the futures calendar spread lost to two-leg daily rebalancing (~0.43 net) — the liquid
-wrapper is the cost-efficient way to run it. **But** the +33–48%/yr gross returns are the tell: 2023–
-2026 was an exceptionally calm, steep-contango stretch that flatters short vol, so the ~0.73 net is
-inflated, and the −53% to −75% drawdowns *even in this benign window* flag the tail. A 2020- or
-2022-type period would cut it hard.
-
-**The slope as a signal — tested, it does not improve the trade (`scripts/vx_slope_signal.py`).**
-Timing the calendar spread by the slope does not beat holding it always-on (Sharpe 0.73 always-on vs
-0.56 contango-gated vs 0.39 slope-scaled); the contango gate only trades return for a smaller drawdown
-(−28% vs −43%). And backwardation turns out to be a *lagging* indicator, not a leading one: it follows
-a vol spike, and the front then mean-reverts *down* over the next week (−1.6% vs +0.9% in contango) —
-good for a short, not a reason to step aside. So the durable version is the always-on calendar spread;
-the slope is not a useful overlay.
-
-**Micro → macro bridge (`scripts/micro_macro_bridge.py`).** Does intraday realized vol — what the
-forecaster predicts — lead the VIX curve? Directionally, no: intraday RV *lags* the front future (the
-implied moves first; correlation peaks at k=−1, +0.22, and barely predicts forward, +0.05). But it is
-a useful *risk filter*. Stepping aside from a naked short when intraday RV is elevated lifts Sharpe
-0.48 → 0.65 and cuts drawdown −89% → −62%; on the calendar spread it cuts drawdown −43% → −28% at a
-small Sharpe cost. So the intraday forecaster's calm/busy call connects to the term-structure trade as
-a regime filter for when to be *out* of short vol — the micro→macro link is risk timing, not
-directional prediction. (Structure still beats filtering: the always-on calendar spread at 0.73 tops
-the filtered naked short at 0.65.)
-
-Remaining next steps: net the ETF costs, and get longer ETF history to test outside the calm 2023–2026
-window.
+**The developed form is the term-structure trade — see [TERM_STRUCTURE.md](TERM_STRUCTURE.md).**
+Rather than shorting the illiquid front outright, trade the front/next **calendar spread** (short
+front, long next). It keeps more carry (Sharpe 0.73 vs 0.48 for the naked short) at about a quarter of
+the crash beta (0.88 vs 3.23) and half the drawdown — fixing both failures of the naked short. Net of
+costs it's ~0.43 in futures and ~0.73 in the liquid ETF wrapper (short VXX / long VIXM or VXZ); the
+durable win is the structure, not a free Sharpe. That doc also covers the ETF version, the slope as a
+(non-)signal, and the micro→macro risk-filter bridge, with full caveats.
 
 ## Recommendation
 
-1. **VRP harvesting is real but modest at investable sizing (~0.31 net Sharpe, −27% DD).** Pitch it
-   honestly as a harvestable risk premium, not a high-Sharpe alpha. The forecaster helps the raw
-   (un-sized) book but not once you vol-target — so its value here is as *one* way to de-risk, not a
-   stacking edge.
-2. **Make it robust before sizing capital to it.** The realistic lever is an options tail hedge
-   (long VIX calls) for the crash — which needs options prices we do not have. Rebalance bands were
-   tested (20% / 40% no-trade band) and did *not* help: the vol-target Sharpe give-up is the
-   vol-timing drag, not transaction cost, so cheaper trading does not recover it. And per the
-   portfolio test above, the carry does *not* diversify the equity books (it shares their crash), so
-   pairing it with a genuine long-convexity book (managed futures / long options) — which we do not
-   currently have — is what a diversified vol sleeve would need.
+1. **Harvest the VRP through the term-structure calendar spread, not the naked short.** The naked
+   short is a real but modest premium (~0.31 net Sharpe, −27% DD) that shares the equity crash; the
+   calendar spread keeps the carry at about a quarter of the crash beta. Pitch it as a crash-hedged
+   way to harvest a risk premium, not a high-Sharpe alpha. Full trade in [TERM_STRUCTURE.md](TERM_STRUCTURE.md).
+2. **Know the limits before sizing capital.** A genuine tail hedge (long VIX calls) needs options
+   prices we do not have; rebalance bands did *not* recover the vol-target Sharpe give-up (it's
+   vol-timing drag, not transaction cost); and the short-vol carry does *not* diversify the equity
+   books (it shares their crash), so a diversified vol sleeve would need a long-convexity book we do
+   not currently have.
 3. Drop dispersion (infra) and deprioritize VIX sector rotation (off-lane, modest, coincident
    signal).
 
