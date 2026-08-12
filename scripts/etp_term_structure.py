@@ -43,7 +43,8 @@ def main():
         eq = np.cumprod(1 + x.to_numpy()); dd = (eq / np.maximum.accumulate(eq) - 1).min()
         ok = e.notna()
         beta = np.polyfit(e[ok], x[ok], 1)[0] if ok.sum() > 10 else np.nan
-        print(f"  {label:28s} Sharpe {mu*A/(sd*SQ):+.2f}  maxDD {dd:+6.0%}  ES-beta {beta:+.2f}")
+        print(f"  {label:28s} annRet {mu*A:+5.0%}  Sharpe {mu*A/(sd*SQ):+.2f}  maxDD {dd:+6.0%}  "
+              f"ES-beta {beta:+.2f}")
 
     print("\nsimple returns; short $1 VXX, long $k of the mid ETF (k=0 = naked short):")
     stats(-rv["VXX"], "short VXX (naked front)")
@@ -52,9 +53,22 @@ def main():
             continue
         for k in (0.5, 1.0, 1.5):
             stats(-rv["VXX"] + k * rv[mid], f"short VXX / +{k:g}x {mid}")
-    print("\nread: as the long-mid hedge grows, ES-beta (crash exposure) falls toward zero; the good "
-          "trade keeps positive carry while cutting the crash. Caveats: 2023-2026 only (~3.3y), no "
-          "ETF expense ratio (~0.85%/yr) or short-VXX borrow yet, gross of spread cost.")
+
+    print("\nnet of costs -- expense ratios (~0.85%/yr) are ALREADY in the ETF prices; the extra "
+          "friction is short-VXX borrow + rebalancing, applied as an annual drag:")
+    for mid in ["VIXM", "VXZ"]:
+        if mid not in rv.columns:
+            continue
+        tr = (-rv["VXX"] + 1.0 * rv[mid]).dropna()
+        g = tr.mean() * A / (tr.std(ddof=1) * SQ)
+        parts = [f"gross {g:+.2f}"]
+        for fr in (0.01, 0.02, 0.04):
+            net = tr - fr / A
+            parts.append(f"net@{fr:.0%}/yr {net.mean()*A/(net.std(ddof=1)*SQ):+.2f}")
+        print(f"  short VXX / +1x {mid}:  Sharpe  " + "   ".join(parts))
+    print("\nread: friction = short-VXX borrow (usually GC ~0.3-1%/yr, can spike) + rebalancing; a "
+          "static hold has low turnover so trading cost is small. Even at 4%/yr the hedged ETF trade "
+          "stays positive. Caveats: 2023-2026 only (~3.3y), a calm/contango window that flatters it.")
 
 
 if __name__ == "__main__":

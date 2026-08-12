@@ -157,8 +157,17 @@ to −42% — the same shape as the futures spread, in one-instrument legs (tigh
 manage). But the hedge is *coarser*: front vs 4–7-month legs leave more residual crash beta than the
 futures front/next spread's 0.88, and the 3.3-year window (post-2023) was an unusually calm,
 contango-heavy stretch that flatters short-vol. Also note VXX/VIXM/VXZ reverse-split, so raw prices
-must be split-adjusted (split-day returns zeroed). Expense ratios (~0.85%/yr) and short-VXX borrow
-still to net.
+must be split-adjusted (split-day returns zeroed).
+
+Net of costs, though, the ETF wrapper is *much* more efficient than the futures spread. Expense
+ratios (~0.85%/yr) are already in the ETF prices; the only extra friction is the short-VXX borrow
+(~1–2%/yr, occasionally more) plus light rebalancing, and because it's a low-turnover static hold
+that friction barely dents it: net Sharpe ~0.73 (from 0.74 gross) even at a 4%/yr drag. That recovers
+the edge the futures calendar spread lost to two-leg daily rebalancing (~0.43 net) — the liquid
+wrapper is the cost-efficient way to run it. **But** the +33–48%/yr gross returns are the tell: 2023–
+2026 was an exceptionally calm, steep-contango stretch that flatters short vol, so the ~0.73 net is
+inflated, and the −53% to −75% drawdowns *even in this benign window* flag the tail. A 2020- or
+2022-type period would cut it hard.
 
 **The slope as a signal — tested, it does not improve the trade (`scripts/vx_slope_signal.py`).**
 Timing the calendar spread by the slope does not beat holding it always-on (Sharpe 0.73 always-on vs
