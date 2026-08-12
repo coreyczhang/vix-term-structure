@@ -71,7 +71,7 @@ def main():
     pts = [(X(m), Y(v)) for m, v in zip(xs, ys)]
     poly = " ".join(f"{x:.1f},{y:.1f}" for x, y in pts)
 
-    ticks = np.linspace(round(min(ys) - 0.5), round(max(ys) + 0.5), 4)
+    ticks = list(range(int(np.floor(min(ys))), int(np.ceil(max(ys))) + 1))
     grid = "".join(
         f'<line x1="{L}" y1="{Y(t):.1f}" x2="{R}" y2="{Y(t):.1f}" stroke="#eceff1" stroke-width="1"/>'
         f'<text x="{L-8:.0f}" y="{Y(t)+4:.1f}" text-anchor="end" font-size="11" fill="#8a9096" '
@@ -83,18 +83,15 @@ def main():
 
     svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {W} {H}" width="{W}" height="{H}" font-family="Arial,sans-serif">
 <rect x="0" y="0" width="{W}" height="{H}" fill="#ffffff"/>
-<text x="{L}" y="28" font-size="15" font-weight="600" fill="#012643">VIX futures term structure (average, 2018 to 2026)</text>
-<text x="{L}" y="44" font-size="12" fill="#5a5a5a">upward and concave: it rises fast at the front, then flattens further out</text>
+<text x="{L}" y="30" font-size="15" font-weight="600" fill="#012643">Average VIX futures price by month, 2018 to 2026</text>
 {grid}
 <line x1="{L}" y1="{T}" x2="{L}" y2="{B}" stroke="#c9d2d7" stroke-width="1.5"/>
 <line x1="{L}" y1="{B}" x2="{R}" y2="{B}" stroke="#c9d2d7" stroke-width="1.5"/>
-<line x1="{pts[0][0]:.1f}" y1="{pts[0][1]:.1f}" x2="{pts[-1][0]:.1f}" y2="{pts[-1][1]:.1f}" stroke="#d9776a" stroke-width="1.4" stroke-dasharray="5 4"/>
-<text x="{(pts[0][0]+pts[-1][0])/2:.0f}" y="{(pts[0][1]+pts[-1][1])/2 - 10:.0f}" text-anchor="middle" font-size="11" fill="#c05a48">straight line between the ends</text>
 <polyline points="{poly}" fill="none" stroke="#009cde" stroke-width="2.4"/>
 {markers}
-<text x="{X(1):.1f}" y="{pts[0][1]+22:.0f}" text-anchor="middle" font-size="11" fill="#012643">front (short)</text>
-<text x="{X(5):.1f}" y="{Y(ys[min(4,len(ys)-1)])-14:.0f}" text-anchor="middle" font-size="11" fill="#012643">mid ETFs sit here</text>
-<text x="{(L+R)/2:.0f}" y="{H-8}" text-anchor="middle" font-size="12" fill="#5a5a5a">months to expiry</text>
+{xlabels}
+<text x="{L-46}" y="{T-6}" font-size="11" fill="#8a9096">VIX price</text>
+<text x="{(L+R)/2:.0f}" y="{H-10}" text-anchor="middle" font-size="12" fill="#5a5a5a">months until the contract expires</text>
 </svg>
 '''
     outdir = os.path.join(REPO, "docs", "figures")
