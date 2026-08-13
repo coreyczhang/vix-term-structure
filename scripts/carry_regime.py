@@ -110,11 +110,12 @@ def main():
         rr = r[recent]
         print(f"  {name:26s} {sh(r):>+6.2f} {sh(rr):>+8.2f} {g.mean():>6.0%}")
 
-    print("\nweekly VX futures: are they in our data?")
+    print("\nweekly VX futures: are they tradable?")
     wd, wby, wcl, wvol = load(WEEKLY)
     if len(wd) < 100:
-        print(f"  only {len(wd)} weekly price-days on disk. The monthly pull did not include weeklies, "
-              f"so testing a weekly carry needs a separate Databento pull. Not resolved here.")
+        print(f"  {len(wd)} weekly outright price-days on disk. Cboe delisted weekly VIX futures around "
+              f"2020 (low volume), so there is no live weekly futures market to trade a weekly carry. "
+              f"Weekly VIX *options* still exist, but that is the options-surface frontier, not futures.")
     else:
         wsp, _, _ = front_next(wd, wby, wcl)
         wsp = pd.Series(wsp, index=pd.to_datetime(wd))
