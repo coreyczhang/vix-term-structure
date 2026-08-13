@@ -86,10 +86,12 @@ and `peer.py` the cross-asset helpers.
   `exec_sim.py` (fill simulator on the ten-level book)
 - **Data pulls (need a Databento key):** `pull_vix_term.py`, `pull_etp.py`, `pull_vix_databento.py`,
   `pull_es_mbp10.py`
-- **Build the tools:** `fit_surrogate.py`, `export_replay.py`, `export_sizing.py`, `publish_site.py`
+- **Build the tools:** `fit_surrogate.py`, `export_replay.py`, `export_sizing.py`, `export_term.py`
+  (term-structure data), `plot_term_curve.py` (the curve figure), `publish_site.py`
 
-`web/` holds three self-contained interactives: `summary.html` (overview/landing), `sizing.html`,
-`forecaster.html`, published to the live site by `publish_site.py`.
+`web/` holds four self-contained interactives: `summary.html` (overview/landing), `term_structure.html`
+(the calendar-spread tool), `sizing.html`, and `forecaster.html`, published to the live site by
+`publish_site.py`.
 
 **Docs:** `METHOD.md` (how the forecaster test works), `FINDINGS.md` (intraday results),
 `docs/TERM_STRUCTURE.md` (the curve trade), `docs/VOL_STRATEGIES.md` (the wider strategy landscape),
