@@ -43,6 +43,14 @@ version keeps most of the edge that the futures' two-leg costs eat away.
 +33% to +48% gross yearly returns are the giveaway, so 0.73 net is flattered, and the −53% to −75%
 drawdowns even in this calm window show the tail is still there.
 
+## Execution robustness
+The backtest trades at the daily close, which you cannot know until the close. Re-running the spread to
+execute at the next day's open instead (fully tradeable: the signal is known at the prior close, the
+order fills at the open) barely changes it: Sharpe 0.72 vs 0.73, drawdown 44% vs 43%, beta 0.85 vs 0.88.
+So the close price is not doing the work. The real execution sensitivity is the monthly roll: charging
+1 VIX tick per leg on each roll cuts the Sharpe to about 0.54, and 2 ticks to 0.35. So the net result
+hinges on how cheaply the roll trades, not on the close-versus-open timing (`scripts/exec_robustness.py`).
+
 ## Does it diversify a long-equity book?
 Gross, yes. A 50/50 blend of buy-and-hold ES and the calendar spread beats ES alone (0.63 vs 0.55). Net
 of costs the blend is about level with ES (0.54 vs 0.55). So the part that survives costs is the
