@@ -51,6 +51,13 @@ So the close price is not doing the work. The real execution sensitivity is the 
 1 VIX tick per leg on each roll cuts the Sharpe to about 0.54, and 2 ticks to 0.35. So the net result
 hinges on how cheaply the roll trades, not on the close-versus-open timing (`scripts/exec_robustness.py`).
 
+## Stability across years
+The edge is not spread evenly. By year, net of a 1-tick roll cost, the spread was strongly positive
+2019 through 2023 (yearly Sharpe roughly +0.8 to +2.0) but negative in 2024, 2025, and 2026 so far. The
+full-sample net Sharpe (about 0.55 here) is carried by the earlier years, and the recent stretch has
+been flat to negative. That could be the Aug-2024 spike plus a lower-carry regime, or crowding. Before
+pursuing this as a traded sleeve, that decay needs explaining (`scripts/route_compare.py`).
+
 ## Does it diversify a long-equity book?
 Gross, yes. A 50/50 blend of buy-and-hold ES and the calendar spread beats ES alone (0.63 vs 0.55). Net
 of costs the blend is about level with ES (0.54 vs 0.55). So the part that survives costs is the
