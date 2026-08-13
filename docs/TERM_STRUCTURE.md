@@ -51,12 +51,22 @@ So the close price is not doing the work. The real execution sensitivity is the 
 1 VIX tick per leg on each roll cuts the Sharpe to about 0.54, and 2 ticks to 0.35. So the net result
 hinges on how cheaply the roll trades, not on the close-versus-open timing (`scripts/exec_robustness.py`).
 
+But the roll is cheaper than a two-leg cost implies. The exchange lists native VX calendar-spread
+instruments, and every adjacent-month spread traded (48M contracts, 13% of the outright volume) at a
+tick five times finer than the outright (about 0.01 vs 0.05). So you roll the spread in one ticket at a
+tight price, not two legs each crossing a wide bid-ask. Under a realistic one-tick spread cost the
+full-sample net Sharpe is about 0.64, between the 0.55 two-leg figure and the 0.73 gross. The exact
+spread bid-ask still needs a small quote pull on roll days, but the tick size already says it is cheap
+(`scripts/vx_spread_liquidity.py`).
+
 ## Stability across years
 The edge is not spread evenly. By year, net of a 1-tick roll cost, the spread was strongly positive
 2019 through 2023 (yearly Sharpe roughly +0.8 to +2.0) but negative in 2024, 2025, and 2026 so far. The
 full-sample net Sharpe (about 0.55 here) is carried by the earlier years, and the recent stretch has
-been flat to negative. That could be the Aug-2024 spike plus a lower-carry regime, or crowding. Before
-pursuing this as a traded sleeve, that decay needs explaining (`scripts/route_compare.py`).
+been flat to negative. It is not a cost artifact: even gross (zero roll cost), 2024 is −0.38, 2025 is
++0.04, and 2026 is −0.48, so the edge genuinely weakened. Likely the Aug-2024 spike plus a lower-carry,
+possibly crowded regime. Before pursuing this as a traded sleeve, that decay needs explaining
+(`scripts/route_compare.py`, `scripts/vx_spread_liquidity.py`).
 
 ## Does it diversify a long-equity book?
 Gross, yes. A 50/50 blend of buy-and-hold ES and the calendar spread beats ES alone (0.63 vs 0.55). Net
