@@ -47,6 +47,15 @@ More carry than a naked short at about a quarter of the crash beta. Net of two-l
 win is structural: trade the shape, shed the crash, not a free Sharpe. Full detail and caveats:
 [docs/TERM_STRUCTURE.md](docs/TERM_STRUCTURE.md).
 
+## The options surface
+
+Pulling VIX options adds what the futures curve does not: the implied-vol surface. Vol-of-vol (the ATM
+implied vol of VIX) runs ~72%, the IV term structure slopes down, and upside VIX calls carry a steep
+skew (~149% IV at 1.2–1.5x forward vs ~98% at the money). Selling that skew does not pay: a monthly
+short call spread wins most months but one spike takes the full capped loss, net negative even gross,
+so the skew is fairly priced. The useful flip: long VIX calls are a fairly-priced, capped-cost tail
+hedge, the crash floor the calendar spread never had. [docs/TERM_STRUCTURE.md](docs/TERM_STRUCTURE.md).
+
 ## The bridge
 
 The two scales connect: the intraday forecaster does not predict the curve's direction (intraday
@@ -60,6 +69,8 @@ Risk timing, not prediction.
 - **Timing the curve trade by its slope** does not beat holding it always-on.
 - **Position sizing** controls risk and drawdown; it does not add return.
 - **Cross-asset VIX** adds nothing to the intraday forecast (level, change, and flow all null).
+- **Selling the VIX skew** and the **curve-curvature (butterfly) trade** look good gross but die on
+  cost, net negative.
 
 ## Poker
 

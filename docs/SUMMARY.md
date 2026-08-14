@@ -21,6 +21,9 @@ not tradable net of costs, and position sizing is risk control, not alpha.
    later realized vol, 91% of days). A front/next calendar spread harvests it at about a quarter of a
    naked short's crash beta (0.73 Sharpe gross, ~0.43 net in futures, ~0.73 net in liquid ETFs). The
    durable win is structural: trade the shape, shed the crash, not a free Sharpe. (TERM_STRUCTURE.md.)
+4. **Options tail hedge.** The VIX call skew is steep (~149% IV at 1.2–1.5x forward vs ~98% ATM) and
+   fairly priced: selling it nets negative once a spike hits. The useful side is buying it, long VIX
+   calls are a capped-cost tail hedge, the crash floor the calendar spread lacked. (TERM_STRUCTURE.md.)
 
 ## What doesn't (tested and dropped)
 - **Direction:** flow predicts the next move's sign strongly OOS, but the edge is sub-spread, ~zero
@@ -29,13 +32,16 @@ not tradable net of costs, and position sizing is risk control, not alpha.
   control. Conditional de-risking keeps Sharpe and cuts the tail. (FINDINGS §11.)
 - **Cross-asset VIX:** adds nothing to short-horizon ES vol forecasting (level, change, flow all
   null). (FINDINGS §6.)
-- **Timing the curve by its slope; dispersion; VIX sector rotation:** no edge, or off our lane.
+- **Selling the VIX skew:** a monthly short OTM call spread wins most months but one spike takes the
+  full capped loss, so it is net negative even gross. The skew is fair pay for the tail. (TERM_STRUCTURE.md.)
+- **Timing the curve by its slope; the curvature (butterfly) trade; dispersion; VIX sector rotation:**
+  no edge net of cost, or off our lane.
 
 ## Deployable now vs needs more
 - **Now:** the forecaster + a POV-sized calm-window execution scheduler on ES, on the CME feed we have.
 - **Needs more:** booked bps from real desk execution logs; cross-regime validation on more
-  feature-store months (the standing gate); longer ETF history to test the curve trade outside the
-  calm 2023–2026 window; NQ/ZN cross-asset flow.
+  feature-store months (the standing gate); longer ETF and VIX-options history to test the curve trade
+  and the tail hedge outside one calm window; NQ/ZN cross-asset flow.
 
 ## Honest framing
 The value is **execution and risk management driven by a working vol forecast**, plus a **crash-hedged
