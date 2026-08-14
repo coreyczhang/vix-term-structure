@@ -115,6 +115,20 @@ Two things come out of this:
 Next steps: get longer ETF history to test outside the calm window, and wire the slope and premium in
 as a feature next to the intraday forecaster.
 
+## The options surface (the tail hedge the futures trade lacked)
+Pulling VIX options (2024-2025, `scripts/vix_surface.py`) gives what the futures curve does not: the
+implied-vol surface. It is economically sensible: vol-of-vol (ATM implied vol of VIX) averages about
+72%, the IV term structure slopes down (about 100% under a month to 64% past three), and there is a
+steep upside call skew (1.2-1.5x-forward calls at ~149% IV, deep OTM at ~197%, vs ~98% ATM). Crash
+protection is richly priced.
+
+Selling that skew does not pay, though. A defined-risk short call spread (~1.2x / ~1.5x forward, monthly,
+`scripts/skew_harvest.py`) wins 83% of months collecting the credit, but one spike (April 2025,
+settlement 31.7) took the full capped loss and the 12-cycle total is net negative even gross. The cap
+bounds the loss but the premium is fair pay for the tail, not free. The useful flip: the skew is fairly
+priced, so long VIX calls are a legitimate, capped-cost tail hedge, the floor the calendar spread never
+had (they paid off in April 2025). Caveat: one year, one spike drove it, close prices only.
+
 ## Reproduce
 ```
 uv run python scripts/vrp_measure.py          # the premium
@@ -122,5 +136,8 @@ uv run python scripts/vx_term_structure.py    # the calendar spread and diversif
 uv run python scripts/etp_term_structure.py   # the liquid ETF version, net of costs
 uv run python scripts/vx_slope_signal.py      # the slope as a signal (it does not help)
 uv run python scripts/micro_macro_bridge.py   # the forecaster as a risk filter
+uv run python scripts/vix_surface.py          # the options implied-vol surface
+uv run python scripts/skew_harvest.py         # selling the skew (net negative; a fair tail hedge)
 ```
+Data pull for the surface (needs a Databento key): `pull_vix_options.py` (VIX options).
 Data pulls (need a Databento key): `pull_vix_term.py` (VX curve), `pull_etp.py` (VXX/VIXM/VXZ).
