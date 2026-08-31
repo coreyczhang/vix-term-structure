@@ -1,7 +1,6 @@
-# Research summary: one page
+# Research summary
 
-*What works, what doesn't, what's deployable. Every number is out-of-sample on real data, with error
-bars. Details in [FINDINGS.md](../FINDINGS.md), [TERM_STRUCTURE.md](TERM_STRUCTURE.md), and
+*What works, what doesn't, what's deployable. Every number is out-of-sample on real data. Details in [FINDINGS.md](../FINDINGS.md), [TERM_STRUCTURE.md](TERM_STRUCTURE.md), and
 [VOL_STRATEGIES.md](VOL_STRATEGIES.md); live tools at https://coreyzhang76.github.io/es-position-sizing/.*
 
 ## Thesis
