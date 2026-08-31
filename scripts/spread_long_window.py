@@ -1,11 +1,13 @@
-"""Calendar spread, 2013-2026. Does 0.73 vs 0.48 survive an error bar?
+"""Calendar spread, 2013-2026. Is the Sharpe edge over a naked short real?
 
-The old number came off 2018-2026 with no SE. On 8y of dailies the SE on a Sharpe is about 0.35,
-so the gap may be nothing. That sample also opened just after Feb-2018 and missed Aug-2015.
+The headline was 0.73 for the spread against 0.48 for shorting the front outright, off 2018-2026
+with no error bar. On eight years of daily returns the standard error on a Sharpe is about 0.35, so
+a 0.25 gap can easily be noise. That sample also started just after Feb-2018 and missed Aug-2015.
 
-Both trades rebuilt on Cboe settlements from 2013, rolled by named expiry, every Sharpe with a
-Newey-West SE and a block bootstrap. Spread vs short is a paired bootstrap on the difference.
-Then crisis windows and a year-by-year table.
+Both trades rebuilt on Cboe settlements from 2013, rolled by named expiry. Every Sharpe gets a
+Newey-West SE and a block bootstrap. The test that decides it is a paired bootstrap on the
+difference, run on the same dates so the shared vol exposure cancels and what is left is the gap.
+Then the crisis windows, which is where the two trades actually differ, and a year-by-year table.
 
     uv run python scripts/spread_long_window.py
 """
@@ -123,10 +125,14 @@ def main():
     out.to_parquet(os.path.join(DATA, "spread_returns.parquet"))
     print("\nwrote data/spread_returns.parquet")
 
-    print("\nread: the Sharpe edge over the naked short does not survive. 0.73 vs 0.48 was a point "
-          "estimate\ninside its own noise. The crash does survive: 13% of the downside beta, and "
-          "the short is insolvent\non one day. Losing years are 2013-15, 2018 and 2024, not the "
-          "recent ones.")
+    print("\nread: per unit of risk these are the same trade, both near 0.5, and the paired test "
+          "cannot tell\nthem apart. The old 0.73 vs 0.48 was a real measurement, but the gap was "
+          "smaller than the error on\nit. What does separate them is the crash: on the S&P's worst "
+          "days the short loses 3.7x what the\nS&P loses and the spread 0.5x, and on 5 Feb 2018 "
+          "the "
+          "short lost more than its whole notional, which\nis a wipeout rather than a drawdown. "
+          "Note also that the losing years are 2013-15, 2018 and 2024,\nso the bad years are not "
+          "the recent ones. carry_decay.py takes that apart.")
 
 
 if __name__ == "__main__":

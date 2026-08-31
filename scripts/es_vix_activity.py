@@ -165,17 +165,22 @@ def main():
     print(f"\nbar: OOS R2 increment above {MATERIAL:+.3f} at 2 or more horizons, met at {pos} of "
           f"{len(HOR)}.")
     if pos >= 2:
-        print("read: clears the bar, so the link is real for the size of the next move, not its "
-              "direction.\none month, one contract. repeat on another month and a spike window "
-              "before reporting up.")
+        print("read: clears the bar, so the book does say something about the size of the next VIX "
+              "move,\nthough still nothing about its direction. One month and one contract, so "
+              "repeat on another\nmonth and a spike window before reporting it up.")
     else:
-        print(f"read: does not clear it. increments are "
-              f"{', '.join(f'{a:+.4f}' for a in adds)} at 1, 2 and 5 min.\nthe first pass's +0.13 "
-              f"was against zero, not against the VIX's own vol, which ES activity just\ntracks. "
-              f"put the VIX's own ladder in (11-17% OOS R2 alone) and ES adds nothing. direction "
-              f"is\nnull too: sign hits 52.6%, 47.5%, 47.3%. do not quote the +0.13.")
+        print(f"read: does not clear the bar. Increments are "
+              f"{', '.join(f'{a:+.4f}' for a in adds)} at 1, 2 and 5 minutes.\nThe first pass's "
+              f"+0.13 looked like a lead, but it was measured against zero, and ES "
+               f"activity\nsimply "
+              f"tracks current VIX activity, which already predicts the next move because vol "
+              f"clusters.\nOnce the VIX's own recent vol is in the model, and that alone explains "
+              f"11 to 17% out of sample,\nES adds nothing. Direction is null too: sign hits of "
+              f"52.6%, 47.5% and 47.3% straddle a coin\nflip. Do not quote the +0.13 as a lead-lag "
+              f"result.")
     print(f"\ncaveat: the ES store holds event windows, not a continuous grid, so 22 days give "
-          f"{len(m):,}\ndistinct minutes, about {len(m) / m['day'].nunique():.0f} a day rather than "
+          f"{len(m):,}\ndistinct minutes, about {len(m) / m['day'].nunique():.0f} a day rather "
+           f"than "
           f"390. thin, and skewed to active minutes.")
 
 

@@ -1,12 +1,14 @@
 """Rebuild the VX curve and check it against outside data before trusting it.
 
-Every term-structure result rests on this, so four checks:
+Every term-structure result rests on this, so four checks against outside data:
 
-  shape        the average curve should slope up and bend; a misordered chain shows here
-  vs spot VIX  the variance-space 30d blend should track VIX and sit above it
-  convergence  the front must converge to spot at expiry, or the expiry map is wrong
-  ETP replica  the VXX replica built from the curve, regressed on real VXX. near beta 1 is what
-               licenses using the synthetic before 2018
+  shape        the average curve should slope up and bend. a misordered contract chain shows here
+  vs spot VIX  the variance-space 30d blend should track the VIX index and sit above it, since that
+               gap is the risk premium. the sign is a hard check nothing is inverted
+  convergence  the front must converge to spot at expiry, because that is how it settles. a large
+               residual means the expiry map is wrong
+  ETP replica  the VXX replica built only from the curve, regressed on real VXX. beta near 1 is
+               what licenses using the synthetic before the traded fund exists in 2018
 
     uv run python scripts/curve_build.py
 """

@@ -11,7 +11,8 @@ exchange-listed spread. Three choices were never tested against each other:
                the next cycle (carry_decay.py)
 
 Each variant gets an error bar and a paired bootstrap against always-on. It counts only if the
-paired difference excludes zero.
+paired difference excludes zero. The answer decides whether there is a better trade in here, or
+only a choice about how much crash to carry for the same return.
 
     uv run python scripts/sleeve_design.py
 """
@@ -154,10 +155,12 @@ def main():
     print(f"\n   combined vs plain, net: dSharpe {d['diff']:+.2f} [{d['lo']:+.2f},{d['hi']:+.2f}] "
           f"p={d['p']:.3f} -> " + ("distinguishable" if d["p"] < 0.05 else "NOT distinguishable"))
 
-    print("\nread: no better Sharpe anywhere, every variant within noise of every other and of the "
-          "1:1\nbaseline. what the choices buy is crash exposure, +1.70 downside beta down to about "
-          "zero, and\nmost of the Feb-2018 and Mar-2020 loss. the question is how much crash to "
-          "hold for a Sharpe of\nabout a half.")
+    print("\nread: no configuration earns more per unit of risk. Every variant lands within noise "
+          "of the\nplain 1:1 spread, so the curve pays about the same however you slice it. What "
+          "the choices do set\nis how much crash you carry: downside beta runs from +1.70 (front "
+          "against the 6th month) to about\nzero (over-hedged), and most of the Feb-2018 and "
+          "Mar-2020 loss goes with it. So the design\nquestion is how much tail you want to hold, "
+          "not how to earn more.")
 
     out = pd.DataFrame({"always_on": always, **gated, "legs_0_2": books["0/2"],
                         "legs_0_3": books["0/3"], **combo, "combined_vt": vt})

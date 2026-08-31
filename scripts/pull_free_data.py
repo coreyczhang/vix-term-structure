@@ -3,8 +3,9 @@
 Cboe has per-contract VX settlements, volume and open interest, plus the VIX index family. Yahoo
 has the ETPs and SPY. Enough to rebuild the curve from scratch.
 
-Two gains over the Databento pull: history back to 2013 instead of 2018, and per-contract OI,
-which the crowding test needs.
+Two gains over the Databento pull. History back to 2013 instead of 2018, which is what lets the
+sample cover Aug-2015 as well as Feb-2018 and Mar-2020. And per-contract open interest, which is
+the only direct way to test whether the trade has become crowded.
 
     uv run python scripts/pull_free_data.py       # ~5MB, cached
 """

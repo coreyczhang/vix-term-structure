@@ -17,7 +17,7 @@ from vts import cboe, curve, stats, strat
 
 
 def test_vx_expiry_matches_known_dates():
-    # VIX futures settle the Wednesday 30 days before the following month's third Friday.
+    # VIX futures settle the Wednesday 30 days before the next month's third Friday.
     assert cboe.vx_expiry(2019, 1) == dt.date(2019, 1, 16)
     assert cboe.vx_expiry(2020, 3) == dt.date(2020, 3, 18)
     assert cboe.vx_expiry(2018, 2) == dt.date(2018, 2, 14)   # Volmageddon's contract
@@ -26,7 +26,7 @@ def test_vx_expiry_matches_known_dates():
 
 def test_constant_maturity_interpolates_in_variance_not_vol():
     # two contracts at 10 and 50 days, 20 and 30 vol. At 30 days the variance-space answer is
-    # sqrt((w0 + (w1 - w0) * (30-10)/(50-10)) / 30) with w = v^2 t, which is not the vol midpoint 25.
+    # sqrt((w0 + (w1 - w0) * (30-10)/(50-10)) / 30) with w = v^2 t, not the vol midpoint 25.
     settle = pd.DataFrame({0: [20.0], 1: [30.0]}, index=[pd.Timestamp("2020-01-02")])
     dte = pd.DataFrame({0: [10.0], 1: [50.0]}, index=[pd.Timestamp("2020-01-02")])
     got = curve.constant_maturity(settle, dte, 30).iloc[0]

@@ -1,15 +1,16 @@
 """Post-2023 weakness: real decay, or an artefact of starting the sample in 2018?
 
-The 2018-2026 work had the spread strong 2019-2023 and flat to negative after, gross and net, and
-left it unexplained. Either the edge is being arbitraged away, or it is a lumpy carry trade in a
-bad state that recurs. A sample starting in 2018 cannot tell them apart, since in it "weak" and
-"recent" nearly coincide.
+The spread was strong 2019-2023 and flat to negative after, gross and net. Two readings, opposite
+decisions. If the edge is being arbitraged away, do not allocate. If it is a lumpy carry trade
+sitting in a bad state of a kind that recurs, allocate but size for the flat stretches. A sample
+starting in 2018 cannot tell them apart, because inside it "weak" and "recent" are nearly the same
+thing.
 
 Four tests on the 2013-2026 rebuild:
-  - are the losing years actually the recent ones
-  - does a time trend or a 2024 break predict daily returns
-  - does per-contract open interest show crowding
-  - what does vary across eras, and could you have sized to it ex ante
+  - are the losing years actually the recent ones, or does the earlier data look the same
+  - does a downward time trend or a 2024 break survive once you test for it directly
+  - does per-contract open interest show crowding, which is what an arbitraged edge looks like
+  - if not decay, what does vary across eras, and could you have sized to it ex ante
 
     uv run python scripts/carry_decay.py
 """
@@ -143,10 +144,16 @@ def main():
     print("   a real OOS signal, but sleeve_design.py shows gating on it does not give a Sharpe "
           "gain that\n   survives a paired test. it improves drawdown and crash, not return.")
 
-    print("\nread: no decay. three of the losing years are the earliest in the sample, a trend and "
-          "a 2024\nbreak are individually insignificant, and OI shows no crowding. returns are "
-          "lumpy and the state\nthat matters is the vol level, not the slope. size it for "
-          "multi-year flat stretches.")
+    print("\nread: no decay. the losing years include 2013-15, which are the start of the sample "
+          "and long\nbefore anyone could have crowded this trade, so 'recent' does not describe "
+          "the "
+          "bad states. A\ndownward trend and a 2024 break are each insignificant on their own, and "
+          "open interest shows no\ncrowding either. What does vary is the vol level rather than "
+          "the "
+          "curve's slope: the spread stays\nshort the level and vol mean-reverts, so a high level "
+          "is "
+          "when being short it pays. This is a trade\nwith multi-year flat stretches. Size it "
+          "expecting them rather than reading them as breakage.")
 
 
 if __name__ == "__main__":
