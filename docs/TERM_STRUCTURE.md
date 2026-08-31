@@ -12,20 +12,29 @@ settlements. Five extra years, the Aug-2015 spike, per-contract open interest, a
 
 Three claims below do not survive it.
 
-1. **No Sharpe edge over the naked short.** 0.51 +/-0.58 vs 0.50 +/-0.57. Paired bootstrap on the
-   difference is +0.01, p = 0.94. The 0.73 vs 0.48 was a point estimate on eight years with no error
-   bar and the gap sat inside it. (`scripts/spread_long_window.py`)
-2. **The crash reduction is bigger than reported.** Downside beta +0.48 vs +3.68, so 13% not a
-   quarter. On 5 Feb 2018 the front rose 113% in a day. An unlevered short lost more than its
-   notional. The spread lost 20%, and 17% vs 84% in March 2020.
-3. **The carry decay was a window artefact.** Losing years are 2013, 2014, 2015, 2018, 2024. Three
-   of them are the earliest in the data, before crowding was possible. Time trend and 2024 break are
-   both insignificant on their own. Open interest shows no crowding. (`scripts/carry_decay.py`)
+1. **The spread does not make more money than the naked short.** Per unit of risk they are the same,
+   0.51 +/-0.58 against 0.50 +/-0.57. The paired bootstrap puts the difference at +0.01 with p =
+   0.94, so there is no gap to speak of. The 0.73 against 0.48 reported below was a point estimate
+   on eight years with no error bar, and the gap sat well inside that error.
+   (`scripts/spread_long_window.py`)
+2. **What it does buy is crash protection, and that is bigger than reported.** On the S&P's worst 5%
+   of days the naked short loses 3.68x what the S&P loses; the spread loses 0.48x. That is an eighth
+   of the crash exposure, not the quarter claimed below. On 5 Feb 2018 the front went 15.6 to 33.2 in
+   a day, so a one-lot short lost more than the whole notional behind it, which is a wipeout rather
+   than a drawdown. The spread lost 20% across that week, and 17% against 84% in March 2020.
+3. **The trade did not decay, it has bad years.** The stability section below reads 2024 onward as
+   real weakening. On the longer sample the losing years are 2013, 2014, 2015, 2018 and 2024, and
+   the first three are the start of the data, long before anyone could have crowded the trade.
+   Neither a downward time trend nor a 2024 break is significant on its own, and open interest shows
+   no crowding, with the heaviest-positioned quartile not the worst performing. Multi-year flat
+   stretches are the normal behaviour of this trade. (`scripts/carry_decay.py`)
 
-Two more. The design space (legs, hedge ratio, timing) holds no better Sharpe, every variant within
-noise of the rest. What it does set is crash exposure, +1.70 downside beta down to about zero. And
-the slope does not predict the trade that harvests it. The level does, modestly, out of sample, but
-gating on it improves drawdown not return.
+Two more. There is no better way to build it: the design space (which far leg, how much of it, and
+whether to gate on vol) contains nothing that beats the plain version on risk-adjusted return, every
+variant landing within noise of the rest. What those choices do set is crash exposure, which runs
+from +1.70 downside beta down to about zero, so the decision is how much tail to hold rather than
+how to earn more. And the curve's slope does not predict the trade that harvests it. The vol level
+does, modestly and out of sample, but gating on it improves drawdown rather than return.
 
 ## Why selling volatility pays
 The volatility risk premium is real and large. Front VIX futures average 20.9, while the volatility

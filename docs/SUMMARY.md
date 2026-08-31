@@ -16,11 +16,13 @@ not tradable net of costs, and position sizing is risk control, not alpha.
 2. **Execution timing, the deployable edge.** Trading in the forecast-calm third of windows cuts the
    volatility traded through ~29% (band 23–34%): ~0.8 bps/window less timing risk, and ~29% lower
    market impact **if child orders are sized to volume (POV)**. (FINDINGS §3, §10, §12.)
-3. **VIX term structure.** The variance risk premium is real and large: VIX futures ~6 points above
-   later realized vol, 91% of days. A front/next calendar spread harvests it at **13% of a naked
-   short's crash beta** (downside beta +0.48 vs +3.68, 2013–2026). No Sharpe edge over that naked
-   short: 0.51 ±0.58 vs 0.50 ±0.57, paired bootstrap p = 0.94. Trade the shape, shed the crash, not
-   a free Sharpe. Rebuilt on free Cboe data, reproduces from a clean clone. (TERM_STRUCTURE.md.)
+3. **VIX term structure.** The variance risk premium is real and large: VIX futures run ~6 points
+   above the vol that actually shows up, on 91% of days. A front/next calendar spread harvests it
+   while carrying only **an eighth of a naked short's crash risk** (on the S&P's worst 5% of days it
+   loses 0.48x what the S&P loses, against 3.68x for the naked short, 2013–2026). It does not earn
+   more per unit of risk than that naked short: 0.51 ±0.58 vs 0.50 ±0.57, paired bootstrap p = 0.94.
+   Trade the shape, shed the crash, not a free Sharpe. Rebuilt on free Cboe data, reproduces from a
+   clean clone. (TERM_STRUCTURE.md.)
 4. **Options tail hedge.** The VIX call skew is steep (~149% IV at 1.2–1.5x forward vs ~98% ATM) and
    fairly priced: selling it nets negative once a spike hits. The useful side is buying it, long VIX
    calls are a capped-cost tail hedge, the crash floor the calendar spread lacked. (TERM_STRUCTURE.md.)
@@ -36,14 +38,18 @@ not tradable net of costs, and position sizing is risk control, not alpha.
   full capped loss, so it is net negative even gross. The skew is fair pay for the tail. (TERM_STRUCTURE.md.)
 - **Timing the curve by its slope; the curvature (butterfly) trade; dispersion; VIX sector rotation:**
   no edge net of cost, or off our lane.
-- **A better version of the calendar spread:** the design space (legs, hedge ratio, when to run)
-  holds no Sharpe improvement that survives a paired test. It only sets crash exposure, +1.70
+- **A better version of the calendar spread:** which far leg, how much of it, and whether to gate on
+  vol were all tested. Nothing beats the plain version on risk-adjusted return, everything lands
+  within noise of everything else. The choices only set how much crash risk you carry, from +1.70
   downside beta to about zero. (TERM_STRUCTURE.md.)
-- **The "carry decay":** reported earlier as the edge weakening after 2023, it is an artefact of a
-  sample starting in 2018. Three of the losing years are the earliest in the data, a time trend and
-  a 2024 break are individually insignificant, and open interest shows no crowding.
-- **ES flow leading the VIX intraday:** null in direction and magnitude. Once the VIX's own recent
-  vol is in the model the book adds nothing. (`scripts/es_vix_activity.py`.)
+- **The "carry decay":** reported earlier as the edge weakening after 2023. It is an artefact of a
+  sample that started in 2018. On the longer history 2013, 2014 and 2015 lost money too, and those
+  are the first years in the data, long before the trade could have been crowded. Neither a time
+  trend nor a 2024 break is significant on its own, and open interest shows no crowding.
+- **ES flow leading the VIX intraday:** the ES book does not predict the front VIX future over the
+  next 1 to 5 minutes, in direction or size. An earlier +0.13 was inflated by aligning 46M
+  order-book rows onto ~3,300 independent VIX minutes and benchmarking against zero. Against the
+  VIX's own recent vol the book adds nothing. (`scripts/es_vix_activity.py`.)
 
 ## Deployable now vs needs more
 - **Now:** the forecaster + a POV-sized calm-window execution scheduler on ES, on the CME feed we have.
