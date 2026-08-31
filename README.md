@@ -35,17 +35,25 @@ later, so no lookahead. Details in [FINDINGS.md](FINDINGS.md).
 
 The same question at the macro scale. A front/next VIX **calendar spread** (short the front future,
 hold the next against it) harvests the volatility risk premium (VIX futures run ~6 points above later
-realized vol, 91% of days) while the legs' shared vol-level exposure mostly cancels:
+realized vol, 91% of days) while the legs' shared vol-level exposure mostly cancels.
 
-| trade | Sharpe | max drawdown | ES-beta (crash exposure) |
-|-------|--------|--------------|--------------------------|
-| naked short front | 0.48 | −89% | +3.23 |
-| calendar spread | 0.73 | −43% | +0.88 |
+Rebuilt on Cboe's free per-contract settlements, 2013 to 2026, every figure with an error bar:
 
-More carry than a naked short at about a quarter of the crash beta. Net of two-leg futures costs it's
-~0.43; in liquid ETFs (short VXX / long VIXM or VXZ) it's ~0.73 net, being a low-turnover hold. The
-win is structural: trade the shape, shed the crash, not a free Sharpe. Full detail and caveats:
-[docs/TERM_STRUCTURE.md](docs/TERM_STRUCTURE.md).
+| trade | Sharpe | worst day | beta to S&P | beta on S&P's worst 5% |
+|-------|--------|-----------|-------------|------------------------|
+| naked short front | +0.50 ±0.57 | **−113%** | +3.82 | +3.68 |
+| calendar spread | +0.51 ±0.58 | −15% | +0.56 | +0.48 |
+
+**The spread does not earn a better Sharpe.** Paired bootstrap on the difference: +0.01, p = 0.94,
+not distinguishable. What it does is hold **13% of the crash exposure**, and that gap is enormous. On
+5 Feb 2018 the front VIX future rose 113% in a day, so an unlevered naked short lost more than its
+whole notional (the day XIV was terminated); the spread lost 20% across the window, and 17% against
+84% in March 2020. The honest pitch is a safer way to be short volatility at a Sharpe near a half,
+not an alpha. One page for a reviewer: [docs/ONE_PAGER.md](docs/ONE_PAGER.md). Full detail and
+caveats: [docs/TERM_STRUCTURE.md](docs/TERM_STRUCTURE.md).
+
+**Reproducible with no vendor key.** `scripts/pull_free_data.py` pulls the whole dataset from Cboe
+and Yahoo, so every term-structure number above can be checked from a clean clone.
 
 ## The options surface
 
@@ -63,6 +71,10 @@ realized vol lags the front future), but its calm/busy call works as a risk filt
 trade, flagging when to step out of short vol, cutting a naked short's drawdown from −89% to −62%.
 Risk timing, not prediction.
 
+Tested the other way round too, and it is a null: ES order flow does **not** lead the VIX front
+future intraday. Direction sign-hits straddle 50%, and once the VIX's own recent volatility is in the
+model, ES activity adds nothing to the size of the next move either (`scripts/es_vix_activity.py`).
+
 ## Honestly ruled out
 
 - **Direction** is predictable (~88%) but smaller than the spread, about zero net of costs.
@@ -71,6 +83,10 @@ Risk timing, not prediction.
 - **Cross-asset VIX** adds nothing to the intraday forecast (level, change, and flow all null).
 - **Selling the VIX skew** and the **curve-curvature (butterfly) trade** look good gross but die on
   cost, net negative.
+- **A better version of the spread.** The whole design space (which legs, hedge ratio, when to run)
+  contains no Sharpe improvement that survives a paired test. It only lets you choose your crash.
+- **ES order flow leading the VIX** intraday, in both direction and magnitude.
+- **The carry decay itself**, as a finding: it was an artefact of a window starting in 2018.
 
 ## Poker
 
@@ -84,15 +100,28 @@ when the next seconds look calm; and read the curve that prices exactly that wid
 lists and day loader, `arms.py` the models and scoring, `families.py` the feature groups, `align.py`
 and `peer.py` the cross-asset helpers.
 
+`src/vts/` is the vol term-structure engine, all keyless: `cboe.py` and `yahoo.py` pull the free
+public data, `curve.py` rebuilds the point-in-time curve from per-contract settlements (variance-space
+constant maturity, roll buffer, synthetic ETP replicas), `strat.py` is a roll-aware backtester that
+holds named expiries rather than differencing a slot, and `stats.py` scores a return stream with
+Newey-West errors, block-bootstrap intervals and paired tests.
+
 `scripts/` is one script per question:
 
 - **Forecaster / order flow:** `run_vol_es.py` (does flow beat HAR), `robustness.py` /
   `robustness_stability.py`, `flow_families_es.py`, `curated_block_es.py`, `cross_month.py`,
   `regime_test.py`, `directional_es.py` / `directional_alpha.py`, `peer_vol_es.py` /
   `peer_flow_vol_es.py`, `vol_target_conditions.py`
-- **Term structure:** `vrp_measure.py` (the premium), `vrp_net.py`, `vrp_portfolio.py` (does it
-  diversify), `vx_term_structure.py` (the calendar spread), `etp_term_structure.py` (the ETF version),
-  `vx_slope_signal.py` (slope as a signal), `micro_macro_bridge.py` (the risk-filter bridge)
+- **Term structure, free-data rebuild (2013-2026, no key needed):** `pull_free_data.py` (the whole
+  dataset), `curve_build.py` (rebuild the curve and prove it is sound), `spread_long_window.py` (does
+  the headline survive 13 years and an error bar), `carry_decay.py` (did the edge decay, or was that
+  a window artefact), `sleeve_design.py` (search the legs / hedge-ratio / timing design space)
+- **Term structure, original vendor pull:** `vrp_measure.py` (the premium), `vrp_net.py`,
+  `vrp_portfolio.py` (does it diversify), `vx_term_structure.py` (the calendar spread),
+  `etp_term_structure.py` (the ETF version), `vx_slope_signal.py` (slope as a signal),
+  `micro_macro_bridge.py` (the risk-filter bridge)
+- **Micro to macro:** `es_vix_leadlag.py` (first pass, direction), `es_vix_activity.py` (the same
+  question benchmarked against the VIX's own volatility, at minute resolution)
 - **Execution:** `execution_value.py` (the timing result), `impact_bps.py` (in basis points),
   `exec_sim.py` (fill simulator on the ten-level book)
 - **Data pulls (need a Databento key):** `pull_vix_term.py`, `pull_etp.py`, `pull_vix_databento.py`,
@@ -104,6 +133,17 @@ and `peer.py` the cross-asset helpers.
 (the calendar-spread tool), `sizing.html`, and `forecaster.html`, published to the live site by
 `publish_site.py`.
 
-**Docs:** `METHOD.md` (how the forecaster test works), `FINDINGS.md` (intraday results),
+**Docs:** `docs/ONE_PAGER.md` (one page for a reviewer: what the trade is worth, what I corrected),
+`METHOD.md` (how the forecaster test works), `FINDINGS.md` (intraday results),
 `docs/TERM_STRUCTURE.md` (the curve trade), `docs/VOL_STRATEGIES.md` (the wider strategy landscape),
 `ROADMAP.md`, `DATABENTO.md`, `docs/SUMMARY.md`, `docs/PROGRESS.md`.
+
+**Reproducing the term-structure results** needs no key and no vendor account:
+
+```
+uv run python scripts/pull_free_data.py       # ~5MB from Cboe and Yahoo, cached
+uv run python scripts/curve_build.py          # rebuild the curve, four validation checks
+uv run python scripts/spread_long_window.py   # the headline, with error bars
+uv run python scripts/carry_decay.py          # did the edge decay (no)
+uv run python scripts/sleeve_design.py        # the design space
+```
