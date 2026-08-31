@@ -44,10 +44,10 @@ Rebuilt on Cboe's free per-contract settlements, 2013 to 2026, with error bars:
 | naked short front | +0.50 ±0.57 | **−113%** | +3.82 | +3.68 |
 | calendar spread | +0.51 ±0.58 | −15% | +0.56 | +0.48 |
 
-No Sharpe edge over the naked short: paired bootstrap on the difference is +0.01, p = 0.94. What it
-buys is **13% of the crash exposure**. On 5 Feb 2018 the front future rose 113% in a day, so an
-unlevered short lost more than its notional (the day XIV was killed); the spread lost 20%, and 17%
-against 84% in March 2020. A safer way to hold short vol at a Sharpe near a half, not an alpha.
+No Sharpe edge over the naked short. Paired bootstrap on the difference is +0.01, p = 0.94. What it
+buys is **13% of the crash exposure**. On 5 Feb 2018 the front rose 113% in a day, so an unlevered
+short lost more than its notional. The spread lost 20%, and 17% against 84% in March 2020. A safer
+way to hold short vol at a Sharpe near a half, not an alpha.
 Detail: [docs/TERM_STRUCTURE.md](docs/TERM_STRUCTURE.md).
 
 No vendor key needed. `scripts/pull_free_data.py` pulls the lot from Cboe and Yahoo, so every

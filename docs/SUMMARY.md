@@ -16,12 +16,11 @@ not tradable net of costs, and position sizing is risk control, not alpha.
 2. **Execution timing, the deployable edge.** Trading in the forecast-calm third of windows cuts the
    volatility traded through ~29% (band 23–34%): ~0.8 bps/window less timing risk, and ~29% lower
    market impact **if child orders are sized to volume (POV)**. (FINDINGS §3, §10, §12.)
-3. **VIX term structure.** The variance risk premium is real and large (VIX futures ~6 points above
-   later realized vol, 91% of days). A front/next calendar spread harvests it at **13% of a naked
+3. **VIX term structure.** The variance risk premium is real and large: VIX futures ~6 points above
+   later realized vol, 91% of days. A front/next calendar spread harvests it at **13% of a naked
    short's crash beta** (downside beta +0.48 vs +3.68, 2013–2026). No Sharpe edge over that naked
-   short though: 0.51 ±0.58 vs 0.50 ±0.57, paired bootstrap p = 0.94. Trade the shape, shed the
-   crash, not a free Sharpe. Rebuilt on free Cboe data, reproduces from a clean clone.
-   (TERM_STRUCTURE.md.)
+   short: 0.51 ±0.58 vs 0.50 ±0.57, paired bootstrap p = 0.94. Trade the shape, shed the crash, not
+   a free Sharpe. Rebuilt on free Cboe data, reproduces from a clean clone. (TERM_STRUCTURE.md.)
 4. **Options tail hedge.** The VIX call skew is steep (~149% IV at 1.2–1.5x forward vs ~98% ATM) and
    fairly priced: selling it nets negative once a spike hits. The useful side is buying it, long VIX
    calls are a capped-cost tail hedge, the crash floor the calendar spread lacked. (TERM_STRUCTURE.md.)
