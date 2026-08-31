@@ -27,7 +27,7 @@ not tradable net of costs, and position sizing is risk control, not alpha.
    fairly priced: selling it nets negative once a spike hits. The useful side is buying it, long VIX
    calls are a capped-cost tail hedge, the crash floor the calendar spread lacked. (TERM_STRUCTURE.md.)
 
-## What doesn't (tested and dropped)
+## What doesn't work (tested and dropped)
 - **Direction:** flow predicts the next move's sign strongly OOS, but the edge is sub-spread, ~zero
   net of the bid-ask. (FINDINGS §9.)
 - **Sizing:** vol-targeting does not beat fixed on Sharpe at matched risk; it's drawdown/risk
