@@ -44,6 +44,12 @@ premium, positive on 91% of days**, and it is widest when volatility is already 
 earns a steady premium. The whole question is how to collect it without the crash.
 
 ## The idea
+It started as a poker engine, where the edge is judging *how wide the range of outcomes is* and then
+sizing to it. That carried into markets as an **intraday volatility forecaster** built from order flow
+(calm vs busy, AUC 0.83 to 0.90; see the main README and `FINDINGS.md`). The VIX term structure is the
+same question at the big-picture scale: the market's own forecast of volatility across different
+horizons, and its shape is tradable. The forecaster is the foundation and the link; the term structure
+is where it becomes a trade.
 An outright short of the front VIX future collects that premium, but it takes the full equity crash. It
 blows up in a spike (2018, 2020) and piles onto a long-equity book. So instead of shorting the front on
 its own, trade the curve: **short the front month and hold the next month against it (a calendar
@@ -134,15 +140,7 @@ Does the intraday vol forecaster help the curve trade? (`scripts/micro_macro_bri
   risk, it does not predict direction. (The structure still wins: the spread at 0.73 beats the filtered
   outright short at 0.65.)
 
-## How this came together
-It started as a poker engine, where the edge is judging *how wide the range of outcomes is* and then
-sizing to it. That carried into markets as an **intraday volatility forecaster** built from order flow
-(calm vs busy, AUC 0.83 to 0.90; see the main README and `FINDINGS.md`). The VIX term structure is the
-same question at the big-picture scale: the market's own forecast of volatility across different
-horizons, and its shape is tradable. The forecaster is the foundation and the link; the term structure
-is where it becomes a trade.
-
-## Where this leads
+## Next steps
 Two things come out of this:
 - **A crash-hedged short-vol trade.** The calendar spread could stand on its own. It earns the
   volatility risk premium (net about 0.43 in futures, about 0.73 in liquid ETFs) at about a quarter of
