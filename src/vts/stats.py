@@ -1,12 +1,11 @@
-"""Scoring a return stream, with error bars.
+"""Scoring returns, with error bars.
 
-On a decade of daily data two Sharpes 0.2 apart are usually not distinguishable, so a point
-estimate on its own says very little. Everything here reports a band, and strategy comparisons use
-a paired test on the difference rather than eyeballing two levels.
+Two Sharpes 0.2 apart on a decade of dailies are usually not distinguishable, so a point estimate
+says little. Comparisons use a paired test on the difference, not two levels side by side.
 
-  sharpe_se     Lo (2002) analytic SE, IID. Fast, used for tables.
-  sharpe_se_nw  Newey-West, for the autocorrelated case (a carry trade is).
-  bootstrap_ci  stationary block bootstrap, keeps the vol clustering naive resampling destroys.
+  sharpe_se     Lo (2002), IID
+  sharpe_se_nw  Newey-West, for autocorrelated returns
+  bootstrap_ci  stationary block bootstrap, keeps the vol clustering
   paired_diff   is A's Sharpe distinguishable from B's on the same dates?
 """
 from __future__ import annotations

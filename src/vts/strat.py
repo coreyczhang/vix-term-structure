@@ -1,16 +1,13 @@
-"""Roll-aware backtester for positions in named VX contracts.
+"""Roll-aware backtester over named VX contracts.
 
-The thing a VIX backtest has to get right is the roll. Difference a "front month" series and the
-roll-day change is not a P&L, it is the gap between two different contracts, which silently
-manufactures or destroys most of the apparent carry. So this never differences a slot: it holds
-named expiries, prices those same expiries the next day, then rolls and charges for it.
+The roll is what a VIX backtest gets wrong. Difference a "front month" series and the roll-day
+change is not P&L, it is the gap between two contracts, which invents or destroys most of the
+carry. This holds named expiries, prices the same expiries next day, then rolls and pays for it.
 
-Conventions, so the numbers downstream are unambiguous:
   - positions in contracts, $1,000 per VIX point
-  - the position for day t is chosen at t-1's settlement; no same-bar decisions
-  - return is P&L over the gross notional of the unscaled book, i.e. a constant capital
-    allocation, so a two-leg spread has to earn its second leg's balance sheet (see run())
-  - cost is VIX points per contract traded, charged on actual turnover
+  - position for day t set at t-1 settle, no same-bar decisions
+  - return is P&L over the unscaled book's gross notional, see run()
+  - cost in VIX points per contract traded, on actual turnover
 """
 from __future__ import annotations
 

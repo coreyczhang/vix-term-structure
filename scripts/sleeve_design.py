@@ -1,18 +1,17 @@
-"""Design space of the calendar spread: legs, hedge ratio, and timing.
+"""Design space of the spread: legs, hedge ratio, timing.
 
-Earlier work fixed one structure, short front and long next at one contract each way, held
-always-on, on the grounds that it is the exchange-listed spread. Three choices were never tested
-against one another:
+The earlier work fixed one structure, short front long next 1:1 always-on, because that is the
+exchange-listed spread. Three choices were never tested against each other:
 
-  which legs   -- front/next is the steepest section of the curve but inverts hardest in a spike;
-                  a further-dated far leg moves less and inverts later
-  hedge ratio  -- one-for-one is a convention, not an optimum; a larger far leg buys crash
-                  protection out of the carry
-  when to run  -- slope-gating has already failed, but the vol level is untested, and it is the
-                  variable that predicts the next cycle (carry_decay.py)
+  which legs   front/next is steepest but inverts hardest in a spike; a further-dated far leg
+               moves less and inverts later
+  hedge ratio  1:1 is a convention, not an optimum; a bigger far leg buys crash protection out
+               of the carry
+  when to run  slope-gating already failed, but the vol level is untested and it is what predicts
+               the next cycle (carry_decay.py)
 
-Each variant is scored with an error bar and tested against always-on with a paired bootstrap. A
-variant counts only if the paired difference excludes zero.
+Each variant gets an error bar and a paired bootstrap against always-on. It counts only if the
+paired difference excludes zero.
 
     uv run python scripts/sleeve_design.py
 """
@@ -155,17 +154,10 @@ def main():
     print(f"\n   combined vs plain, net: dSharpe {d['diff']:+.2f} [{d['lo']:+.2f},{d['hi']:+.2f}] "
           f"p={d['p']:.3f} -> " + ("distinguishable" if d["p"] < 0.05 else "NOT distinguishable"))
 
-    print("\nread: not a better Sharpe anywhere. every variant sits within noise of every other "
-          "and "
-          "of the\nbaseline front/next spread, so on 13 years the curve pays about "
-          "the "
-          "same\nrisk-adjusted return however you slice it. what the choices do buy, "
-          "monotonically, "
-          "is crash\nexposure: downside beta runs from +1.70 (front vs 6th month) to about zero "
-          "(over-hedged), and\nthe Feb-2018 and Mar-2020 losses fall by most of their size. so the "
-          "design question is not which\nvariant earns most, it is how much crash you will hold "
-          "for "
-          "a Sharpe of about a half.")
+    print("\nread: no better Sharpe anywhere, every variant within noise of every other and of the "
+          "1:1\nbaseline. what the choices buy is crash exposure, +1.70 downside beta down to about "
+          "zero, and\nmost of the Feb-2018 and Mar-2020 loss. the question is how much crash to "
+          "hold for a Sharpe of\nabout a half.")
 
     out = pd.DataFrame({"always_on": always, **gated, "legs_0_2": books["0/2"],
                         "legs_0_3": books["0/3"], **combo, "combined_vt": vt})

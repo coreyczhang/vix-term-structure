@@ -1,14 +1,12 @@
-"""Pull the whole dataset from free public sources. No vendor key.
+"""Pull the whole dataset from free sources. No vendor key.
 
-Term-structure results previously required a Databento key, which made them uncheckable without a
-vendor account. Cboe posts per-contract VX settlements, volume and open interest for free, plus the
-VIX index family; Yahoo covers the ETPs and SPY. That is enough to rebuild the curve from scratch.
+Cboe has per-contract VX settlements, volume and open interest, plus the VIX index family. Yahoo
+has the ETPs and SPY. Enough to rebuild the curve from scratch.
 
-Beyond reproducibility this buys two things: history, since the Cboe archive starts in 2013 while
-the earlier ETP result sat on a calm 2023-2026 window, and per-contract open interest, which the
-crowding test requires.
+Two gains over the Databento pull: history back to 2013 instead of 2018, and per-contract OI,
+which the crowding test needs.
 
-    uv run python scripts/pull_free_data.py            # ~5MB, cached, re-runs are free
+    uv run python scripts/pull_free_data.py       # ~5MB, cached
 """
 from __future__ import annotations
 

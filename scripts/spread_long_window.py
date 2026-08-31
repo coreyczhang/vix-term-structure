@@ -1,14 +1,11 @@
-"""Calendar spread on a 13-year sample: does the headline survive an error bar?
+"""Calendar spread, 2013-2026. Does 0.73 vs 0.48 survive an error bar?
 
-Earlier work reported Sharpe 0.73 against a naked short's 0.48 on 2018-2026 vendor data. Two
-issues: the figure carried no standard error, and on eight years of daily returns the SE on a
-Sharpe is roughly 0.35, so the two may be indistinguishable; and the sample opened just after
-Feb-2018, excluding Aug-2015.
+The old number came off 2018-2026 with no SE. On 8y of dailies the SE on a Sharpe is about 0.35,
+so the gap may be nothing. That sample also opened just after Feb-2018 and missed Aug-2015.
 
-Both trades are rebuilt on Cboe settlements from 2013 and rolled by named expiry. Every Sharpe is
-reported with a Newey-West SE and a block-bootstrap interval. The spread-versus-short comparison is
-a paired bootstrap on the difference, which is the test the claim rests on. Crisis windows and a
-year-by-year table follow.
+Both trades rebuilt on Cboe settlements from 2013, rolled by named expiry, every Sharpe with a
+Newey-West SE and a block bootstrap. Spread vs short is a paired bootstrap on the difference.
+Then crisis windows and a year-by-year table.
 
     uv run python scripts/spread_long_window.py
 """
@@ -126,12 +123,10 @@ def main():
     out.to_parquet(os.path.join(DATA, "spread_returns.parquet"))
     print("\nwrote data/spread_returns.parquet")
 
-    print("\nread: the Sharpe edge over the naked short does not survive the longer window or the "
-          "error\nbar, so 0.73 vs 0.48 was a point estimate inside its own noise. What does "
-          "survive "
-          "is the crash:\n13% of the downside beta, and the short is insolvent on one day in the "
-          "sample. The losing years\n(2013-15, 2018, 2024) are not the recent ones, so the decay "
-          "reading needs a second look --\ncarry_decay.py does that.")
+    print("\nread: the Sharpe edge over the naked short does not survive. 0.73 vs 0.48 was a point "
+          "estimate\ninside its own noise. The crash does survive: 13% of the downside beta, and "
+          "the short is insolvent\non one day. Losing years are 2013-15, 2018 and 2024, not the "
+          "recent ones.")
 
 
 if __name__ == "__main__":

@@ -1,9 +1,7 @@
-"""Daily total-return-adjusted prices for the equity and ETP legs, free and keyless.
+"""Split and dividend adjusted daily prices for the equity and ETP legs. Free, no key.
 
-Covers the underlying (SPY as the ES proxy, for realized vol and the equity-beta test) and the vol
-ETPs where the actual traded wrapper is wanted rather than the synthetic replica built from the
-futures curve in `curve.py`. The synthetic carries the longer, cleaner history; the traded prices
-are the check on it.
+SPY is the ES proxy for realized vol and the equity-beta test. The ETPs are here for the traded
+wrapper; the synthetic replica in curve.py has the longer history, and these prices check it.
 """
 from __future__ import annotations
 

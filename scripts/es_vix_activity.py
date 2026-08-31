@@ -1,22 +1,19 @@
-"""Does ES order-book activity forecast the VIX beyond the VIX's own recent vol?
+"""Does ES book activity forecast the VIX beyond the VIX's own recent vol?
 
-The first pass (es_vix_leadlag.py) returned a null on direction: ES flow is contemporaneous with the
-front future at -0.12 to -0.15 but predicts the next 1 to 5 minutes at about +0.01, with an
-out-of-sample sign hit of 51.6% against a 52-53% bar.
+es_vix_leadlag.py already killed direction: ES flow is contemporaneous with the front future at
+-0.12 to -0.15, predicts the next 1-5 min at about +0.01, OOS sign hit 51.6% against a 52-53% bar.
 
-That pass also reported ES quote activity at +0.13 against the size of the next minute's move. Two
-problems make the figure uninterpretable:
+It also reported ES quote activity at +0.13 against the size of the next minute's move. Two things
+make that number meaningless:
 
-  - sample inflation. 46.5M ES event windows were aligned onto a 1-minute VIX grid, so thousands of
-    rows share each VIX observation, and 22 days contain only a few thousand independent minutes.
-    Standard errors implied by the row count are wrong by orders of magnitude. ES is aggregated to
-    the minute here.
-  - no benchmark. Volatility clusters, so the VIX's own recent movement predicts its next, and ES
-    activity correlates with contemporaneous VIX activity and inherits that predictability without
-    adding to it. The standing rule is a same-model benchmark: the comparison is a HAR ladder of the
-    VIX's own absolute returns, not zero.
+  sample inflation  46.5M ES windows were aligned onto a 1-min VIX grid, so thousands of rows share
+    each VIX observation and 22 days hold only a few thousand independent minutes. SEs off the row
+    count are wrong by orders of magnitude. ES is aggregated to the minute here.
+  no benchmark      vol clusters, so the VIX's own recent move predicts its next, and ES activity
+    correlates with current VIX activity and inherits that for free. Same-model rule: beat a HAR
+    ladder of the VIX's own absolute returns, not zero.
 
-Bar, fixed before running: +0.005 OOS R2 over the VIX-only baseline at two or more horizons.
+Bar, fixed before running: +0.005 OOS R2 over the VIX-only baseline at 2 or more horizons.
 
     uv run python scripts/es_vix_activity.py
 """
@@ -168,28 +165,18 @@ def main():
     print(f"\nbar: OOS R2 increment above {MATERIAL:+.3f} at 2 or more horizons, met at {pos} of "
           f"{len(HOR)}.")
     if pos >= 2:
-        print("read: ES activity clears the bar, so the link is real for the size of the next VIX "
-              "move but\nnot its direction. one month, one contract, so repeat on another month "
-              "and "
-              "a spike window\nbefore reporting it up.")
+        print("read: clears the bar, so the link is real for the size of the next move, not its "
+              "direction.\none month, one contract. repeat on another month and a spike window "
+              "before reporting up.")
     else:
-        print(f"read: does not clear it. increments are {', '.join(f'{a:+.4f}' for a in adds)} at "
-              f"1, 2 and 5 minutes, so one\nnegative, one at zero, one small. the first pass's "
-               f"+0.13 "
-              f"was measured against zero rather than\nagainst the VIX's own vol -- vol clusters, "
-               f"ES "
-              f"activity correlates with current VIX activity, so it\ninherits that without adding "
-              f"to it. put the VIX's own ladder in the model (it explains 11 to 17%\nof the "
-               f"forward "
-              f"move on its own) and the ES contribution is gone. direction is null too, and\nmore "
-              f"clearly: sign hits of 52.6%, 47.5% and 47.3% straddle 50%. so at the minute scale "
-              f"the book\ndoes not tell you anything about the next few minutes of the VIX that "
-               f"the "
-              f"VIX has not already\ntold you. do not quote the +0.13 anywhere.")
-    print(f"\ncaveat: the ES store holds event windows, not a continuous grid, so 22 days collapse "
-          f"to\n{len(m):,} distinct minutes, about {len(m) / m['day'].nunique():.0f} a day rather "
-          f"than 390. that is the right sample for this question but it\nis thin and skewed toward "
-          f"active minutes. a continuous-grid pull would test it properly.")
+        print(f"read: does not clear it. increments are "
+              f"{', '.join(f'{a:+.4f}' for a in adds)} at 1, 2 and 5 min.\nthe first pass's +0.13 "
+              f"was against zero, not against the VIX's own vol, which ES activity just\ntracks. "
+              f"put the VIX's own ladder in (11-17% OOS R2 alone) and ES adds nothing. direction "
+              f"is\nnull too: sign hits 52.6%, 47.5%, 47.3%. do not quote the +0.13.")
+    print(f"\ncaveat: the ES store holds event windows, not a continuous grid, so 22 days give "
+          f"{len(m):,}\ndistinct minutes, about {len(m) / m['day'].nunique():.0f} a day rather than "
+          f"390. thin, and skewed to active minutes.")
 
 
 if __name__ == "__main__":

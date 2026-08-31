@@ -1,15 +1,13 @@
-"""Rebuild the point-in-time VX curve from per-contract settlements.
+"""Point-in-time VX curve from per-contract settlements.
 
 Everything downstream reads the curve through here, so the point-in-time rule lives in one place:
-on date d only contracts live on d are visible, priced at that day's settlement, and a decision for
-d+1 uses d's values. Two method notes:
+on date d, only contracts live on d, at that day's settle, and a decision for d+1 uses d's values.
 
-  variance space -- a VIX future is a forward on 30-day implied variance quoted in vol points, so
-    interpolating two vols linearly is wrong; the additive quantity is variance x time.
-    constant_maturity() interpolates total variance and converts back.
-  roll buffer    -- the last days of a contract's life are a bad thing to trade (settlement
-    converges to one SPX print, liquidity has left). front_next() skips a contract with 2 or fewer
-    trading days left, so the backtest is not harvesting a convergence artifact.
+Two notes:
+  variance space  a VIX future is a forward on 30-day implied variance quoted in vol points, so
+    interpolating vols is wrong. constant_maturity() interpolates variance x time.
+  roll buffer     the last days of a contract are a bad trade: settlement converges to one SPX
+    print and liquidity has gone. front_next() skips contracts with 2 or fewer days left.
 """
 from __future__ import annotations
 

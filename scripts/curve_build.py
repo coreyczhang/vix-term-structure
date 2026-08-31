@@ -1,14 +1,12 @@
-"""Rebuild the VX curve from free Cboe settlements and check it before trusting it.
+"""Rebuild the VX curve and check it against outside data before trusting it.
 
-Every term-structure result now rests on this reconstruction, so it gets checked against outside
-ground truth rather than assumed. Four checks:
+Every term-structure result rests on this, so four checks:
 
-  shape        -- the average curve should slope up and bend; a misordered chain shows here
-  vs spot VIX  -- the variance-space 30-day blend should track the VIX index closely and sit above
-                  it, and the sign of that gap is a hard check that nothing has been inverted
-  convergence  -- the front must converge to spot at expiry, or the expiry mapping is wrong
-  ETP replica  -- the rules-based VXX replica, built only from the curve, regressed on real VXX.
-                  near beta 1 is what licenses using the synthetic before 2018
+  shape        the average curve should slope up and bend; a misordered chain shows here
+  vs spot VIX  the variance-space 30d blend should track VIX and sit above it
+  convergence  the front must converge to spot at expiry, or the expiry map is wrong
+  ETP replica  the VXX replica built from the curve, regressed on real VXX. near beta 1 is what
+               licenses using the synthetic before 2018
 
     uv run python scripts/curve_build.py
 """

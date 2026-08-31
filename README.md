@@ -37,22 +37,21 @@ The same question at the macro scale. A front/next VIX **calendar spread** (shor
 hold the next against it) harvests the volatility risk premium (VIX futures run ~6 points above later
 realized vol, 91% of days) while the legs' shared vol-level exposure mostly cancels.
 
-Rebuilt on Cboe's free per-contract settlements, 2013 to 2026, every figure with an error bar:
+Rebuilt on Cboe's free per-contract settlements, 2013 to 2026, with error bars:
 
 | trade | Sharpe | worst day | beta to S&P | beta on S&P's worst 5% |
 |-------|--------|-----------|-------------|------------------------|
 | naked short front | +0.50 ±0.57 | **−113%** | +3.82 | +3.68 |
 | calendar spread | +0.51 ±0.58 | −15% | +0.56 | +0.48 |
 
-The spread does **not** earn a better Sharpe than the naked short: the paired bootstrap on the
-difference gives +0.01, p = 0.94. It carries **13% of the crash exposure**. On 5 Feb 2018 the front
-VIX future rose 113% in a day, so an unlevered naked short lost more than its whole notional (the
-day XIV was terminated), against a 20% loss for the spread over that window and 17% against 84% in
-March 2020. The result is a safer way to hold short volatility at a Sharpe near a half, not an
-alpha. Detail and caveats: [docs/TERM_STRUCTURE.md](docs/TERM_STRUCTURE.md).
+No Sharpe edge over the naked short: paired bootstrap on the difference is +0.01, p = 0.94. What it
+buys is **13% of the crash exposure**. On 5 Feb 2018 the front future rose 113% in a day, so an
+unlevered short lost more than its notional (the day XIV was killed); the spread lost 20%, and 17%
+against 84% in March 2020. A safer way to hold short vol at a Sharpe near a half, not an alpha.
+Detail: [docs/TERM_STRUCTURE.md](docs/TERM_STRUCTURE.md).
 
-**Reproducible with no vendor key.** `scripts/pull_free_data.py` pulls the whole dataset from Cboe
-and Yahoo, so every term-structure number above can be checked from a clean clone.
+No vendor key needed. `scripts/pull_free_data.py` pulls the lot from Cboe and Yahoo, so every
+number above checks out from a clean clone.
 
 ## The options surface
 

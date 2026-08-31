@@ -1,17 +1,14 @@
-"""The VX futures curve from Cboe's free public archive. No vendor key.
+"""VX futures curve from Cboe's free archive. No vendor key.
 
-Cboe posts one CSV per contract covering its whole life, with the official daily settlement,
-volume and open interest:
-
+One CSV per contract, its whole life, with official settlement, volume and open interest:
     https://cdn.cboe.com/data/us/futures/market_statistics/historical_data/VX/VX_<expiry>.csv
 
-Settlement beats a vendor close print here -- it is what the exchange marks against and what a
-roll transacts at. Open interest comes free with it, which is what the crowding test needs.
-Expiries from 2013 on (earlier return 403). Raw CSVs cached under data/raw/vx/.
+Settlement beats a vendor close: it is what the exchange marks against and what a roll trades at.
+OI comes free, and that is what the crowding test needs. 2013 on, earlier returns 403. Cached in
+data/raw/vx/.
 
-Expiry is the Wednesday 30 days before the following month's third Friday, so the contract's
-30-day window matches the SPX options VIX is built from. Exchange holidays shift it a business
-day earlier, hence the small probe window.
+Expiry is the Wednesday 30 days before the next month's third Friday, shifted earlier on holidays,
+hence the probe window.
 """
 from __future__ import annotations
 
