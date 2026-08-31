@@ -52,8 +52,3 @@ not tradable net of costs, and position sizing is risk control, not alpha.
   feature-store months (the standing gate); longer VIX-options history to test the tail hedge outside
   one calm window; NQ/ZN cross-asset flow. The curve trade itself now runs on 2013–2026 free Cboe
   data, so that caveat is closed.
-
-## Honest framing
-The value is **execution and risk management driven by a working vol forecast**, plus a **crash-hedged
-way to harvest the volatility premium**, not a new directional alpha. A smaller claim than "we found
-alpha," and one the data supports end to end.
