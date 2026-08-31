@@ -44,13 +44,12 @@ Rebuilt on Cboe's free per-contract settlements, 2013 to 2026, every figure with
 | naked short front | +0.50 ±0.57 | **−113%** | +3.82 | +3.68 |
 | calendar spread | +0.51 ±0.58 | −15% | +0.56 | +0.48 |
 
-**The spread does not earn a better Sharpe.** Paired bootstrap on the difference: +0.01, p = 0.94,
-not distinguishable. What it does is hold **13% of the crash exposure**, and that gap is enormous. On
-5 Feb 2018 the front VIX future rose 113% in a day, so an unlevered naked short lost more than its
-whole notional (the day XIV was terminated); the spread lost 20% across the window, and 17% against
-84% in March 2020. The honest pitch is a safer way to be short volatility at a Sharpe near a half,
-not an alpha. One page for a reviewer: [docs/ONE_PAGER.md](docs/ONE_PAGER.md). Full detail and
-caveats: [docs/TERM_STRUCTURE.md](docs/TERM_STRUCTURE.md).
+The spread does **not** earn a better Sharpe than the naked short: the paired bootstrap on the
+difference gives +0.01, p = 0.94. It carries **13% of the crash exposure**. On 5 Feb 2018 the front
+VIX future rose 113% in a day, so an unlevered naked short lost more than its whole notional (the
+day XIV was terminated), against a 20% loss for the spread over that window and 17% against 84% in
+March 2020. The result is a safer way to hold short volatility at a Sharpe near a half, not an
+alpha. Detail and caveats: [docs/TERM_STRUCTURE.md](docs/TERM_STRUCTURE.md).
 
 **Reproducible with no vendor key.** `scripts/pull_free_data.py` pulls the whole dataset from Cboe
 and Yahoo, so every term-structure number above can be checked from a clean clone.
@@ -133,7 +132,7 @@ Newey-West errors, block-bootstrap intervals and paired tests.
 (the calendar-spread tool), `sizing.html`, and `forecaster.html`, published to the live site by
 `publish_site.py`.
 
-**Docs:** `docs/ONE_PAGER.md` (one page for a reviewer: what the trade is worth, what I corrected),
+**Docs:** `docs/SUMMARY.md` (one page: what works, what doesn't, what's deployable),
 `METHOD.md` (how the forecaster test works), `FINDINGS.md` (intraday results),
 `docs/TERM_STRUCTURE.md` (the curve trade), `docs/VOL_STRATEGIES.md` (the wider strategy landscape),
 `ROADMAP.md`, `DATABENTO.md`, `docs/SUMMARY.md`, `docs/PROGRESS.md`.

@@ -1,20 +1,15 @@
-"""Rebuild the point-in-time VX term structure from per-contract settlements.
+"""Rebuild the point-in-time VX curve from per-contract settlements.
 
-Everything downstream reads the curve through here, so the point-in-time discipline lives in one
-place: on date d we only ever look at contracts that were still live on d, priced at that day's
-official settlement, and any decision for d+1 uses d's values.
+Everything downstream reads the curve through here, so the point-in-time rule lives in one place:
+on date d only contracts live on d are visible, priced at that day's settlement, and a decision for
+d+1 uses d's values. Two method notes:
 
-Two method notes that matter:
-
-*Variance space.* A VIX future is a forward on the 30-day implied *variance* of the S&P, quoted in
-vol points. Interpolating two vols linearly to get a constant-maturity vol is therefore slightly
-wrong -- the additive quantity is variance x time. `constant_maturity` interpolates total variance
-and converts back, which is the convention the firm uses for anything vol-related.
-
-*Roll buffer.* The last few days of a VIX contract's life are a poor thing to trade: the settlement
-converges to a single SPX-options print and liquidity migrates to the next month. `front_next`
-takes a buffer (default: skip a contract with 2 or fewer trading days left) so the backtest is not
-harvesting a convergence artifact it could never have executed.
+  variance space -- a VIX future is a forward on 30-day implied variance quoted in vol points, so
+    interpolating two vols linearly is wrong; the additive quantity is variance x time.
+    constant_maturity() interpolates total variance and converts back.
+  roll buffer    -- the last days of a contract's life are a bad thing to trade (settlement
+    converges to one SPX print, liquidity has left). front_next() skips a contract with 2 or fewer
+    trading days left, so the backtest is not harvesting a convergence artifact.
 """
 from __future__ import annotations
 
@@ -25,7 +20,7 @@ import pandas as pd
 
 MULT = 1000.0        # VX futures: $1,000 per VIX point
 A = 252              # trading days a year
-MAXK = 9             # contracts out along the chain we keep
+MAXK = 9             # contracts kept along the chain
 
 
 def load(data_dir: str) -> pd.DataFrame:
@@ -105,7 +100,7 @@ def front_next(cur: dict[str, pd.DataFrame], buffer_days: int = 2, cal=None) -> 
 
     The front is the nearest contract with more than `buffer_days` trading days left; the next is
     the one after it. Returns settle/dte/oi/volume/expiry for both legs plus the roll flag: True on
-    a date where the chosen front expiry differs from the prior date's, i.e. the day we roll.
+    a date where the chosen front expiry differs from the prior date's, i.e. the roll date.
     """
     settle, dte, expiry = cur["settle"], cur["dte"], cur["expiry"]
     tdte = trading_dte(dte, expiry, cal if cal is not None else settle.index)
@@ -137,7 +132,7 @@ def select(cur: dict[str, pd.DataFrame], slots, buffer_days: int = 2, cal=None) 
     """Tradable contracts at the requested chain positions, after the roll buffer.
 
     "Tradable slot j" means the j-th contract that still has more than `buffer_days` trading days
-    left, so slot 0 is the front we would actually trade rather than whichever contract expires
+    left, so slot 0 is the tradable front rather than whichever contract expires
     tomorrow. Returns settle/dte/oi/volume/expiry per requested slot, suffixed by slot number, so a
     caller can build any pair of legs off one call. `front_next` is the (0, 1) special case.
     """
@@ -167,31 +162,23 @@ def select(cur: dict[str, pd.DataFrame], slots, buffer_days: int = 2, cal=None) 
 
 def rolling_index(cur: dict[str, pd.DataFrame], lo: int, rungs: int,
                   cal: pd.DatetimeIndex | None = None) -> pd.DataFrame:
-    """Synthetic constant-maturity futures index -- the ETP replica.
+    """Synthetic constant-maturity futures index: the ETP replica.
 
-    This is the S&P VIX futures index construction the vol ETPs track: hold a ladder of `rungs`
-    consecutive contracts starting at slot `lo`, and each business day roll a slice of the nearest
-    rung out to the far end so the basket's maturity stays put.
+    Hold a ladder of `rungs` consecutive contracts from slot `lo` and roll a slice of the nearest
+    rung out to the far end each day. With f = fraction of the roll period left (the period ends
+    when the front month expires and the chain re-indexes), hold slots lo..lo+rungs at
 
-    The weights fall out of one self-consistency requirement. Let f be the fraction of the current
-    roll period still remaining, where the period ends when the *front month* expires and the whole
-    chain re-indexes down by one. Hold rungs+1 contracts, slots lo..lo+rungs, with
+        w[lo] = f/rungs,  w[interior] = 1/rungs,  w[lo+rungs] = (1-f)/rungs
 
-        w[lo] = f/rungs,   w[lo+1 .. lo+rungs-1] = 1/rungs,   w[lo+rungs] = (1-f)/rungs
+    which is continuous across the roll: at f=0 the far rung's weight becomes 1/rungs just as the
+    chain shifts, matching what f=1 asks of the new nearest rung. VXX is (lo=0, rungs=1), the
+    published front/second-month rule; VXZ and VIXM are (lo=3, rungs=4).
 
-    At f=0 the chain shifts and the far rung's (1-f)/rungs = 1/rungs becomes an interior rung while
-    the new nearest rung inherits weight 1/rungs, which is what f=1 asks for. So the ladder is
-    continuous across the roll, which is the property that makes it a constant-maturity index.
-    VXX is (lo=0, rungs=1) -- exactly the published front/second-month rule. VXZ and VIXM are
-    (lo=3, rungs=4), the 4th through 7th month.
+    Worth building rather than just downloading VXX because the traded ETPs only start in 2018
+    (VXX) and 2011 (VIXM), mostly inside the calm window that was this project's biggest caveat.
+    curve_build.py checks the replica against real prices on the overlap.
 
-    Why bother when we can just download VXX? Because the traded ETP only exists from 2018 (VXX)
-    or 2011 (VIXM), and both sit mostly inside the calm window that was this project's biggest
-    caveat. The synthetic runs from 2013 on the same curve every other result uses, so the ETP
-    sleeve can finally be tested through Feb-2018 and Mar-2020 on a consistent basis. `curve_build.py`
-    validates it against the real prices where they overlap.
-
-    Returns the daily excess return of the basket and its weighted days-to-expiry.
+    Returns daily excess return and weighted days-to-expiry.
     """
     settle, dte, expiry = cur["settle"], cur["dte"], cur["expiry"]
     cal = settle.index if cal is None else cal

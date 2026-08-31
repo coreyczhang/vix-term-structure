@@ -1,29 +1,21 @@
-"""Pull the whole dataset from free public sources. No vendor key, no paid request.
+"""Pull the whole dataset from free public sources. No vendor key.
 
-Everything in this project used to need a Databento key, which meant nobody could check the
-numbers without paying. They can now. Cboe publishes the official per-contract VIX futures
-settlements, volume and open interest for free, and the VIX index family with it; Yahoo covers the
-ETPs and SPY. That is enough to rebuild the entire term structure from scratch.
+Term-structure results previously required a Databento key, which made them uncheckable without a
+vendor account. Cboe posts per-contract VX settlements, volume and open interest for free, plus the
+VIX index family; Yahoo covers the ETPs and SPY. That is enough to rebuild the curve from scratch.
 
-Two things this buys beyond reproducibility:
+Beyond reproducibility this buys two things: history, since the Cboe archive starts in 2013 while
+the earlier ETP result sat on a calm 2023-2026 window, and per-contract open interest, which the
+crowding test requires.
 
-  1. History. The Cboe futures archive starts in 2013, so the curve now spans the Aug-2015 spike,
-     Feb-2018 (Volmageddon), Mar-2020, Aug-2024 and Apr-2025. The old ETP result sat on a calm
-     2023-2026 window, which was the single biggest caveat in docs/TERM_STRUCTURE.md.
-  2. Open interest. Per-contract OI is what a crowding hypothesis needs, and it is what lets us
-     ask why the carry decayed after 2023 instead of just noting that it did.
-
-    uv run python scripts/pull_free_data.py            # ~5MB, cached; re-runs are free
+    uv run python scripts/pull_free_data.py            # ~5MB, cached, re-runs are free
 """
 from __future__ import annotations
 
 import argparse
 import os
-import sys
 
 import pandas as pd
-
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
 from vts import cboe, yahoo
 

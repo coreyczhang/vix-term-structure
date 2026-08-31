@@ -1,16 +1,13 @@
-"""Scoring a return stream, with the error bars the roadmap's discipline asks for.
+"""Scoring a return stream, with error bars.
 
-A Sharpe ratio printed without a standard error is close to meaningless on a decade of daily data,
-and it is exactly how strategies get funded and then disappoint. Two Sharpes here that differ by
-0.2 are usually not distinguishable. So every headline number in this project comes with either an
-analytic SE or a bootstrap interval, and comparisons between strategies use a paired test on the
-difference rather than eyeballing two point estimates.
+On a decade of daily data two Sharpes 0.2 apart are usually not distinguishable, so a point
+estimate on its own says very little. Everything here reports a band, and strategy comparisons use
+a paired test on the difference rather than eyeballing two levels.
 
-- `sharpe_se`: Lo (2002) analytic SE, IID case. Fast, used for tables.
-- `sharpe_se_nw`: Newey-West corrected, for the autocorrelated case (a carry trade is).
-- `bootstrap_ci`: stationary block bootstrap (Politis-Romano), which preserves the vol clustering
-  and autocorrelation that make naive resampling too optimistic.
-- `paired_diff`: is strategy A's Sharpe distinguishable from B's on the same dates?
+  sharpe_se     Lo (2002) analytic SE, IID. Fast, used for tables.
+  sharpe_se_nw  Newey-West, for the autocorrelated case (a carry trade is).
+  bootstrap_ci  stationary block bootstrap, keeps the vol clustering naive resampling destroys.
+  paired_diff   is A's Sharpe distinguishable from B's on the same dates?
 """
 from __future__ import annotations
 

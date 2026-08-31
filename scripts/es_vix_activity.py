@@ -1,29 +1,22 @@
-"""Does ES order-book activity forecast VIX movement beyond the VIX's own recent volatility?
+"""Does ES order-book activity forecast the VIX beyond the VIX's own recent vol?
 
-`es_vix_leadlag.py` ran the first pass and answered the directional question with a clean null: ES
-order flow moves *with* the VIX front future (contemporaneous correlation about -0.12 to -0.15) and
-predicts its next 1 to 5 minutes at about +0.01, with an out-of-sample sign hit of 51.6% against a
-52-53% bar. Direction is not there.
+The first pass (es_vix_leadlag.py) returned a null on direction: ES flow is contemporaneous with the
+front future at -0.12 to -0.15 but predicts the next 1 to 5 minutes at about +0.01, with an
+out-of-sample sign hit of 51.6% against a 52-53% bar.
 
-It also produced the one encouraging number in that run: ES quote activity correlated +0.13 with the
-*size* of the VIX move over the next minute, and +0.10 out to five. Before anyone reports that, it
-needs two fixes, because as measured it is not yet evidence of anything.
+That pass also reported ES quote activity at +0.13 against the size of the next minute's move. Two
+problems make the figure uninterpretable:
 
-  1. THE SAMPLE IS NOT WHAT IT LOOKS LIKE. That pass aligned 46.5 million ES event windows onto a
-     1-minute VIX grid, so thousands of ES rows share each VIX observation. The correlation is
-     computed on ~46M rows but there are only about 8,600 independent VIX minutes in 22 days. Any
-     standard error implied by the row count is wrong by orders of magnitude. Here ES is aggregated
-     to the minute first, so one observation is one minute.
+  - sample inflation. 46.5M ES event windows were aligned onto a 1-minute VIX grid, so thousands of
+    rows share each VIX observation, and 22 days contain only a few thousand independent minutes.
+    Standard errors implied by the row count are wrong by orders of magnitude. ES is aggregated to
+    the minute here.
+  - no benchmark. Volatility clusters, so the VIX's own recent movement predicts its next, and ES
+    activity correlates with contemporaneous VIX activity and inherits that predictability without
+    adding to it. The standing rule is a same-model benchmark: the comparison is a HAR ladder of the
+    VIX's own absolute returns, not zero.
 
-  2. THERE IS NO BENCHMARK. Volatility clusters, so the VIX's own recent movement predicts its next
-     movement. An ES activity measure correlates with current VIX activity, so it will inherit that
-     predictability without adding anything. The project's standing rule is a same-model benchmark:
-     the question is whether ES activity beats a HAR-style ladder built from the VIX's OWN past
-     absolute returns, not whether it beats zero.
-
-Bar (pre-registered): ES activity has to add positive out-of-sample R2 over the VIX-only HAR
-baseline, on days it was not fitted on, at more than one horizon. Otherwise this is a null and the
-micro-to-macro link does not exist at the minute scale.
+Bar, fixed before running: +0.005 OOS R2 over the VIX-only baseline at two or more horizons.
 
     uv run python scripts/es_vix_activity.py
 """
@@ -31,13 +24,9 @@ from __future__ import annotations
 
 import glob
 import os
-import sys
 
 import numpy as np
 import pandas as pd
-
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
-
 
 FEAT = "F:/czhang/features/ES-2026-04-full/*.parquet"
 VIXDIR = "F:/data/databento/VIX_minute"
@@ -116,7 +105,7 @@ def main():
 
     m = g.join(es, how="inner").dropna(subset=["r"])
     m["day"] = m.index.tz_convert("America/New_York").date
-    # keep RTH-ish minutes with real ES activity, so we are not scoring on an empty overnight grid
+    # keep RTH-ish minutes with real ES activity, avoiding an empty overnight grid
     m = m[m["es_windows"] > 0]
     print(f"one observation = one minute. {len(m):,} minutes over {m['day'].nunique()} days "
           f"({min(m['day'])}..{max(m['day'])})")
@@ -127,7 +116,7 @@ def main():
     dirs = [c for c in DIR_SIG if c in m.columns]
 
     # --- 1. the honest correlations, at minute resolution ---------------------------------------
-    print("1. Correlations at minute resolution, with a standard error that reflects the real n.")
+    print("1. correlations at minute resolution, with an SE that reflects the real n.")
     print(f"   {'signal':18s} {'target':>8s} {'corr':>8s} {'2-SE':>7s}  significant?")
     for s in act:
         for k in HOR:
@@ -144,9 +133,9 @@ def main():
               f"{'yes' if abs(c) > 2 * se else 'no'}")
 
     # --- 2. the test that matters: does ES add over the VIX's own past? -------------------------
-    print("\n2. THE BAR. Out-of-sample R2 on |forward VIX return|, fitted on earlier days only.")
-    print("   Baseline is the VIX's own absolute-return ladder (1, 5, 30 min). '+ES' adds ES")
-    print("   activity. The increment is what ES contributes that the VIX did not already know.")
+    print("\n2. the bar. OOS R2 on |forward VIX return|, fitted on earlier days only. baseline is "
+          "the VIX's\n   own absolute-return ladder (1, 5, 30 min); '+ES' adds ES activity. the "
+          "increment is what ES\n   contributes that the VIX did not already know.")
     har = [f"har{L}" for L in LAGS]
     print(f"   {'horizon':>8s} {'VIX-only HAR':>13s} {'+ ES activity':>14s} {'adds':>8s}  "
           f"{'train/test days':>16s}")
@@ -160,7 +149,7 @@ def main():
               f"{f'{ntr}/{nte}':>16s}")
 
     # --- 3. and the same for direction, properly aggregated ------------------------------------
-    print("\n3. Direction, re-tested at minute resolution (the first pass said null).")
+    print("\n3. direction, re-tested at minute resolution (the first pass said null).")
     print(f"   {'horizon':>8s} {'flow-only OOS R2':>17s} {'sign hit':>10s}")
     for k in HOR:
         d = m.dropna(subset=dirs + [f"fwd{k}"])
@@ -176,36 +165,31 @@ def main():
     # (0.005 OOS R2, about a 3% relative gain on a 0.15 baseline) at more than one horizon.
     MATERIAL = 0.005
     pos = sum(1 for a in adds if a > MATERIAL)
-    print("\nREAD")
-    print(f"  bar: OOS R2 increment above {MATERIAL:+.3f} at 2 or more horizons. "
-          f"met at {pos} of {len(HOR)}.")
+    print(f"\nbar: OOS R2 increment above {MATERIAL:+.3f} at 2 or more horizons, met at {pos} of "
+          f"{len(HOR)}.")
     if pos >= 2:
-        print("  ES activity clears it, so the micro-to-macro link is real for the SIZE of the next")
-        print("  VIX move but not its direction. One month, one contract: repeat on another month and")
-        print("  a spike window before reporting up.")
+        print("read: ES activity clears the bar, so the link is real for the size of the next VIX "
+              "move but\nnot its direction. one month, one contract, so repeat on another month "
+              "and "
+              "a spike window\nbefore reporting it up.")
     else:
-        print(f"  ES activity does not clear it. The increments are "
-              f"{', '.join(f'{a:+.4f}' for a in adds)} across")
-        print("  1, 2 and 5 minutes: one negative, one indistinguishable from zero, one small. This")
-        print("  is a null.")
-        print("  What happened to the first pass's +0.13: it was measured against zero rather than")
-        print("  against the VIX's own volatility. Vol clusters, ES activity correlates with current")
-        print("  VIX activity, so it inherits that predictability without adding to it. Once the VIX's")
-        print("  own absolute-return ladder is in the model -- which on its own explains 11 to 17% of")
-        print("  the forward move out of sample -- the ES contribution is gone.")
-        print("  Direction is null too, and more clearly: sign hits of 52.6%, 47.5% and 47.3% across")
-        print("  the three horizons straddle 50%, which is what noise looks like.")
-        print("  So: at the minute scale the order book does not tell you anything about the next few")
-        print("  minutes of the VIX that the VIX has not already told you. That is a real answer to a")
-        print("  hard question, and it is the third independent route by which this project has found")
-        print("  the vol surface efficient.")
-    print("\n  CAVEAT on coverage: the ES store holds event windows, not a continuous grid, so 22")
-    print(f"  days collapse to {len(m):,} distinct minutes (about {len(m) / m['day'].nunique():.0f} a")
-    print("  day, not 390). The test is on the minutes ES actually sampled, which is the right")
-    print("  sample for this question but is thinner than a full session and skewed toward active")
-    print("  minutes. A continuous-grid pull would test it properly.")
-    print("  Either way the earlier +0.13 must not be quoted as a lead-lag result: it was measured")
-    print(f"  against zero on a 46M-row sample holding about {len(m):,} independent observations.")
+        print(f"read: does not clear it. increments are {', '.join(f'{a:+.4f}' for a in adds)} at "
+              f"1, 2 and 5 minutes, so one\nnegative, one at zero, one small. the first pass's "
+               f"+0.13 "
+              f"was measured against zero rather than\nagainst the VIX's own vol -- vol clusters, "
+               f"ES "
+              f"activity correlates with current VIX activity, so it\ninherits that without adding "
+              f"to it. put the VIX's own ladder in the model (it explains 11 to 17%\nof the "
+               f"forward "
+              f"move on its own) and the ES contribution is gone. direction is null too, and\nmore "
+              f"clearly: sign hits of 52.6%, 47.5% and 47.3% straddle 50%. so at the minute scale "
+              f"the book\ndoes not tell you anything about the next few minutes of the VIX that "
+               f"the "
+              f"VIX has not already\ntold you. do not quote the +0.13 anywhere.")
+    print(f"\ncaveat: the ES store holds event windows, not a continuous grid, so 22 days collapse "
+          f"to\n{len(m):,} distinct minutes, about {len(m) / m['day'].nunique():.0f} a day rather "
+          f"than 390. that is the right sample for this question but it\nis thin and skewed toward "
+          f"active minutes. a continuous-grid pull would test it properly.")
 
 
 if __name__ == "__main__":

@@ -8,14 +8,10 @@ the constant-maturity blend (interpolating vols instead of variances). Both are 
 from __future__ import annotations
 
 import datetime as dt
-import os
-import sys
 
 import numpy as np
 import pandas as pd
 import pytest
-
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
 from vts import cboe, curve, stats, strat
 
@@ -30,7 +26,7 @@ def test_vx_expiry_matches_known_dates():
 
 def test_constant_maturity_interpolates_in_variance_not_vol():
     # two contracts at 10 and 50 days, 20 and 30 vol. At 30 days the variance-space answer is
-    # sqrt((v0^2*t0 + (v1^2*t1 - v0^2*t0) * (30-10)/(50-10)) / 30), which is NOT the vol midpoint 25.
+    # sqrt((w0 + (w1 - w0) * (30-10)/(50-10)) / 30) with w = v^2 t, which is not the vol midpoint 25.
     settle = pd.DataFrame({0: [20.0], 1: [30.0]}, index=[pd.Timestamp("2020-01-02")])
     dte = pd.DataFrame({0: [10.0], 1: [50.0]}, index=[pd.Timestamp("2020-01-02")])
     got = curve.constant_maturity(settle, dte, 30).iloc[0]
@@ -61,7 +57,7 @@ def test_roll_does_not_manufacture_pnl():
     # day 1: short A from 20 to 21, lose 1 point on 20 of notional
     assert res.at[days[1], "pnl"] == pytest.approx(-1.0 * strat.MULT)
     assert res.at[days[1], "ret"] == pytest.approx(-1.0 / 20.0)
-    # day 2: we held B (22 -> 23), so lose 1 point. A naive slot backtest would instead see the
+    # day 2: B was held (22 -> 23), so a 1 point loss. A naive slot backtest would instead see the
     # "front" go 21 -> 23 and book -2, which is the bug this test exists to catch.
     assert res.at[days[2], "pnl"] == pytest.approx(-1.0 * strat.MULT)
 
@@ -74,14 +70,14 @@ def test_cost_is_charged_on_contracts_traded():
     T.loc[days[2], eB] = -1.0
     free = strat.run(panel, T, cost=0.0)
     paid = strat.run(panel, T, cost=0.01)
-    # on the roll day we trade out of A and into B: two contracts
+    # the roll day trades out of A and into B: two contracts
     assert paid.at[days[1], "traded"] == pytest.approx(2.0)
     assert paid.at[days[1], "cost"] == pytest.approx(2.0 * 0.01 * strat.MULT)
     assert paid.at[days[1], "pnl"] < free.at[days[1], "pnl"]
 
 
 def test_return_uses_a_constant_capital_base_so_scaling_bites():
-    """Halving the book must halve the return. It would not if we divided by deployed notional."""
+    """Halving the book must halve the return. Dividing by deployed notional would not."""
     days, eA, eB, panel = _toy()
     T = pd.DataFrame(0.0, index=days, columns=[eA, eB])
     T.loc[days[0], eA] = -1.0

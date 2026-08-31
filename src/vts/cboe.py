@@ -1,20 +1,17 @@
-"""The VX futures curve from Cboe's free public archive: no vendor key, fully reproducible.
+"""The VX futures curve from Cboe's free public archive. No vendor key.
 
-Cboe publishes one CSV per VIX futures contract covering that contract's whole life, with the
-official daily *settlement* (not just a close), volume, and open interest. That is a better
-backtest input than a vendor's close print -- settlement is the price the exchange marks
-positions at, and it is what a roll actually transacts against. Open interest comes free with
-it, which is what lets us test whether the carry decay is crowding.
+Cboe posts one CSV per contract covering its whole life, with the official daily settlement,
+volume and open interest:
 
     https://cdn.cboe.com/data/us/futures/market_statistics/historical_data/VX/VX_<expiry>.csv
 
-The archive covers expiries from 2013 on (earlier dates return 403). Raw CSVs are cached under
-data/raw/vx/ so a re-run costs nothing.
+Settlement beats a vendor close print here -- it is what the exchange marks against and what a
+roll transacts at. Open interest comes free with it, which is what the crowding test needs.
+Expiries from 2013 on (earlier return 403). Raw CSVs cached under data/raw/vx/.
 
-Contract spec, for the record: VIX futures settle on the Wednesday 30 days before the third
-Friday of the *following* month, so that the contract's 30-day window lines up exactly with the
-SPX options the VIX index is computed from. When that Wednesday is an exchange holiday it moves
-one business day earlier, which is why we probe a small window around the computed date.
+Expiry is the Wednesday 30 days before the following month's third Friday, so the contract's
+30-day window matches the SPX options VIX is built from. Exchange holidays shift it a business
+day earlier, hence the small probe window.
 """
 from __future__ import annotations
 

@@ -1,9 +1,9 @@
 """Daily total-return-adjusted prices for the equity and ETP legs, free and keyless.
 
-Used for the underlying (SPY as the ES proxy, for realized vol and the equity-beta test) and for
-the vol ETPs when we want the *actual* traded wrapper rather than the synthetic one we build from
-the futures curve in `curve.py`. The synthetic is the longer, cleaner history; the real prices are
-the reality check on it.
+Covers the underlying (SPY as the ES proxy, for realized vol and the equity-beta test) and the vol
+ETPs where the actual traded wrapper is wanted rather than the synthetic replica built from the
+futures curve in `curve.py`. The synthetic carries the longer, cleaner history; the traded prices
+are the check on it.
 """
 from __future__ import annotations
 

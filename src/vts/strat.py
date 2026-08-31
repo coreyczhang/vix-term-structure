@@ -1,22 +1,16 @@
-"""A roll-aware backtester for positions in named VX contracts.
+"""Roll-aware backtester for positions in named VX contracts.
 
-The one thing a VIX term-structure backtest has to get right is the roll. A naive backtest reads a
-"front month" price series and differences it; on roll day that difference is not a P&L, it is the
-gap between two different contracts, and it silently manufactures (or destroys) most of the
-apparent carry. So this engine never differences a slot. It holds *named expiries*, prices those
-same expiries the next day, and only then rolls -- charging a cost when it does.
+The thing a VIX backtest has to get right is the roll. Difference a "front month" series and the
+roll-day change is not a P&L, it is the gap between two different contracts, which silently
+manufactures or destroys most of the apparent carry. So this never differences a slot: it holds
+named expiries, prices those same expiries the next day, then rolls and charges for it.
 
-Conventions, stated once so every number downstream is unambiguous:
-
-- Positions are in contracts. A VX contract is $1,000 per VIX point.
-- Positions for day t are chosen from information available at t-1's settlement. There is no
-  same-bar decision anywhere in here.
-- Return is P&L over the gross notional of the *unscaled* book, i.e. a constant capital allocation:
-  r_t = PnL_t / sum_i |q0_i| P_i,t-1 M. A two-leg spread therefore has to earn its second leg's
-  balance sheet, which is the honest comparison against a one-leg naked short rather than a
-  flattering one. Using the unscaled book as the base is what makes a risk filter measurable: see
-  the note in `run`.
-- Costs are charged in VIX points per contract traded, on the actual turnover.
+Conventions, so the numbers downstream are unambiguous:
+  - positions in contracts, $1,000 per VIX point
+  - the position for day t is chosen at t-1's settlement; no same-bar decisions
+  - return is P&L over the gross notional of the unscaled book, i.e. a constant capital
+    allocation, so a two-leg spread has to earn its second leg's balance sheet (see run())
+  - cost is VIX points per contract traded, charged on actual turnover
 """
 from __future__ import annotations
 
@@ -52,15 +46,12 @@ def run(panel: pd.DataFrame, target: pd.DataFrame, cost: float = 0.0,
     from that date's close into the next day*. `scale` optionally multiplies the whole book each day
     (for vol targeting or a risk filter); it too is applied as of the decision date.
 
-    Return is P&L over the gross notional of the *unscaled* book -- a constant capital allocation,
-    not the notional actually deployed. That distinction matters: normalising by deployed notional
-    would make any uniform scale cancel out exactly (halve the position, halve the P&L, halve the
-    denominator, same return), so a half-size risk filter would look identical to a full-size one.
-    Against a fixed allocation, sizing down does what it should, and being gated flat earns zero
-    rather than being dropped from the series.
+    Return is P&L over the unscaled book's gross notional, not the notional actually deployed.
+    Normalising by deployed notional would make any uniform scale cancel exactly (halve position,
+    halve P&L, halve denominator), so a half-size risk filter would look identical to a full-size
+    one. Against a fixed allocation, sizing down bites and being gated flat earns zero.
 
-    Returns a frame with the daily return, P&L in dollars, gross notional, contracts traded, and
-    the cost paid.
+    Returns daily return, P&L in dollars, gross notional, contracts traded and cost paid.
     """
     panel = panel.reindex(target.index)
     T0 = target.reindex(columns=panel.columns).fillna(0.0)
@@ -89,7 +80,7 @@ def run(panel: pd.DataFrame, target: pd.DataFrame, cost: float = 0.0,
         if live.any():
             # A leg whose contract has no print today has expired: mark it at its last known price,
             # i.e. no further P&L. That is what happens in practice -- final settlement is the last
-            # mark and the buffer rule means we were never still holding it into expiry anyway.
+            # mark, and the buffer rule means the position was never held into expiry anyway.
             d = np.where(np.isfinite(p1) & live, p1 - p0, 0.0)
             pnl[t] = float((q[live] * d[live]).sum() * MULT)
             gross[t] = float((np.abs(q[live]) * p0[live]).sum() * MULT)
@@ -146,16 +137,14 @@ def pair_spread(panel: pd.DataFrame, sel: pd.DataFrame, near: int, far: int,
 
 def level_scale(level: pd.Series, lo_pct: float = 0.5, min_hist: int = 500,
                 off: float = 0.0) -> pd.Series:
-    """Position scale from where the vol level sits in its OWN trailing history.
+    """Position scale from where the vol level sits in its own trailing history.
 
-    Motivation: the calendar spread keeps residual short-exposure to the vol level (it is not
-    beta-zero), so it profits when vol falls. Vol mean-reverts, so an elevated level is the state in
-    which being short it pays. Selling vol when vol is already cheap is the bad state, and that is
-    what an always-on sleeve does half the time.
+    The spread is not beta-zero: it keeps residual short exposure to the level, and vol
+    mean-reverts, so an elevated level is the state where being short pays. Always-on sells vol
+    when vol is already cheap about half the time.
 
-    Deliberately crude: an expanding-window percentile with a fixed threshold, no fitted
-    coefficients, so there is nothing here to overfit but the threshold itself. `off` is the scale
-    applied when the level is below the threshold (0 steps fully aside).
+    Kept crude on purpose -- expanding-window percentile, fixed threshold, no fitted coefficients,
+    so the only thing to overfit is the threshold. `off` is the scale below it (0 steps aside).
     """
     pct = level.expanding(min_periods=min_hist).apply(
         lambda w: float((w[:-1] < w[-1]).mean()), raw=True)

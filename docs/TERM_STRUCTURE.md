@@ -4,42 +4,34 @@ Trade the shape of the VIX curve, not its level. The goal is to earn the volatil
 dropping most of the equity-crash risk that comes with an outright short. All results are out-of-sample
 on real data, and every weak version of the idea is reported, not hidden.
 
-## Update, 31 August 2026: rebuilt on thirteen years, three corrections
+## Update, 31 August 2026: rebuilt on a thirteen-year sample
 
-The results below this section were measured on Databento, 2018 to 2026. I have since rebuilt the
-whole curve from Cboe's free public archive of per-contract settlements, which reaches back to 2013
-and carries open interest the vendor pull did not. That is five extra years, the Aug-2015 spike, and
-a dataset anyone can reproduce without a key (`scripts/pull_free_data.py`, validated in
-`scripts/curve_build.py`). Three claims below do not survive it. The short version is in
-[ONE_PAGER.md](ONE_PAGER.md); the corrections are:
+The results below were measured on Databento, 2018 to 2026. The curve has since been rebuilt from
+Cboe's free archive of per-contract settlements, which reaches back to 2013 and carries the open
+interest the vendor pull lacked. That adds five years and the Aug-2015 spike, and makes every figure
+checkable without a vendor key (`scripts/pull_free_data.py`, validated by `scripts/curve_build.py`).
+Three claims below do not survive the longer sample.
 
-**The spread does not beat a naked short on Sharpe.** On 2013 to 2026 the calendar spread is
-0.51 +/-0.58 and the naked short is 0.50 +/-0.57. A paired block bootstrap on the difference gives
-+0.01, 95% interval -0.26 to +0.28, p = 0.94. The 0.73 against 0.48 reported below was a point
-estimate on an eight-year window with no error bar, and the gap sat well inside it. Every Sharpe in
-this project now ships with a standard error for that reason (`scripts/spread_long_window.py`).
+- **The Sharpe gap is not real.** 2013 to 2026, the spread is 0.51 +/-0.58 and the naked short is
+  0.50 +/-0.57; paired bootstrap on the difference is +0.01, interval -0.26 to +0.28, p = 0.94. The
+  0.73 against 0.48 below was a point estimate on eight years with no error bar, and the gap sat
+  inside it. Every Sharpe here now carries an SE (`scripts/spread_long_window.py`).
+- **The crash result is bigger than reported.** Downside beta on the S&P's worst 5% of days is +0.48
+  against +3.68, so 13% of the exposure rather than a quarter. And the short's worst case is worse
+  than the -89% below: on 5 Feb 2018 the front rose 113% in a day, so an unlevered one lot lost more
+  than its whole notional. The spread lost 20% over that window, 17% against 84% in March 2020.
+- **The carry decay was a window artefact.** The stability section below reads 2024 onward as a
+  genuine weakening. On the longer sample the losing years are 2013, 2014, 2015, 2018 and 2024, so
+  three of them are the earliest in the data, before the trade could have been crowded. A time trend
+  and a 2024 break are individually insignificant, and open interest shows no crowding
+  (`scripts/carry_decay.py`).
 
-**The crash result is real, and bigger than reported.** Downside beta, measured on the S&P's worst
-5% of days, is +0.48 for the spread against +3.68 for the naked short, so the spread holds 13% of the
-crash exposure. And the naked short's true worst case is worse than the -89% below: on 5 February
-2018 the front VIX future rose 113% in one day, so an unlevered one-lot short lost more than its
-entire notional. Not a drawdown, insolvency. The spread lost 20% across the same window, and 17%
-against 84% in March 2020. This is the finding that survives.
-
-**The carry decay was a window artefact.** The section on stability below reports the trade as
-strong 2019-2023 and negative from 2024, and calls that a genuine weakening that needed explaining.
-On the longer sample the losing years are 2013, 2014, 2015, 2018 and 2024, so the bad years include
-the three earliest in the data, before the trade could have been crowded. A time trend and a
-post-2024 break are each indistinguishable from zero on their own, and per-contract open interest
-shows no crowding at all. The trade has multi-year flat stretches and 2024 to 2026 is one of them
-(`scripts/carry_decay.py`).
-
-Two further results from the rebuild. The design space (legs, hedge ratio, timing) turns out not to
-contain a better Sharpe anywhere: every variant is within noise of every other, but crash exposure
-is dialable from +1.70 downside beta to roughly zero, so the design question is how much crash to
-hold rather than how much to earn (`scripts/sleeve_design.py`). And the curve's *slope* does not
-predict the trade that harvests it, while the vol *level* does, modestly and out of sample, though
-gating on it improves the drawdown rather than the return.
+Two further results. The design space (legs, hedge ratio, timing) contains no better Sharpe, every
+variant sitting within noise of every other, but crash exposure can be dialled from +1.70 downside
+beta to about zero, so the design question is how much crash to hold rather than how much to earn
+(`scripts/sleeve_design.py`). And the curve's slope does not predict the trade that harvests it,
+while the level does, modestly and out of sample, though gating on it improves drawdown rather than
+return.
 
 ## Why selling volatility pays
 The volatility risk premium is real and large. Front VIX futures average 20.9, while the volatility
@@ -109,11 +101,10 @@ been flat to negative. It is not a cost artifact: even gross (zero roll cost), 2
 possibly crowded regime. Before pursuing this as a traded sleeve, that decay needs explaining
 (`scripts/route_compare.py`, `scripts/vx_spread_liquidity.py`).
 
-> Superseded. The decay reading was an artefact of a window that began in 2018. On 2013 to 2026 the
-> losing years are 2013, 2014, 2015, 2018 and 2024, so three of them are the earliest in the sample.
-> A time trend and a post-2024 break are each indistinguishable from zero, and open interest shows no
-> crowding. This is a trade with multi-year flat stretches, not a decaying one. `scripts/carry_decay.py`
-> runs the tests, and this is the question the update at the top of this file was written to close.
+> Superseded. This reading came from a window that began in 2018. On 2013 to 2026 the losing years
+> are 2013, 2014, 2015, 2018 and 2024, so three of them are the earliest in the sample. A time trend
+> and a post-2024 break each die on their own, and open interest shows no crowding. Multi-year flat
+> stretches, not decay. Tests in `scripts/carry_decay.py`.
 
 ## Does it diversify a long-equity book?
 Gross, yes. A 50/50 blend of buy-and-hold ES and the calendar spread beats ES alone (0.63 vs 0.55). Net

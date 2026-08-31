@@ -1,30 +1,23 @@
-"""Rebuild the VX curve from free Cboe settlements and prove it is sound before trusting it.
+"""Rebuild the VX curve from free Cboe settlements and check it before trusting it.
 
-Every result in this project now rests on this reconstruction, so it gets checked against
-independent ground truth rather than assumed. Four checks:
+Every term-structure result now rests on this reconstruction, so it gets checked against outside
+ground truth rather than assumed. Four checks:
 
-  1. Shape. The average curve should slope up and bend (contango, steepest at the front). If the
-     contract chain were misordered this is where it would show.
-  2. Constant maturity vs the VIX index. Our variance-space 30-day interpolation of the futures
-     should track the spot VIX index closely but sit *above* it -- that gap is the risk premium,
-     and its sign is a hard check that we have not accidentally inverted anything.
-  3. Convergence. On expiry day the front future must converge to spot VIX. A large residual means
-     the roll buffer or expiry mapping is wrong.
-  4. Synthetic ETP vs the real thing. Our rules-based replica of VXX, built only from the curve,
-     is regressed on actual VXX returns over the overlap. It should come back near beta 1 with a
-     high R2. That is what licenses using the synthetic before 2018.
+  shape        -- the average curve should slope up and bend; a misordered chain shows here
+  vs spot VIX  -- the variance-space 30-day blend should track the VIX index closely and sit above
+                  it, and the sign of that gap is a hard check that nothing has been inverted
+  convergence  -- the front must converge to spot at expiry, or the expiry mapping is wrong
+  ETP replica  -- the rules-based VXX replica, built only from the curve, regressed on real VXX.
+                  near beta 1 is what licenses using the synthetic before 2018
 
     uv run python scripts/curve_build.py
 """
 from __future__ import annotations
 
 import os
-import sys
 
 import numpy as np
 import pandas as pd
-
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"))
 
 from vts import curve
 
@@ -42,7 +35,8 @@ def main():
 
     # --- 1. shape -------------------------------------------------------------------------------
     print("1. average curve by contract slot (contango and bend)")
-    print(f"   {'slot':>5s} {'mean settle':>12s} {'mean dte':>9s} {'mean OI':>10s} {'mean vol':>10s}"
+    print(f"   {'slot':>5s} {'mean settle':>12s} {'mean dte':>9s} {'mean OI':>10s} "
+           f"{'mean vol':>10s}"
           f" {'days':>7s}")
     for k in settle.columns:
         s, d = settle[k].dropna(), dte[k].dropna()
