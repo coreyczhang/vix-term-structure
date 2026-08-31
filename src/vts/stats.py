@@ -10,6 +10,8 @@ says little. Comparisons use a paired test on the difference, not two levels sid
 """
 from __future__ import annotations
 
+import math
+
 import numpy as np
 import pandas as pd
 
@@ -208,6 +210,33 @@ def ols_nw(y, X, names=None, lags: int | None = None, const: bool = True) -> pd.
     out = pd.DataFrame({"coef": b, "se": se, "t": b / np.where(se > 0, se, np.nan)}, index=nm)
     out.attrs.update({"r2": float(r2), "n": int(n), "lags": int(lags)})
     return out
+
+
+def dm_test(err_a, err_b, horizon: int = 1) -> dict:
+    """Diebold-Mariano: is forecast A more accurate than B, or is the gap noise?
+
+    Two out-of-sample R2 numbers side by side say nothing about whether the better one is really
+    better. This tests the mean difference in squared errors against zero, with Newey-West at
+    horizon-1 lags because h-step-ahead forecasts on daily data overlap and their errors are
+    autocorrelated by construction. Negative stat means A beats B.
+    """
+    d = (np.asarray(err_a, dtype="float64") ** 2) - (np.asarray(err_b, dtype="float64") ** 2)
+    d = d[np.isfinite(d)]
+    n = len(d)
+    if n < 30:
+        return {"stat": np.nan, "p": np.nan, "n": n}
+    lags = max(horizon - 1, int(np.floor(4 * (n / 100) ** (2 / 9))))
+    x = d - d.mean()
+    var = float((x @ x) / n)
+    for L in range(1, min(lags, n - 1) + 1):
+        w = 1 - L / (lags + 1)
+        var += 2 * w * float(x[L:] @ x[:-L]) / n
+    if var <= 0:
+        return {"stat": np.nan, "p": np.nan, "n": n}
+    stat = float(d.mean() / np.sqrt(var / n))
+    # two-sided normal p-value without scipy
+    p = float(math.erfc(abs(stat) / np.sqrt(2)))
+    return {"stat": stat, "p": p, "n": n, "mean_diff": float(d.mean())}
 
 
 def summary(r: pd.Series, bench: pd.Series | None = None, nw: bool = True) -> dict:

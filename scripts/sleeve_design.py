@@ -159,7 +159,7 @@ def main():
           "of the\nplain 1:1 spread, so the curve pays about the same however you slice it. What "
           "the choices do set\nis how much crash you carry: downside beta runs from +1.70 (front "
           "against the 6th month) to about\nzero (over-hedged), and most of the Feb-2018 and "
-          "Mar-2020 loss goes with it. So the design\nquestion is how much tail you want to hold, "
+          "Mar-2020 loss goes with it. So the design\nquestion is how big a crash you can accept, "
           "not how to earn more.")
 
     out = pd.DataFrame({"always_on": always, **gated, "legs_0_2": books["0/2"],

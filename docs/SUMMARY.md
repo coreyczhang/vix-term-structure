@@ -23,7 +23,11 @@ not tradable net of costs, and position sizing is risk control, not alpha.
    more per unit of risk than that naked short: 0.51 ±0.58 vs 0.50 ±0.57, paired bootstrap p = 0.94.
    Trade the shape, shed the crash, not a free Sharpe. Rebuilt on free Cboe data, reproduces from a
    clean clone. (TERM_STRUCTURE.md.)
-4. **Options tail hedge.** The VIX call skew is steep (~149% IV at 1.2–1.5x forward vs ~98% ATM) and
+4. **The VIX level as a vol-forecast feature.** Walk-forward against a HAR baseline (trailing
+   realized vol at 5, 21, 63 days) on forward SPY realized vol, the front VIX price adds 0.05 to
+   0.08 out-of-sample R2. Largest and only significant at the 21-day horizon, which is what a
+   30-day forward measure should do. Low turnover, so no cost hurdle. (`scripts/curve_feature_wf.py`.)
+5. **Options tail hedge.** The VIX call skew is steep (~149% IV at 1.2–1.5x forward vs ~98% ATM) and
    fairly priced: selling it nets negative once a spike hits. The useful side is buying it, long VIX
    calls are a capped-cost tail hedge, the crash floor the calendar spread lacked. (TERM_STRUCTURE.md.)
 
@@ -46,6 +50,10 @@ not tradable net of costs, and position sizing is risk control, not alpha.
   sample that started in 2018. On the longer history 2013, 2014 and 2015 lost money too, and those
   are the first years in the data, long before the trade could have been crowded. Neither a time
   trend nor a 2024 break is significant on its own, and open interest shows no crowding.
+- **The curve's shape as a feature:** slope and curvature add +0.02, +0.01 and -0.01 OOS R2 on top
+  of HAR plus the VIX level, at 5, 10 and 21 days, none of them significant. Slope looks strong in
+  sample (t -4.7) but it is correlated -0.54 with the level and is largely reading the level back.
+  Ship the level, not the shape. (`scripts/curve_feature_wf.py`.)
 - **ES flow leading the VIX intraday:** the ES book does not predict the front VIX future over the
   next 1 to 5 minutes, in direction or size. An earlier +0.13 was inflated by aligning 46M
   order-book rows onto ~3,300 independent VIX minutes and benchmarking against zero. Against the

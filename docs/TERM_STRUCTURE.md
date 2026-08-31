@@ -32,8 +32,8 @@ Three claims below do not survive it.
 Two more. There is no better way to build it: the design space (which far leg, how much of it, and
 whether to gate on vol) contains nothing that beats the plain version on risk-adjusted return, every
 variant landing within noise of the rest. What those choices do set is crash exposure, which runs
-from +1.70 downside beta down to about zero, so the decision is how much tail to hold rather than
-how to earn more. And the curve's slope does not predict the trade that harvests it. The vol level
+from +1.70 downside beta down to about zero, so the decision is how big a crash you can accept
+rather than how to earn more. And the curve's slope does not predict the trade that harvests it. The vol level
 does, modestly and out of sample, but gating on it improves drawdown rather than return.
 
 ## Why selling volatility pays
@@ -151,8 +151,14 @@ Two things come out of this:
   range of outcomes is*. That is forward-looking information the firm's price-direction features do not
   carry today. The longer-term value is not just a trade, but a volatility signal to feed the engine.
 
-Next steps: get longer ETF history to test outside the calm window, and wire the slope and premium in
-as a feature next to the intraday forecaster.
+> Tested since. It is the **level** that is the feature, not the shape. Walk-forward against a HAR
+> baseline on forward SPY realized vol, the front VIX price adds 0.05 to 0.08 out-of-sample R2,
+> largest and only significant at 21 days. Slope and curvature on top of it add +0.02, +0.01 and
+> -0.01, none significant, and the slope's strong in-sample t-stat comes from being correlated -0.54
+> with the level. Ship the level. `scripts/curve_feature_wf.py`.
+
+Next steps: get longer ETF history to test outside the calm window, and put the curve level in front
+of the production model to see whether it adds over the existing feature set, not just over HAR.
 
 ## The options surface (the tail hedge the futures trade lacked)
 Pulling VIX options (2024-2025, `scripts/vix_surface.py`) gives what the futures curve does not: the
