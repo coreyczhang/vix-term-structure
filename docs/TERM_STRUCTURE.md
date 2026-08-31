@@ -33,8 +33,8 @@ Two more. There is no better way to build it: the design space (which far leg, h
 whether to gate on vol) contains nothing that beats the plain version on risk-adjusted return, every
 variant landing within noise of the rest. What those choices do set is crash exposure, which runs
 from +1.70 downside beta down to about zero, so the decision is how big a crash you can accept
-rather than how to earn more. And the curve's slope does not predict the trade that harvests it. The vol level
-does, modestly and out of sample, but gating on it improves drawdown rather than return.
+rather than how to earn more. And the curve's slope does not predict the trade that harvests it. The
+vol level does, modestly and out of sample, but gating on it improves drawdown rather than return.
 
 ## Why selling volatility pays
 The volatility risk premium is real and large. Front VIX futures average 20.9, while the volatility
