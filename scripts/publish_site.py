@@ -31,6 +31,8 @@ PAGES = [
      "ES short-term volatility forecaster — Hull Tactical"),
     ("term_structure.html", "term_structure_standalone.html", "term_structure.html",
      "The VIX term structure trade — Hull Tactical"),
+    ("review.html", "review_standalone.html", "review.html",
+     "VIX term structure: what I tested and what held up — Hull Tactical"),
 ]
 
 
