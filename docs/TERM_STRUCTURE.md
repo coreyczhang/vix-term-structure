@@ -29,9 +29,9 @@ Three claims below do not survive it.
    no crowding, with the heaviest-positioned quartile not the worst performing. Multi-year flat
    stretches are the normal behaviour of this trade. (`scripts/carry_decay.py`)
 
-Two more. There is no better way to build it: the design space (which far leg, how much of it, and
-whether to gate on vol) contains nothing that beats the plain version on risk-adjusted return, every
-variant landing within noise of the rest. What those choices do set is crash exposure, which runs
+Two more. The plain version was the best of the configurations tested: across far leg, hedge ratio
+and vol-gating, nothing beat it on risk-adjusted return and every variant landed within noise of the
+rest. Shock-beta sizing, which the desk uses, is tested separately in `scripts/shock_hedge.py`. What those choices do set is crash exposure, which runs
 from +1.70 downside beta down to about zero, so the decision is how big a crash you can accept
 rather than how to earn more. And the curve's slope does not predict the trade that harvests it. The
 vol level does, modestly and out of sample, but gating on it improves drawdown rather than return.

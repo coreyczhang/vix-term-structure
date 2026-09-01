@@ -82,7 +82,8 @@ model, ES activity adds nothing to the size of the next move either (`scripts/es
 - **Selling the VIX skew** and the **curve-curvature (butterfly) trade** look good gross but die on
   cost, net negative.
 - **A better version of the spread.** The whole design space (which legs, hedge ratio, when to run)
-  contains no Sharpe improvement that survives a paired test. It only lets you choose your crash.
+  contained no Sharpe improvement that survived a paired test, across the configurations tested.
+  It only lets you choose your crash.
 - **ES order flow leading the VIX** intraday, in both direction and magnitude.
 - **The carry decay itself**, as a finding: it was an artefact of a window starting in 2018.
 

@@ -1,0 +1,195 @@
+"""Shock-beta hedging: size the mid leg by its sensitivity to VIX shocks, not by contract count.
+
+The desk sizes this trade by regressing each leg on VIX shocks and holding beta_short / beta_mid of
+the mid leg, with a VIX-regime overlay on top because shocks are larger when VIX is low.
+
+That is a different rule from sleeve_design.py, which swept fixed contract ratios. Three questions:
+
+  - what are the shock betas, and how much has the ratio moved
+  - does a shock-beta ratio beat a fixed one, using only past data to set it
+  - are shocks really larger when VIX is low, and does conditioning on that help
+
+The short leg here is VXX, not the leveraged UVXY the desk uses. UVXY is the same curve exposure
+wrapped in 1.5x daily-rebalanced leverage, so shorting it collects path-dependent rebalancing decay
+on top of the term-structure premium. That is capital-efficient to hold and a confound to measure
+with, and it would also break comparability with the 1x futures work everywhere else in this repo.
+`--short UVXY` runs the desk's instrument as a robustness check.
+
+Everything is lagged: the ratio for day t is estimated on data through t-1.
+
+    uv run python scripts/shock_hedge.py
+    uv run python scripts/shock_hedge.py --short UVXY     # the desk's leveraged version
+"""
+from __future__ import annotations
+
+import argparse
+import os
+
+import numpy as np
+import pandas as pd
+
+from vts import stats
+
+REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+DATA = os.path.join(REPO, "data")
+WIN = 252            # rolling window for the shock betas
+A = 252
+
+
+def build(short: str):
+    etp = pd.read_parquet(os.path.join(DATA, "etp.parquet"))
+    vix = pd.read_parquet(os.path.join(DATA, "vix_indices.parquet"))["VIX"]
+    legs = [short, "VXZ", "VIXM", "SPY"]
+    px = pd.DataFrame({s: etp[(s, "adjclose")] for s in dict.fromkeys(legs)})
+    df = pd.DataFrame(index=px.index)
+    for c in px.columns:
+        df[c] = px[c].pct_change()
+    df["vix"] = vix.reindex(px.index)
+    df["shock"] = np.log(df["vix"]).diff()          # VIX shock, log change
+    df = df.dropna()
+    return df[(df[list(dict.fromkeys(legs))].abs() < 0.9).all(axis=1)]
+
+
+def roll_beta(y: pd.Series, x: pd.Series, win: int = WIN) -> pd.Series:
+    cov = y.rolling(win).cov(x)
+    var = x.rolling(win).var()
+    return cov / var
+
+
+def score(r: pd.Series, spy: pd.Series, label: str, k_mean=None):
+    s = stats.sharpe(r)
+    se = stats.sharpe_se(r)
+    extra = f"{k_mean:>7.2f}" if k_mean is not None else "      -"
+    print(f"  {label:<34s} {s:>+5.2f} +/-{2 * se:<4.2f} {stats.ann_return(r):>+8.1%} "
+          f"{stats.ann_vol(r):>7.1%} {stats.max_drawdown_add(r):>+8.1%} "
+          f"{r.min():>+8.1%} {stats.downside_beta(r, spy):>+7.2f} {extra}")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--short", default="VXX", choices=["VXX", "UVXY"],
+                    help="short leg. VXX is 1x; UVXY is the desk's 1.5x version")
+    short = ap.parse_args().short
+    lev = " (1.5x, rebalancing decay is a confound)" if short == "UVXY" else " (1x)"
+    df = build(short)
+    print(f"short {short}{lev} / long VXZ, {df.index[0].date()}..{df.index[-1].date()}, "
+          f"n={len(df):,}\n")
+
+    # --- 1. the shock betas ----------------------------------------------------------------------
+    print("1. sensitivity to VIX shocks (regression of daily return on log VIX change)")
+    print(f"   {'leg':<8s} {'full-sample beta':>17s} {'2019-21':>9s} {'2022-23':>9s} "
+           f"{'2024-26':>9s}")
+    for leg in (short, "VXZ", "VIXM"):
+        m = stats.ols_nw(df[leg].to_numpy(), df[["shock"]].to_numpy(), names=["shock"])
+        eras = []
+        for a, b in (("2019", "2021"), ("2022", "2023"), ("2024", "2026")):
+            g = df.loc[a:b]
+            eras.append(stats.ols_nw(g[leg].to_numpy(), g[["shock"]].to_numpy(),
+                                     names=["shock"]).at["shock", "coef"])
+        print(f"   {leg:<8s} {m.at['shock', 'coef']:>17.3f} "
+              + " ".join(f"{e:>9.3f}" for e in eras))
+
+    bu = roll_beta(df[short], df["shock"])
+    bz = roll_beta(df["VXZ"], df["shock"])
+    ratio = (bu / bz).replace([np.inf, -np.inf], np.nan)
+    print(f"\n   hedge ratio ({short} beta / VXZ beta), rolling {WIN}d:")
+    for a, b in (("2015", "2017"), ("2018", "2020"), ("2021", "2023"), ("2024", "2026")):
+        g = ratio.loc[a:b].dropna()
+        if len(g):
+            print(f"     {a}-{b}  mean {g.mean():>5.2f}  range {g.min():>5.2f} to {g.max():>5.2f}")
+    print("   the ratio is not a constant, which is the case for re-estimating it.")
+
+    # --- 2. does the shock-beta ratio beat a fixed one? -------------------------------------------
+    print(f"\n2. short {short}, long k x VXZ. P&L over both legs' notional, k lagged one day.")
+    print(f"   {'sizing':<34s} {'Sharpe':>11s} {'ann ret':>8s} {'vol':>7s} {'maxDD':>8s} "
+          f"{'worst d':>8s} {'crash b':>7s} {'mean k':>7s}")
+    spy = df["SPY"]
+    books = {}
+    kr = ratio.shift(1).clip(lower=0.5, upper=8.0)
+    fixed = {"k = 1 (one for one)": 1.0, "k = 2.15 (desk, current)": 2.15,
+             "k = 3.4 (desk, original)": 3.4}
+    for nm, k in fixed.items():
+        r = (-df[short] + k * df["VXZ"]) / (1 + k)
+        books[nm] = r
+        score(r, spy, nm, k)
+    r = ((-df[short] + kr * df["VXZ"]) / (1 + kr)).dropna()
+    books["k = rolling shock beta"] = r
+    score(r, spy.reindex(r.index), "k = rolling shock beta", kr.reindex(r.index).mean())
+
+    # --- 3. is the shock bigger when VIX is low? --------------------------------------------------
+    # Measure this forward, not same-day. Same-day |shock| bucketed on yesterday's VIX rises with
+    # the level, but that is volatility clustering read backwards: VIX is high today *because* a
+    # shock just landed. A hedge is sized against what comes next, so the right question is the
+    # size of the upside move over the following month given where VIX sits now.
+    print("\n3. are shocks larger when VIX is low? largest upside VIX move over the NEXT 21 days,")
+    print("   bucketed on today's VIX. (Same-day shocks bucketed on yesterday's level show the")
+    print("   opposite, but that measures clustering, not forward spike risk.)")
+    lv = np.log(df["vix"])
+    n = len(lv)
+    fwd = np.full(n, np.nan)
+    fpt = np.full(n, np.nan)
+    va, la = df["vix"].to_numpy(), lv.to_numpy()
+    for i in range(n - 22):
+        fwd[i] = la[i + 1:i + 22].max() - la[i]
+        fpt[i] = va[i + 1:i + 22].max() - va[i]
+    fw = pd.DataFrame({"pct": fwd, "pts": fpt, "vix": df["vix"].to_numpy()},
+                      index=df.index).dropna()
+    qf = pd.qcut(fw["vix"], 4, labels=["low VIX", "2", "3", "high VIX"])
+    print(f"   {'bucket':<10s} {'mean VIX':>9s} {'mean up-move':>13s} {'p90':>8s} {'p99':>8s} "
+          f"{'mean pts':>9s}")
+    for lab, g in fw.groupby(qf, observed=True):
+        print(f"   {lab!s:<10s} {g['vix'].mean():>9.1f} {g['pct'].mean():>13.1%} "
+              f"{g['pct'].quantile(0.90):>8.1%} {g['pct'].quantile(0.99):>8.1%} "
+              f"{g['pts'].mean():>9.2f}")
+    print("   confirmed: from a low VIX the next month's spike is about twice as large in percent")
+    print("   terms. In points it is flat, so the effect is the low base, which is exactly what a")
+    print("   dollar-sized ETP position is exposed to.")
+
+    # regime overlay: more hedge when VIX is low, using a lagged expanding percentile
+    pct = df["vix"].expanding(min_periods=500).apply(
+        lambda w: float((w[:-1] < w[-1]).mean()), raw=True).shift(1)
+    k_reg = (kr * (1.0 + 0.5 * (0.5 - pct).clip(lower=-0.5, upper=0.5) * 2)).clip(0.5, 8.0)
+    r = ((-df[short] + k_reg * df["VXZ"]) / (1 + k_reg)).dropna()
+    books["rolling beta + VIX regime"] = r
+    print("\n   with a regime tilt (hedge more when VIX is in the low part of its own history):")
+    print(f"   {'sizing':<34s} {'Sharpe':>11s} {'ann ret':>8s} {'vol':>7s} {'maxDD':>8s} "
+          f"{'worst d':>8s} {'crash b':>7s} {'mean k':>7s}")
+    score(r, spy.reindex(r.index), "rolling beta + VIX regime", k_reg.reindex(r.index).mean())
+
+    # --- 4. is any of it distinguishable? ---------------------------------------------------------
+    print("\n4. paired block bootstrap against k = 1:")
+    print(f"   {'variant':<34s} {'dSharpe':>9s} {'95% interval':>18s} {'p':>7s}")
+    base = books["k = 1 (one for one)"]
+    for nm in ("k = 2.15 (desk, current)", "k = 3.4 (desk, original)", "k = rolling shock beta",
+               "rolling beta + VIX regime"):
+        d = stats.paired_diff(books[nm], base)
+        print(f"   {nm:<34s} {d['diff']:>+9.2f} [{d['lo']:>+6.2f},{d['hi']:>+6.2f}]{'':>4s} "
+              f"{d['p']:>6.3f}")
+
+    b1, br = books["k = 1 (one for one)"], books["k = rolling shock beta"]
+    bg = books["rolling beta + VIX regime"]
+    sp1, spr = spy.reindex(b1.index), spy.reindex(br.index)
+    print(f"\nread: shock-beta sizing earns its keep on risk, not on return. Going from k=1 to the "
+          f"rolling\nratio takes crash beta from {stats.downside_beta(b1, sp1):+.2f} to "
+          f"{stats.downside_beta(br, spr):+.2f}, worst day from {b1.min():.1%} to {br.min():.1%}, "
+          f"and drawdown from\n{stats.max_drawdown_add(b1):.0%} to "
+           f"{stats.max_drawdown_add(br):.0%}. "
+          f"On Sharpe nothing separates from k=1 at conventional significance,\nwhich is the "
+           f"answer "
+          f"this project keeps getting, so the case for re-estimating the ratio is risk\ncontrol.")
+    print(f"\nThe regime tilt is where this and the desk version may differ. Tilting the hedge up "
+          f"when VIX is\nlow also tilts it down when VIX is high, and here that moved crash beta "
+          f"from {stats.downside_beta(br, spr):+.2f} to "
+          f"{stats.downside_beta(bg, spy.reindex(bg.index)):+.2f} and\ndrawdown from "
+          f"{stats.max_drawdown_add(br):.0%} to {stats.max_drawdown_add(bg):.0%}, while improving "
+          f"Sharpe. Worth asking whether the live version floors\nthe hedge instead of scaling it "
+          f"symmetrically.")
+    print("\ncaveat: the shock betas here are measured against spot VIX. A different definition "
+          "(futures\nrather than spot, or points rather than log) rescales both betas and moves "
+          "the "
+          "ratio, so reconcile\nthe shock definition before comparing this ratio with a desk "
+          "number.")
+
+
+if __name__ == "__main__":
+    main()

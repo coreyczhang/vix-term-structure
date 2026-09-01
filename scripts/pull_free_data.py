@@ -25,7 +25,7 @@ RAW = os.path.join(DATA, "raw")
 # SPY is the ES proxy for realized vol and the equity-beta test. The ETPs are the traded wrapper:
 # VXX rides the front of the curve, VIXM/VXZ the middle, SVXY is the inverse (it is in here as the
 # Feb-2018 exhibit -- it lost ~90% in a day and is the reason this project trades the shape).
-TICKERS = ("SPY", "^VIX", "VXX", "VIXM", "VXZ", "SVXY")
+TICKERS = ("SPY", "^VIX", "VXX", "VIXM", "VXZ", "SVXY", "UVXY")
 
 
 def main():

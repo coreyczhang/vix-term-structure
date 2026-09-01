@@ -42,10 +42,11 @@ not tradable net of costs, and position sizing is risk control, not alpha.
   full capped loss, so it is net negative even gross. The skew is fair pay for the tail. (TERM_STRUCTURE.md.)
 - **Timing the curve by its slope; the curvature (butterfly) trade; dispersion; VIX sector rotation:**
   no edge net of cost, or off our lane.
-- **A better version of the calendar spread:** which far leg, how much of it, and whether to gate on
-  vol were all tested. Nothing beats the plain version on risk-adjusted return, everything lands
+- **A better version of the calendar spread:** across the configurations tested (far leg, hedge
+  ratio, vol-gating) the plain version was the best on risk-adjusted return, with everything landing
   within noise of everything else. The choices only set how much crash risk you carry, from +1.70
-  downside beta to about zero. (TERM_STRUCTURE.md.)
+  downside beta to about zero. Shock-beta sizing is tested separately in `scripts/shock_hedge.py`.
+  (TERM_STRUCTURE.md.)
 - **The "carry decay":** reported earlier as the edge weakening after 2023. It is an artefact of a
   sample that started in 2018. On the longer history 2013, 2014 and 2015 lost money too, and those
   are the first years in the data, long before the trade could have been crowded. Neither a time
