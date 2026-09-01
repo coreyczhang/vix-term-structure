@@ -51,9 +51,23 @@ def build(short: str):
 
 
 def roll_beta(y: pd.Series, x: pd.Series, win: int = WIN) -> pd.Series:
-    cov = y.rolling(win).cov(x)
-    var = x.rolling(win).var()
-    return cov / var
+    """Rolling univariate slope of y on x."""
+    return y.rolling(win).cov(x) / x.rolling(win).var()
+
+
+def direct_ratio(short_leg: pd.Series, mid_leg: pd.Series, win: int = WIN) -> pd.Series:
+    """Hedge ratio from regressing the short leg directly on the mid leg.
+
+    Same target as beta_short / beta_mid, reached in one step. The two-beta version divides one
+    noisy estimate by another, so it blows up whenever the mid leg's sensitivity drifts toward
+    zero: uncapped it reaches 32 on this sample and would have the book holding thirty times the
+    hedge. Regressing the legs against each other has no small denominator and needs no cap.
+
+    The two are not the same quantity. The ratio of VIX betas uses only the part of each leg's
+    move that VIX explains; this uses all of their co-movement. On this sample they correlate
+    -0.42, so the choice is a real modelling decision rather than a detail.
+    """
+    return roll_beta(short_leg, mid_leg, win)
 
 
 def score(r: pd.Series, spy: pd.Series, label: str, k_mean=None):
@@ -99,6 +113,17 @@ def main():
             print(f"     {a}-{b}  mean {g.mean():>5.2f}  range {g.min():>5.2f} to {g.max():>5.2f}")
     print("   the ratio is not a constant, which is the case for re-estimating it.")
 
+    # the same ratio, estimated in one step instead of as a quotient of two betas
+    kd = direct_ratio(df[short], df["VXZ"])
+    print(f"\n   two ways to estimate the same hedge ratio, rolling {WIN}d:")
+    print(f"   {'estimator':<34s} {'median':>7s} {'p99':>7s} {'max':>7s} {'drift/month':>12s}")
+    for nm, k in ((f"{short} beta / VXZ beta", ratio), (f"{short} regressed on VXZ", kd)):
+        g = k.dropna()
+        print(f"   {nm:<34s} {g.median():>7.2f} {g.quantile(0.99):>7.2f} {g.max():>7.1f} "
+              f"{g.diff(21).abs().mean():>12.2f}")
+    print(f"   correlation between the two estimates: {ratio.corr(kd):+.2f}. The quotient version "
+          f"needs a\n   cap; the direct regression does not.")
+
     # --- 2. does the shock-beta ratio beat a fixed one? -------------------------------------------
     print(f"\n2. short {short}, long k x VXZ. P&L over both legs' notional, k lagged one day.")
     print(f"   {'sizing':<34s} {'Sharpe':>11s} {'ann ret':>8s} {'vol':>7s} {'maxDD':>8s} "
@@ -107,7 +132,7 @@ def main():
     books = {}
     kr = ratio.shift(1).clip(lower=0.5, upper=8.0)
     fixed = {"k = 1 (one for one)": 1.0, "k = 2.15 (desk, current)": 2.15,
-             "k = 3.4 (desk, original)": 3.4}
+             "k = 3.7 (desk, original)": 3.7}
     for nm, k in fixed.items():
         r = (-df[short] + k * df["VXZ"]) / (1 + k)
         books[nm] = r
@@ -115,6 +140,11 @@ def main():
     r = ((-df[short] + kr * df["VXZ"]) / (1 + kr)).dropna()
     books["k = rolling shock beta"] = r
     score(r, spy.reindex(r.index), "k = rolling shock beta", kr.reindex(r.index).mean())
+    kdl = kd.shift(1)                                  # no cap needed, it does not blow up
+    r = ((-df[short] + kdl * df["VXZ"]) / (1 + kdl)).dropna()
+    books["k = direct regression"] = r
+    score(r, spy.reindex(r.index), "k = direct regression (uncapped)",
+          kdl.reindex(r.index).mean())
 
     # --- 3. is the shock bigger when VIX is low? --------------------------------------------------
     # Measure this forward, not same-day. Same-day |shock| bucketed on yesterday's VIX rises with
@@ -160,8 +190,8 @@ def main():
     print("\n4. paired block bootstrap against k = 1:")
     print(f"   {'variant':<34s} {'dSharpe':>9s} {'95% interval':>18s} {'p':>7s}")
     base = books["k = 1 (one for one)"]
-    for nm in ("k = 2.15 (desk, current)", "k = 3.4 (desk, original)", "k = rolling shock beta",
-               "rolling beta + VIX regime"):
+    for nm in ("k = 2.15 (desk, current)", "k = 3.7 (desk, original)", "k = rolling shock beta",
+               "k = direct regression", "rolling beta + VIX regime"):
         d = stats.paired_diff(books[nm], base)
         print(f"   {nm:<34s} {d['diff']:>+9.2f} [{d['lo']:>+6.2f},{d['hi']:>+6.2f}]{'':>4s} "
               f"{d['p']:>6.3f}")
@@ -184,6 +214,15 @@ def main():
           f"{stats.max_drawdown_add(br):.0%} to {stats.max_drawdown_add(bg):.0%}, while improving "
           f"Sharpe. Worth asking whether the live version floors\nthe hedge instead of scaling it "
           f"symmetrically.")
+    bd = books["k = direct regression"]
+    print(f"\nOn the estimator itself: regressing the legs against each other rather than dividing "
+          f"two VIX\nbetas gives a far steadier number, and needs no cap. Sharpe "
+          f"{stats.sharpe(bd):+.2f} against {stats.sharpe(br):+.2f} and a worst day of\n"
+          f"{bd.min():.1%} against {br.min():.1%}, though it holds a smaller hedge, so crash beta "
+          f"is {stats.downside_beta(bd, spy.reindex(bd.index)):+.2f} against\n"
+          f"{stats.downside_beta(br, spr):+.2f}. It is better behaved rather than strictly better, "
+          f"and the two estimates correlate\nnegatively, so which one is right is an open "
+           f"question.")
     print("\ncaveat: the shock betas here are measured against spot VIX. A different definition "
           "(futures\nrather than spot, or points rather than log) rescales both betas and moves "
           "the "
