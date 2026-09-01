@@ -1,7 +1,7 @@
 <style>
   :root{
     --bg:#edf0f1;--surface:#ffffff;--line:#d7dde1;
-    --ink:#012643;--ink-2:#5a5a5a;--ink-3:#8a9096;--accent:#009cde;--warn:#d9776a;
+    --ink:#012643;--ink-2:#5a5a5a;--ink-3:#8a9096;--accent:#009cde;--warn:#d9776a;--warn-ink:#b1543e;
     --shadow:0 1px 2px #0126430f,0 5px 14px #0126430a;
     --sans:"Gotham Book","Gotham","Montserrat","Helvetica Neue",Arial,system-ui,sans-serif;
   }
@@ -49,9 +49,9 @@
   .mini input[type=range]{width:116px}
   .mini b{color:var(--ink);font-weight:650}
     .tile .pm{font-size:.52em;font-weight:500;opacity:.62;letter-spacing:0}
-    .tile .ruin{color:#c0563f;font-size:.62em;font-weight:600;letter-spacing:.01em}
+    .tile .ruin{color:var(--warn-ink);font-size:.62em;font-weight:600;letter-spacing:.01em}
 
-  .tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0 16px}
+  .tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(146px,1fr));gap:12px;margin:14px 0 16px}
   @media(max-width:560px){.tiles{grid-template-columns:1fr}}
   .tile{background:#f7f9fa;border:1px solid var(--line);border-radius:3px;padding:12px 14px}
   .tile .n{font-size:23px;font-weight:650;color:var(--ink);letter-spacing:-.01em;line-height:1;
