@@ -353,6 +353,125 @@ Caveats: one session, one contract, a HAR-style causal forecast proxy for the fu
 slippage past visible depth, and small absolute numbers (ES is deep). The crossover is the lesson,
 not the decimals.
 
+Sections 13 to 15 cover the order-book feature research. `docs/HFT_REPORT.md` is the standalone
+report on that work, with the design choices and the reasoning behind them.
+
+## 13. The feature store holds 143 forward-looking columns, three of them badly named
+
+`docs/FEATURE_STORE.md`. An audit of all 311 columns before extending the feature set. 143 are
+forward-looking, so they are targets and never predictors. Eight families are obvious from the
+name (`fwd_*`) and two are conventional (`up_*`, `dn_*`). Three are not:
+
+    mid_ret_*    micro_ret_*    signed_ticks_*
+
+Those read as trailing returns and trailing signed order flow. They are the forward return.
+`mid_ret_1s` correlates +1.0000 with `(fwd_mid_1s - mid) / mid`, with mean and standard
+deviation matching to three decimals, so it is the same series and not merely a correlated one.
+Verified on 2026-04-06, 2026-04-07 and 2026-05-11.
+
+What the leak buys, on one day with a 60/40 time split, nine legitimate features against the
+same nine plus the matched forward column:
+
+| target | 9 legitimate | plus the forward column |
+|--------|--------------|-------------------------|
+| direction over the next 10s | 57.7% | 88.7% |
+| size of the next 10s move, R2 | +0.2715 | +1.0000 |
+
+An 88.7% hit rate that would survive a walk-forward and a cross-validation, produced entirely by
+one misleading column name. It is worth noting that the honest direction result in section 9 is
+also near 88%, so the two are easy to confuse.
+
+**Nothing in this repo was affected.** All 85 columns in `src/ofv/families.py` are backward,
+`src/ofv/features.py` builds its target from the raw mid path rather than the store's `fwd_*`
+columns, and `directional_es.py` uses `mid_ret_*` as its target, which is the correct use. Every
+result above stands.
+
+Three other things the audit turned up. The 16 `cross_*` peer columns are 100% null on every day
+checked, so the peer feed was never wired in and a `dropna` across them silently empties the
+sample. The `msp_*_minus_ema_*` columns have standard deviations of 4e8 to 1e9, which is the
+concrete reason behind dropping them in sections 7 and 8. And `ts_event_utc` is not unique: 18.8%
+of RTH rows on 2026-04-07 share a timestamp with another row, so a trailing window defined by
+comparing timestamps quietly admits same-nanosecond events from later in the stream. Bounding by
+event index instead changes realized vol by up to 10% on affected rows, and the index-bounded
+version agrees with a brute-force sum to 3e-16.
+
+## 14. A volatility term structure, and the sub-10ms band
+
+`scripts/vol_term_structure_es.py` and `scripts/fast_band_es.py`, with
+`docs/VOL_TERM_STRUCTURE.md` for the full note. HAR is itself a ladder of trailing realized-vol
+windows, so more horizons is not new. Two things are: reducing the ladder to level, slope and
+curvature so the model sees the curve's shape rather than only its height, and differencing
+RV(mid) against RV(MSP) to estimate how much of the observed volatility at each scale is bounce.
+
+Descriptively, both work. Realized vol grows steadily slower than the square root of the
+horizon, from a ratio of 1.063 at 0.1s to 0.837 at 600s, which is the signature-plot effect. PCA
+on log-RV across the ladder gives PC1 78.2% and PC2 17.2%, against PC1 95.5% and PC2 3.3% on the
+VIX futures curve, so the intraday curve carries about five times as much shape variation as the
+monthly one. RV(mid) minus RV(MSP) runs 47% to 50% of RV(mid) and is nearly flat across
+horizons, and an independent estimate from widening the sampling interval implies 41.9%, so both
+methods put roughly 40 to 50% of observed short-horizon mid volatility down to noise.
+
+As features, the answer is that this data cannot say. Four settings were run against the adopted
+67-column block, unfiltered and spread-filtered at two subsample densities each, over 13
+walk-forward test days:
+
+| cell | unfiltered 60k | filtered 60k | filtered 25k |
+|------|----------------|--------------|--------------|
+| noise at 1s | +0.0080, Holm 0.053 | +0.0081, Holm 0.036 | +0.0066, Holm 0.284 |
+| shape at 30s | +0.0083, p 0.535 | +0.0004, p 0.979 | +0.0271, p 0.017 |
+| shape joint | +0.0085, t 1.83 | +0.0024, t 0.33 | +0.0090, t 1.63 |
+| noise joint | +0.0094, t 1.58 | +0.0026, t 0.36 | +0.0113, t 1.26 |
+
+The noise block at 1s clears a Holm correction over all sixteen tests at one density and fails it
+at another. The shape block at 30s moves by a factor of 68 between densities. Across the whole
+session four separate cells crossed p 0.05 or Holm 0.05 under different arbitrary settings, the
+sub-10ms band twice and these two once each, and none replicated when a setting changed. With
+four free choices available that is about the expected yield.
+
+**The finding is that effects around +0.005 R2 are not resolvable on 13 test days with this
+setup.** Not that the blocks are empty, and not that they work.
+
+Filtering did establish one thing by removing it. Unfiltered, both blocks were positive at 4 of 4
+horizons, which read as coherent evidence. Removing the degenerate-book rows collapsed the long
+horizons to about zero, so much of that coherence was the model predicting the artefact. For the
+noise block that is expected, since RV(mid) minus RV(MSP) responds to book width and the artefact
+is a book-width event.
+
+`wide` remains the useful control: the same ladder handed over as two extra level rungs instead of
+as a shape does nothing at any setting.
+
+The sub-10ms band failed the same way. Measured at four densities on the same days its gain runs
++0.0037, +0.0040, +0.0051, +0.0034 at 8,000, 15,000, 30,000 and 60,000 rows a day, with t
+swinging 1.30, 2.57, 4.02, 1.85. Gridding the full session at 8,000 rows instead of thinning the
+60,000-row grid gives +0.0067 and t 3.90 rather than +0.0037 and t 1.30, so the same nominal
+density gives nearly double the gain depending on which grid is taken.
+
+What would make this answerable, in order: apply the spread filter everywhere including to the
+store's `realized_vol_*` columns and the forward target; get 20 or more sessions; and average each
+fold's gain over several independent subsample grids instead of one. The third is the cheapest and
+should come first. Until then a single density's p-value from this store means little, and that
+applies to the sections above as much as to anything new.
+
+## 15. The forecast is not a time-of-day artefact
+
+The first question anyone will ask about an intraday volatility forecast is whether it beats a
+clock. Asked directly, as levels rather than gains, over the same 13 walk-forward days:
+
+| horizon | time of day alone | HAR | HAR+FLOW | HAR+FLOW+shape |
+|---------|-------------------|-----|----------|----------------|
+| 1s | -0.1531 | 0.1445 | 0.2010 | 0.2061 |
+| 5s | -0.0650 | 0.2116 | 0.3172 | 0.3230 |
+| 10s | -0.0296 | 0.3040 | 0.3973 | 0.4119 |
+| 30s | -0.0401 | 0.3405 | 0.4097 | 0.4181 |
+
+Time of day alone is negative at every horizon, so it is worse than predicting the training
+mean. The intraday pattern moves enough day to day that a model fitted on earlier sessions'
+clock generalises worse than a constant, and added to the adopted block it hurts everywhere
+except the shortest horizon. Replicated at two sampling densities.
+
+So the AUC in section 1 and the flow gain in sections 2, 7 and 8 are not restatements of the
+intraday seasonal. This was checked defensively rather than waiting to be asked.
+
 ## Verdict
 
 A usable ES volatility forecast, with a real execution use and an order-flow gain at short
@@ -398,4 +517,7 @@ uv run python scripts/curated_block_es.py --days 14                 # does a cur
 uv run python scripts/cross_month.py                                # does the April model hold in May
 uv run python scripts/directional_es.py --days 14                   # does flow predict direction?
 uv run python scripts/directional_alpha.py --days 14                # is the direction tradable net of spread?
+uv run python scripts/fast_band_es.py                               # the store's untested sub-10ms columns
+uv run python scripts/fast_band_es.py --ladder                      # does the gain survive higher density?
+uv run python scripts/vol_term_structure_es.py --cap 60000          # the RV curve's shape, and the MSP noise split
 ```

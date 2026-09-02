@@ -31,6 +31,43 @@ The helping features are order/quote activity and top-of-book slope: how hard th
 worked. Same model on both arms, so the gain is the features. Trained on earlier days, tested on
 later, so no lookahead. Details in [FINDINGS.md](FINDINGS.md).
 
+## The same curve, intraday
+
+The term-structure idea taken down to packet frequency. HAR is already a ladder of trailing
+realized-vol windows, so more horizons is not new. Two things are: reducing the ladder to
+**level, slope and curvature** so the model sees the curve's shape rather than only its height,
+and differencing realized vol of the mid against realized vol of a denoised fair value to
+estimate how much of the volatility at each scale is **bid-ask bounce rather than information**.
+
+Descriptively both hold up. Realized vol grows steadily slower than the square root of the
+horizon (a ratio of 1.06 at 0.1s falling to 0.84 at 10 minutes), and PCA on the ladder gives PC1
+78% / PC2 17%, against 96% / 3% on the VIX futures curve, so the intraday curve carries about
+five times as much shape variation as the monthly one. The noise split puts 47 to 50% of observed
+short-horizon mid volatility down to bounce, and an independent estimate from widening the
+sampling interval implies 42%, so two methods agree on roughly 40 to 50%.
+
+As features, the honest answer is that this data cannot say. Run the same test at two subsample
+densities and with or without a spread filter, and the noise block at 1s clears a correction over
+all sixteen tests at one setting (Holm 0.036) and fails at another (0.284), while the shape block
+at 30s moves by a factor of 68. Across the session four separate cells crossed significance under
+different arbitrary settings and none replicated. **Effects around +0.005 R2 are not resolvable
+on 13 test days with this setup**, which is a more useful thing to know than a marginal feature
+would have been. Full report: [docs/HFT_REPORT.md](docs/HFT_REPORT.md).
+
+Three solid things fell out of it. **Realized variance on the store is dominated by degenerate
+books**: just after the open the BBO can be size 1 against size 2 with a spread of thousands of
+ticks, and its midpoint is not a price. On 2026-04-16 one such re-centering is a 583bp one-event
+"move" carrying 98.8% of the day's quadratic variation. Dropping 0.04% of rows on spread takes
+the top-10-tick share of daily RV from a median of 55.8% to 0.9%. Since `realized_vol_*` is HAR,
+this sits underneath every forecasting result here.
+See [docs/FEATURE_STORE.md](docs/FEATURE_STORE.md).
+
+Handing the model two **extra level rungs** from the same ladder does nothing at any setting, so
+what is in the shape is not in another level. And **time of day alone forecasts nothing** at
+these horizons, with negative out-of-sample R2 at all four, replicated across densities and with
+and without the filter, which closes off the first objection anyone raises about an intraday vol
+forecast.
+
 ## The VIX term structure
 
 The same question at the macro scale. A front/next VIX **calendar spread** (short the front future,
@@ -86,6 +123,11 @@ model, ES activity adds nothing to the size of the next move either (`scripts/es
   It only lets you choose your crash.
 - **ES order flow leading the VIX** intraday, in both direction and magnitude.
 - **The carry decay itself**, as a finding: it was an artefact of a window starting in 2018.
+- **The store's untested sub-10ms columns.** 21 order-event, trade and VPIN features at 1ms and
+  10ms. Not established, and the way it fails is the useful part: the measured gain moves between
+  +0.0034 and +0.0067 depending on the subsample density and on which grid is thinned, with t
+  swinging from 1.30 to 4.02. The spread across arbitrary sampling choices is about the size of
+  the effect, so no single density's p-value means much. Run `--ladder` before believing one.
 
 ## Poker
 
@@ -98,6 +140,11 @@ when the next seconds look calm; and read the curve that prices exactly that wid
 `src/ofv/` holds the reusable pieces: `forward_rv.py` the volatility target, `features.py` the feature
 lists and day loader, `arms.py` the models and scoring, `families.py` the feature groups, `align.py`
 and `peer.py` the cross-asset helpers.
+
+`src/ofv/vol_curve.py` builds the intraday RV term structure: a trailing realized-vol ladder from
+the tick path, its reduction to level/slope/curvature, and the RV(mid) minus RV(MSP) noise split.
+Windows are bounded by event index rather than timestamp, which matters because 18.8% of rows
+share a timestamp with another row.
 
 `src/vts/` is the vol term-structure engine, all keyless: `cboe.py` and `yahoo.py` pull the free
 public data, `curve.py` rebuilds the point-in-time curve from per-contract settlements (variance-space
@@ -119,6 +166,9 @@ Newey-West errors, block-bootstrap intervals and paired tests.
   `vrp_portfolio.py` (does it diversify), `vx_term_structure.py` (the calendar spread),
   `etp_term_structure.py` (the ETF version), `vx_slope_signal.py` (slope as a signal),
   `micro_macro_bridge.py` (the risk-filter bridge)
+- **Intraday vol term structure and the store audit:** `vol_term_structure_es.py` (does the
+  curve's shape add over the adopted block, plus the time-of-day defence), `fast_band_es.py`
+  (the store's untested columns, with a density ladder)
 - **Micro to macro:** `es_vix_leadlag.py` (first pass, direction), `es_vix_activity.py` (the same
   question benchmarked against the VIX's own volatility, at minute resolution)
 - **Execution:** `execution_value.py` (the timing result), `impact_bps.py` (in basis points),
@@ -133,6 +183,10 @@ Newey-West errors, block-bootstrap intervals and paired tests.
 `publish_site.py`.
 
 **Docs:** `docs/SUMMARY.md` (one page: what works, what doesn't, what's deployable),
+`docs/HFT_REPORT.md` (the order-book feature research: design choices, results, and the three data
+problems found underneath them), `docs/FEATURE_STORE.md` (which of the store's 311 columns are
+safe as predictors, and why 143 are not), `docs/VOL_TERM_STRUCTURE.md` (working note on the
+intraday RV curve and its noise split),
 `docs/HEDGE_RATIO.md` (working note: how much of the long leg to hold, and what determines it),
 `METHOD.md` (how the forecaster test works), `FINDINGS.md` (intraday results),
 `docs/TERM_STRUCTURE.md` (the curve trade), `docs/VOL_STRATEGIES.md` (the wider strategy landscape),
