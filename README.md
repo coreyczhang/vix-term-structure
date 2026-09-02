@@ -133,6 +133,7 @@ Newey-West errors, block-bootstrap intervals and paired tests.
 `publish_site.py`.
 
 **Docs:** `docs/SUMMARY.md` (one page: what works, what doesn't, what's deployable),
+`docs/HEDGE_RATIO.md` (working note: how much of the long leg to hold, and what determines it),
 `METHOD.md` (how the forecaster test works), `FINDINGS.md` (intraday results),
 `docs/TERM_STRUCTURE.md` (the curve trade), `docs/VOL_STRATEGIES.md` (the wider strategy landscape),
 `ROADMAP.md`, `DATABENTO.md`, `docs/SUMMARY.md`, `docs/PROGRESS.md`.

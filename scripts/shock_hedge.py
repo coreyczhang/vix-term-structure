@@ -9,6 +9,7 @@ That is a different rule from sleeve_design.py, which swept fixed contract ratio
   - does a shock-beta ratio beat a fixed one, using only past data to set it
   - are shocks really larger when VIX is low, and does conditioning on that help
   - when should the ratio be recalculated: on a calendar, or when it has drifted
+  - do the variance risk premium or transaction costs change the answer
 
 The short leg here is VXX, not the leveraged UVXY the desk uses. UVXY is the same curve exposure
 wrapped in 1.5x daily-rebalanced leverage, so shorting it collects path-dependent rebalancing decay
@@ -55,6 +56,10 @@ def build(short: str):
         df[c] = px[c].pct_change()
     df["vix"] = vix.reindex(px.index)
     df["shock"] = np.log(df["vix"]).diff()          # VIX shock, log change
+    # trailing variance risk premium: VIX now minus the vol that has just been realised. Causal,
+    # so it is a state variable rather than the forward premium, which is not knowable in time.
+    rv21 = df["SPY"].rolling(21).std() * np.sqrt(A) * 100
+    df["vrp"] = df["vix"] - rv21
     df = df.dropna()
     return df[(df[list(dict.fromkeys(legs))].abs() < 0.9).all(axis=1)]
 
@@ -255,6 +260,57 @@ def main():
           "change is free.\n   Updating daily is the worst of the frequent options at twice the "
           "turnover, which says it is\n   tracking estimation noise. Bands cut updates but let the "
           "hedge go stale, and get worse as\n   the band widens.")
+
+    # --- 6. does the variance risk premium change the right ratio? --------------------------------
+    # It does not, and the way it fails is instructive. Sorted in sample the best fixed ratio looks
+    # like it depends on VRP, and a first prospective run at one lag agreed. Vary the lag and the
+    # sign reverses, which means the effect was a timing artefact rather than a relationship.
+    print("\n6. VRP as a ratio input. It does not correlate with the shock-beta ratio (+0.01), so "
+          "it is not\n   a substitute for it. Tested as a tilt, with a trailing percentile of VRP, "
+          "varying only the lag:")
+    base = df["vrp"].expanding(504).apply(
+        lambda w: float((w[:-1] < w[-1]).mean()), raw=True)
+    print(f"   {'lag (days)':>11s} {'k rises with VRP':>18s} {'k falls with VRP':>18s} "
+          f"{'shock beta tilted':>19s}")
+    for lag in (1, 2, 3, 5, 10):
+        pc = base.shift(lag)
+        out = []
+        for k in (1.0 + 3.0 * pc, 4.0 - 3.0 * pc, kr * (1 + 0.4 * (pc - 0.5) * 2)):
+            kk = k.clip(0.5, 8.0)
+            r = ((-df[short] + kk * df["VXZ"]) / (1 + kk)).dropna()
+            out.append(stats.sharpe(r))
+        print(f"   {lag:>11d} {out[0]:>+18.2f} {out[1]:>+18.2f} {out[2]:>+19.2f}")
+    r_base = ((-df[short] + kr * df["VXZ"]) / (1 + kr)).dropna()
+    print(f"   for reference, no VRP input at all: {stats.sharpe(r_base):+.2f}")
+    print("   a one-day change in the lag flips which direction wins, and the tilted version sits "
+          "at the\n   baseline across every lag. There is no VRP effect here. Any result that "
+          "turns on a one-day\n   timing choice is noise, and varying the lag is a cheap way to "
+          "find that out.")
+
+    # --- 7. transaction costs ---------------------------------------------------------------------
+    print("\n7. transaction costs. Turnover counts BOTH the change in the ratio and rolling the "
+          "whole\n   book once a month, which is 1 + k units. An earlier version of this counted "
+          "only the ratio\n   changes and wrongly concluded costs were negligible.")
+    print(f"   {'rule':<34s} {'turn/yr':>8s} {'gross':>7s} {'5bp':>7s} {'15bp':>7s} {'50bp':>7s}")
+    month = pd.Series(df.index.to_period("M"), index=df.index)
+    new_month = month.ne(month.shift())
+    for nm, k in (("k = 1", pd.Series(1.0, index=df.index)),
+                  ("k = 2.7", pd.Series(2.7, index=df.index)),
+                  ("shock beta, updated daily", kr),
+                  ("shock beta, updated monthly", hold_on(kr, new_month))):
+        kk = k.shift(1).clip(0.5, 8.0)
+        r0 = ((-df[short] + kk * df["VXZ"]) / (1 + kk)).dropna()
+        dk = kk.diff().abs().reindex(r0.index).fillna(0)
+        units = dk + (1 + kk.reindex(r0.index)) * new_month.reindex(r0.index).fillna(False).astype(
+            float)
+        row = f"   {nm:<34s} {units.sum() / (len(r0) / A):>8.1f}"
+        for bp in (0, 5, 15, 50):
+            row += f" {stats.sharpe(r0 - units * bp / 1e4 / (1 + kk.reindex(r0.index))):>+7.2f}"
+        print(row)
+    print("   a bigger hedge costs more to carry, because the monthly roll is 1 + k units rather "
+          "than 2.\n   At 50bp that reverses the ranking: k=1 beats k=2.7 despite being worse "
+          "gross. So the cost\n   assumption changes the answer and any recommendation has to "
+          "state it.")
 
     b1, br = books["k = 1 (one for one)"], books["k = rolling shock beta"]
     bg = books["rolling beta + VIX regime"]
