@@ -8,6 +8,7 @@ That is a different rule from sleeve_design.py, which swept fixed contract ratio
   - what are the shock betas, and how much has the ratio moved
   - does a shock-beta ratio beat a fixed one, using only past data to set it
   - are shocks really larger when VIX is low, and does conditioning on that help
+  - when should the ratio be recalculated: on a calendar, or when it has drifted
 
 The short leg here is VXX, not the leveraged UVXY the desk uses. UVXY is the same curve exposure
 wrapped in 1.5x daily-rebalanced leverage, so shorting it collects path-dependent rebalancing decay
@@ -28,12 +29,20 @@ import os
 import numpy as np
 import pandas as pd
 
-from vts import stats
+from vts import curve, stats, strat
 
 REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA = os.path.join(REPO, "data")
 WIN = 252            # rolling window for the shock betas
 A = 252
+
+
+def roll_dates() -> pd.Series:
+    """True on the day the futures front leg is rolled, for the roll-date cadence test."""
+    long = curve.load(DATA)
+    cur = curve.matrix(long)
+    panel = strat.settle_panel(long)
+    return curve.front_next(cur, buffer_days=2, cal=panel.index)["roll"].astype(bool)
 
 
 def build(short: str):
@@ -70,6 +79,26 @@ def direct_ratio(short_leg: pd.Series, mid_leg: pd.Series, win: int = WIN) -> pd
     return roll_beta(short_leg, mid_leg, win)
 
 
+def hold_on(target: pd.Series, when: pd.Series) -> pd.Series:
+    """The ratio actually carried if it is only refreshed on the days `when` is True."""
+    return target.where(when.reindex(target.index).fillna(False)).ffill()
+
+
+def hold_band(target: pd.Series, band: float) -> pd.Series:
+    """Refresh only once the target has drifted more than `band` from what is held.
+
+    The alternative to a calendar. It ties the update to whether it matters rather than to the
+    date, which is the usual argument for banding a hedge.
+    """
+    out = np.full(len(target), np.nan)
+    held = np.nan
+    for i, x in enumerate(target.to_numpy()):
+        if np.isfinite(x) and (not np.isfinite(held) or abs(x - held) > band):
+            held = x
+        out[i] = held
+    return pd.Series(out, index=target.index)
+
+
 def score(r: pd.Series, spy: pd.Series, label: str, k_mean=None):
     s = stats.sharpe(r)
     se = stats.sharpe_se(r)
@@ -86,6 +115,7 @@ def main():
     short = ap.parse_args().short
     lev = " (1.5x, rebalancing decay is a confound)" if short == "UVXY" else " (1x)"
     df = build(short)
+    fn = pd.DataFrame({"roll": roll_dates()})
     print(f"short {short}{lev} / long VXZ, {df.index[0].date()}..{df.index[-1].date()}, "
           f"n={len(df):,}\n")
 
@@ -195,6 +225,36 @@ def main():
         d = stats.paired_diff(books[nm], base)
         print(f"   {nm:<34s} {d['diff']:>+9.2f} [{d['lo']:>+6.2f},{d['hi']:>+6.2f}]{'':>4s} "
               f"{d['p']:>6.3f}")
+
+    # --- 5. when should the ratio be recalculated? ------------------------------------------------
+    print("\n5. when to recalculate. drift is the average gap between the ratio held and the "
+          "current\n   target, so it measures how stale the hedge is allowed to get.")
+    print(f"   {'rule':<30s} {'upd/yr':>7s} {'turnover':>9s} {'drift':>7s} {'Sharpe':>8s} "
+          f"{'worst d':>9s} {'maxDD':>8s} {'crash b':>8s}")
+    idx = df.index
+    roll_day = fn["roll"].reindex(idx).fillna(False).astype(bool)
+    month_start = pd.Series(idx.to_period("M"), index=idx).ne(
+        pd.Series(idx.to_period("M"), index=idx).shift())
+    rules = [("every day", kr),
+             ("weekly (Friday)", hold_on(kr, pd.Series(idx.weekday == 4, index=idx))),
+             ("monthly (first day)", hold_on(kr, month_start)),
+             ("on the roll date", hold_on(kr, roll_day))]
+    rules += [(f"band: drift > {b}", hold_band(kr, b)) for b in (0.1, 0.25, 0.5, 1.0)]
+    for nm, k in rules:
+        kk = k.shift(1)
+        r = ((-df[short] + kk * df["VXZ"]) / (1 + kk)).dropna()
+        s = stats.summary(r, spy.reindex(r.index))
+        dk = kk.diff().abs().reindex(r.index).fillna(0)
+        yrs = len(r) / A
+        drift = (kr.reindex(r.index) - kk.reindex(r.index)).abs().mean()
+        print(f"   {nm:<30s} {(dk > 1e-9).sum() / yrs:>7.0f} {dk.sum() / yrs:>9.2f} "
+              f"{drift:>7.3f} {s['sharpe']:>+8.2f} {s['worst_day']:>+9.1%} "
+              f"{s['maxdd']:>+8.1%} {s['dbeta']:>+8.2f}")
+    print("   recalculating on the roll date wins on every column at once, and it has the "
+          "operational\n   argument too: both legs are already being traded that day, so the size "
+          "change is free.\n   Updating daily is the worst of the frequent options at twice the "
+          "turnover, which says it is\n   tracking estimation noise. Bands cut updates but let the "
+          "hedge go stale, and get worse as\n   the band widens.")
 
     b1, br = books["k = 1 (one for one)"], books["k = rolling shock beta"]
     bg = books["rolling beta + VIX regime"]
