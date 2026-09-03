@@ -1,5 +1,6 @@
 """Net, investable short-vol carry: costs + dynamic-vol-targeting overlay + a constant-maturity
-term-structure filter. Builds on scripts/vrp_carry.py (roll-aware gross carry).
+term-structure filter. The roll-aware gross carry it builds on now lives in src/vts/strat.py,
+which holds named expiries rather than differencing a slot; the old vrp_carry.py is gone.
 
 Additions, all modellable on the data we have (vx_term/ + ES):
   - costs: cross the bid-ask on each daily resize (turnover) and 2 legs on each monthly roll;

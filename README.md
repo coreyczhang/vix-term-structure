@@ -3,8 +3,12 @@
 One question at three scales: how wide is the range of outcomes in the S&P 500, and what is it worth.
 It carries over from a poker engine (judge the range, then size to it), becomes an intraday forecaster
 that reads the order book, and reaches up to the VIX term structure, the market's own volatility
-forecast across horizons, whose shape is tradable. All results are out-of-sample on real data
-(Databento).
+forecast across horizons, whose shape is tradable. All results are out-of-sample on real data: the
+intraday work on a Databento GLBX.MDP3 order-book pull, the term-structure work on free Cboe
+settlements and Yahoo closes, so that half reproduces from a clean clone with no vendor key.
+
+**New to the vocabulary?** [docs/GLOSSARY.md](docs/GLOSSARY.md) defines every term used here in
+plain language, from order book and mid through to Holm correction and crash beta.
 
 **Live tools:** [overview](https://coreyzhang76.github.io/es-position-sizing/) ·
 [position sizing](https://coreyzhang76.github.io/es-position-sizing/) ·
@@ -172,6 +176,7 @@ names them.
 
 | doc | what it covers |
 |---|---|
+| [docs/GLOSSARY.md](docs/GLOSSARY.md) | every term used here, in plain language. Start here if any of the vocabulary is unfamiliar |
 | [docs/SUMMARY.md](docs/SUMMARY.md) | one page: what works, what does not, what is deployable |
 | [FINDINGS.md](FINDINGS.md) | the intraday results, numbered by question |
 | [docs/TERM_STRUCTURE.md](docs/TERM_STRUCTURE.md) | the curve trade, the flagship note |

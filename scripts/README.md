@@ -3,6 +3,9 @@
 One script per question. This is the map; the root `README.md` has the story and `FINDINGS.md`
 has the numbers.
 
+If any of the vocabulary below is unfamiliar, [docs/GLOSSARY.md](../docs/GLOSSARY.md) defines it
+in plain language.
+
 Read the **Start here** block first. Everything below it is either supporting detail or a
 recorded null, and the nulls are marked, because knowing what was ruled out is most of the value
 in a research repo.
@@ -20,7 +23,7 @@ Six scripts produce the headline results.
 | `execution_value.py` | What is that forecast worth? | Trading only in calm windows cuts volatility traded through by 29% |
 | `impact_bps.py` | In basis points? | About 0.8 bps a window, and only for small parent orders |
 | `spread_long_window.py` | Does the VIX calendar spread beat a naked short, 2013 to 2026? | Not on Sharpe (0.51 vs 0.50). It carries 13% of the crash exposure |
-| `vol_shape_shared.py` | Does extending HAR's ladder past 10s help? | Yes, +0.037 R2 over the full adopted block, 27 of 27 sessions |
+| `vol_shape_shared.py` | Does extending HAR's ladder past 10s help? | Yes, +0.037 R2 over the full adopted block, 27 of 27 sessions. Provisional, see HFT_REPORT limitation 4 |
 | `ratio_roll_optimum.py` | What hedge ratio, refreshed how often, net of costs? | Direct regression at k about 1.9, refreshed on the roll date |
 
 ## Intraday: does order flow forecast volatility
@@ -43,7 +46,7 @@ The newer lane, and the one with the data-quality findings. See `docs/HFT_REPORT
 | script | question |
 |---|---|
 | `vol_shape_shared.py` | Extending the RV ladder, the curve's shape, and an MSP noise split, on the clean shared store |
-| `vol_shape_1s.py` | The same question on 522 sessions of 1-second data, as an independent check |
+| `vol_shape_1s.py` | The same question on 430 usable sessions of 1-second data, as an independent check |
 | `vol_term_structure_es.py` | The first version, on 14 sessions of a contaminated local extract. Kept because the density and filter checks in it are what found the contamination |
 | `fast_band_es.py` | Do the store's untested sub-10ms columns add anything (**not measurable**, and `--ladder` shows why) |
 

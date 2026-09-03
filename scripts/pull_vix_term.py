@@ -19,7 +19,8 @@ environment and I never handle it:
     uv run --extra databento python scripts/pull_vix_term.py --start 2018-11-06 --end 2026-08-07
 
 Output: vx_term/vx_definition.parquet, vx_term/vx_ohlcv_1d.parquet (gitignored). Then I'll build
-scripts/vrp_carry.py against the real schema to run the tradable short-vol backtest.
+the carry backtest against the real schema. That backtest now lives in scripts/vrp_net.py and
+src/vts/strat.py; the old vrp_carry.py is gone.
 """
 from __future__ import annotations
 
@@ -70,7 +71,7 @@ def main():
     print("done. next (offline, no API): identify front/next per day by expiry from the definition, "
           "build the 30-day constant-maturity level and the roll, and run the short-vol carry with "
           "the forecast-calm regime filter. Tell me when vx_term/ is populated and I'll write "
-          "scripts/vrp_carry.py against the real columns.", flush=True)
+          "scripts/vrp_net.py against the real columns.", flush=True)
 
 
 if __name__ == "__main__":
