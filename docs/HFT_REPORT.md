@@ -154,6 +154,31 @@ and both constructions become worthless.
 The ordering follows: `wide` (most direct) beats `noise` beats `shape` (least direct). That is
 what you would expect if the whole effect is "the ladder is too short."
 
+### Most of it is the 2-minute rung
+
+Entering the two rungs separately, at both skip settings:
+
+| block | 5s skip after the open | 300s skip |
+|---|---|---|
+| 120s rung alone | +0.0334 (t = 10.78) | +0.0351 (t = 10.42) |
+| 600s rung alone | +0.0270 (t = 8.81) | +0.0272 (t = 8.55) |
+| both | +0.0370 (t = 10.84) | +0.0381 (t = 10.99) |
+
+The 120-second rung alone delivers about 90% of the pair's gain, and adding 600s on top is worth
+roughly +0.0036. The two overlap heavily, which is what two trailing windows of the same series
+should do: 0.0334 plus 0.0270 is 0.0604 against a joint 0.0370.
+
+So the recommendation simplifies. If one column is added, make it trailing realized volatility at
+two minutes. The second rung is a small extra.
+
+### The result does not depend on the opening filter
+
+Dropping the first **5 minutes** after the open rather than the first 5 seconds moves `wide` from
++0.0370 to +0.0381 and t from 10.84 to 10.99. So this is not an artefact of the opening
+dislocation documented below, which was the obvious worry given that dislocation inflates session
+variance by up to 38% on some sessions. The `tod` control stays null under both settings, at
+t = -0.16 and t = +0.06.
+
 ### The independent replication
 
 `vol_shape_1s.py`, 430 usable sessions of 1-second data, 370 scored. Its baseline was the full
@@ -351,12 +376,12 @@ the shape is the null.
 3. **Subsampled to 50,000 rows per session** for fitting, from sessions of 5 to 9 million events.
    Ladders and targets are built on the full path first, so windows are never truncated, but the
    subsample choice demonstrably moves estimates of this size.
-4. **The headline +0.0370 has not yet had the density and filter checks that this report
-   otherwise insists on.** It comes from one run at one subsample density with one filter setting.
-   Two earlier results in this project looked at least as strong and did not survive that check,
-   so it should be treated as provisional until three things are run: the same test at a second
-   density, with a longer skip after the open, and with the 120s and 600s rungs entered
-   separately to see whether one of them carries the whole effect. Those are in progress.
+4. **Two of the three robustness checks are done and pass; one is outstanding.** A longer skip
+   after the open (5 minutes rather than 5 seconds) moves the result from +0.0370 to +0.0381, and
+   entering the rungs separately shows the 120s one carries about 90% of it. Both are reported
+   above. What has **not** been run is the same test at a second subsample density, and that is
+   the specific check that killed two earlier results in this project, so the headline stays
+   provisional until it lands. Both completed runs used 50,000 rows a session.
 5. **The 120s and 600s rungs are not tuned.** They were chosen as round extensions of the ladder,
    not searched, which is deliberate given the sample but means the best pair is unknown.
 6. **No cost or execution translation.** R2 is not basis points.
