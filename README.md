@@ -33,40 +33,41 @@ later, so no lookahead. Details in [FINDINGS.md](FINDINGS.md).
 
 ## The same curve, intraday
 
-The term-structure idea taken down to packet frequency. HAR is already a ladder of trailing
-realized-vol windows, so more horizons is not new. Two things are: reducing the ladder to
-**level, slope and curvature** so the model sees the curve's shape rather than only its height,
-and differencing realized vol of the mid against realized vol of a denoised fair value to
-estimate how much of the volatility at each scale is **bid-ask bounce rather than information**.
+The term-structure idea taken down to packet frequency, which produced a feature and then killed
+the idea that found it.
 
-Descriptively both hold up. Realized vol grows steadily slower than the square root of the
-horizon (a ratio of 1.06 at 0.1s falling to 0.84 at 10 minutes), and PCA on the ladder gives PC1
-78% / PC2 17%, against 96% / 3% on the VIX futures curve, so the intraday curve carries about
-five times as much shape variation as the monthly one. The noise split puts 47 to 50% of observed
-short-horizon mid volatility down to bounce, and an independent estimate from widening the
-sampling interval implies 42%, so two methods agree on roughly 40 to 50%.
+The premise was that HAR is already a ladder of trailing realized-vol windows fed to the model as
+levels, so the missing information must be the curve's **shape**: a steep curve means calm now
+but building, an inverted one a burst decaying, and those imply opposite execution decisions at
+the same level of volatility. Alongside it, differencing realized vol of the mid against a
+denoised in-house fair value to estimate how much of the observed variance at each scale is
+**bid-ask bounce rather than information**.
 
-As features, the honest answer is that this data cannot say. Run the same test at two subsample
-densities and with or without a spread filter, and the noise block at 1s clears a correction over
-all sixteen tests at one setting (Holm 0.036) and fails at another (0.284), while the shape block
-at 30s moves by a factor of 68. Across the session four separate cells crossed significance under
-different arbitrary settings and none replicated. **Effects around +0.005 R2 are not resolvable
-on 13 test days with this setup**, which is a more useful thing to know than a marginal feature
-would have been. Full report: [docs/HFT_REPORT.md](docs/HFT_REPORT.md).
+**What actually works is duller and bigger.** HAR's ladder here stops at `realized_vol_10s`, and
+that is the binding limitation. Adding trailing realized vol at 120s and 600s is worth **+0.0370
+out-of-sample R2** over the full 67-feature adopted block, **+0.0652 at the 30-second horizon**,
+positive on 27 of 27 scored sessions, t = 10.8. For scale, the whole curated 63-feature flow block
+is worth +0.060 at 1s over HAR; two extra rungs add +0.0142 at 1s on top of it.
 
-Three solid things fell out of it. **Realized variance on the store is dominated by degenerate
-books**: just after the open the BBO can be size 1 against size 2 with a spread of thousands of
-ticks, and its midpoint is not a price. On 2026-04-16 one such re-centering is a 583bp one-event
-"move" carrying 98.8% of the day's quadratic variation. Dropping 0.04% of rows on spread takes
-the top-10-tick share of daily RV from a median of 55.8% to 0.9%. Since `realized_vol_*` is HAR,
-this sits underneath every forecasting result here.
+**The shape reduction and the noise split add nothing over those two rungs**, t = -0.50 and
+t = 0.14. Both were indirect ways of smuggling in trailing volatility past 10 seconds, and the
+direct way is better. Replicated on 430 sessions of 1-second data whose ladder already ran to 30
+minutes: there the shape was worth +0.0007, statistically real and economically nil. Two datasets,
+opposite baselines, one answer.
+Full report: [docs/HFT_REPORT.md](docs/HFT_REPORT.md).
+
+**Getting there needed three data problems fixed**, and one of them is in the store the team uses.
+A handful of rows in the first millisecond after the open carry a dislocated book (spread ~400
+ticks, size 1), and because variance is a sum of squares those few rows reach 62% of a session's
+measured variance and inflate it by up to 38%, on roughly 12% of sessions. Since `realized_vol_*`
+is HAR and the forward target comes off the same mid, that sits in the baseline and the target.
+Separately, 143 of 311 columns are forward-looking with three families named to look trailing,
+and the local extract this work began on is contaminated on 10 of 14 sessions.
 See [docs/FEATURE_STORE.md](docs/FEATURE_STORE.md).
 
-Handing the model two **extra level rungs** from the same ladder does nothing at any setting, so
-what is in the shape is not in another level. And **time of day alone forecasts nothing** at
-these horizons, with negative out-of-sample R2 at all four, replicated across densities and with
-and without the filter, which closes off the first objection anyone raises about an intraday vol
-forecast.
+**And time of day alone forecasts nothing** at these horizons, with negative out-of-sample R2 at
+all four, replicated across densities and filter settings. That closes off the first objection
+anyone raises about an intraday volatility forecast.
 
 ## The VIX term structure
 
@@ -124,10 +125,12 @@ model, ES activity adds nothing to the size of the next move either (`scripts/es
 - **ES order flow leading the VIX** intraday, in both direction and magnitude.
 - **The carry decay itself**, as a finding: it was an artefact of a window starting in 2018.
 - **The store's untested sub-10ms columns.** 21 order-event, trade and VPIN features at 1ms and
-  10ms. Not established, and the way it fails is the useful part: the measured gain moves between
-  +0.0034 and +0.0067 depending on the subsample density and on which grid is thinned, with t
-  swinging from 1.30 to 4.02. The spread across arbitrary sampling choices is about the size of
-  the effect, so no single density's p-value means much. Run `--ladder` before believing one.
+  10ms. Not established: on the contaminated extract the gain moved between +0.0034 and +0.0067
+  depending on subsample density and which grid was thinned, with t swinging from 1.30 to 4.02.
+  Run `fast_band_es.py --ladder` before believing any single density's p-value.
+- **The intraday curve's shape, and the MSP noise split.** Both add nothing over two raw
+  long-horizon RV rungs (t = -0.50 and +0.14). They were the differentiated idea and the framing
+  of the whole exercise; the simple version won.
 
 ## Poker
 
@@ -137,60 +140,49 @@ when the next seconds look calm; and read the curve that prices exactly that wid
 
 ## Repo layout
 
-`src/ofv/` holds the reusable pieces: `forward_rv.py` the volatility target, `features.py` the feature
-lists and day loader, `arms.py` the models and scoring, `families.py` the feature groups, `align.py`
-and `peer.py` the cross-asset helpers.
+New to this? Read this file, then [FINDINGS.md](FINDINGS.md) for the intraday numbers and
+[docs/TERM_STRUCTURE.md](docs/TERM_STRUCTURE.md) for the curve trade. When you want to run
+something, [scripts/README.md](scripts/README.md) maps all 58 scripts to the question each one
+answers, with the nulls marked.
 
-`src/ofv/vol_curve.py` builds the intraday RV term structure: a trailing realized-vol ladder from
-the tick path, its reduction to level/slope/curvature, and the RV(mid) minus RV(MSP) noise split.
-Windows are bounded by event index rather than timestamp, which matters because 18.8% of rows
-share a timestamp with another row.
+**Two engines, in `src/`.**
 
-`src/vts/` is the vol term-structure engine, all keyless: `cboe.py` and `yahoo.py` pull the free
-public data, `curve.py` rebuilds the point-in-time curve from per-contract settlements (variance-space
-constant maturity, roll buffer, synthetic ETP replicas), `strat.py` is a roll-aware backtester that
-holds named expiries rather than differencing a slot, and `stats.py` scores a return stream with
-Newey-West errors, block-bootstrap intervals and paired tests.
+| module | what it does |
+|---|---|
+| `ofv/forward_rv.py` | the forward realized-vol target, built from the tick path |
+| `ofv/features.py` | feature lists and the day loader |
+| `ofv/arms.py` | the models and the scoring convention |
+| `ofv/families.py` | named groups of order-flow features |
+| `ofv/vol_curve.py` | the intraday RV ladder, its level/slope/curvature reduction, and the RV(mid) minus RV(MSP) noise split. Windows are bounded by event index, not timestamp, because 18.8% of rows share a timestamp |
+| `ofv/align.py`, `ofv/peer.py` | cross-asset helpers |
+| `vts/cboe.py`, `vts/yahoo.py` | free public data pulls, no key |
+| `vts/curve.py` | point-in-time VIX curve from per-contract settlements: variance-space constant maturity, roll buffer, synthetic ETP replicas |
+| `vts/strat.py` | roll-aware backtester that holds named expiries rather than differencing a slot |
+| `vts/stats.py` | Newey-West errors, block-bootstrap intervals, paired tests |
 
-`scripts/` is one script per question:
+**`scripts/`** is one script per question, grouped and explained in
+[scripts/README.md](scripts/README.md). Six of them produce the headline results and that file
+names them.
 
-- **Forecaster / order flow:** `run_vol_es.py` (does flow beat HAR), `robustness.py` /
-  `robustness_stability.py`, `flow_families_es.py`, `curated_block_es.py`, `cross_month.py`,
-  `regime_test.py`, `directional_es.py` / `directional_alpha.py`, `peer_vol_es.py` /
-  `peer_flow_vol_es.py`, `vol_target_conditions.py`
-- **Term structure, free-data rebuild (2013-2026, no key needed):** `pull_free_data.py` (the whole
-  dataset), `curve_build.py` (rebuild the curve and prove it is sound), `spread_long_window.py` (does
-  the headline survive 13 years and an error bar), `carry_decay.py` (did the edge decay, or was that
-  a window artefact), `sleeve_design.py` (search the legs / hedge-ratio / timing design space)
-- **Term structure, original vendor pull:** `vrp_measure.py` (the premium), `vrp_net.py`,
-  `vrp_portfolio.py` (does it diversify), `vx_term_structure.py` (the calendar spread),
-  `etp_term_structure.py` (the ETF version), `vx_slope_signal.py` (slope as a signal),
-  `micro_macro_bridge.py` (the risk-filter bridge)
-- **Intraday vol term structure and the store audit:** `vol_term_structure_es.py` (does the
-  curve's shape add over the adopted block, plus the time-of-day defence), `fast_band_es.py`
-  (the store's untested columns, with a density ladder)
-- **Micro to macro:** `es_vix_leadlag.py` (first pass, direction), `es_vix_activity.py` (the same
-  question benchmarked against the VIX's own volatility, at minute resolution)
-- **Execution:** `execution_value.py` (the timing result), `impact_bps.py` (in basis points),
-  `exec_sim.py` (fill simulator on the ten-level book)
-- **Data pulls (need a Databento key):** `pull_vix_term.py`, `pull_etp.py`, `pull_vix_databento.py`,
-  `pull_es_mbp10.py`
-- **Build the tools:** `fit_surrogate.py`, `export_replay.py`, `export_sizing.py`, `export_term.py`
-  (term-structure data), `plot_term_curve.py` (the curve figure), `publish_site.py`
+**`web/`** holds four self-contained interactives: `summary.html` (the landing page),
+`term_structure.html` (the calendar-spread tool), `sizing.html` and `forecaster.html`.
+`publish_site.py` rebuilds them as `*_standalone.html` (generated, not tracked) and deploys.
 
-`web/` holds four self-contained interactives: `summary.html` (overview/landing), `term_structure.html`
-(the calendar-spread tool), `sizing.html`, and `forecaster.html`, published to the live site by
-`publish_site.py`.
+**Docs, in reading order.**
 
-**Docs:** `docs/SUMMARY.md` (one page: what works, what doesn't, what's deployable),
-`docs/HFT_REPORT.md` (the order-book feature research: design choices, results, and the three data
-problems found underneath them), `docs/FEATURE_STORE.md` (which of the store's 311 columns are
-safe as predictors, and why 143 are not), `docs/VOL_TERM_STRUCTURE.md` (working note on the
-intraday RV curve and its noise split),
-`docs/HEDGE_RATIO.md` (working note: how much of the long leg to hold, and what determines it),
-`METHOD.md` (how the forecaster test works), `FINDINGS.md` (intraday results),
-`docs/TERM_STRUCTURE.md` (the curve trade), `docs/VOL_STRATEGIES.md` (the wider strategy landscape),
-`ROADMAP.md`, `DATABENTO.md`, `docs/SUMMARY.md`, `docs/PROGRESS.md`.
+| doc | what it covers |
+|---|---|
+| [docs/SUMMARY.md](docs/SUMMARY.md) | one page: what works, what does not, what is deployable |
+| [FINDINGS.md](FINDINGS.md) | the intraday results, numbered by question |
+| [docs/TERM_STRUCTURE.md](docs/TERM_STRUCTURE.md) | the curve trade, the flagship note |
+| [docs/HFT_REPORT.md](docs/HFT_REPORT.md) | the order-book feature research: design choices, results, and the data problems found underneath them |
+| [docs/FEATURE_STORE.md](docs/FEATURE_STORE.md) | which of the feature store's columns are safe as predictors, and why 143 are not |
+| [docs/HEDGE_RATIO.md](docs/HEDGE_RATIO.md) | how much of the long leg to hold, and what determines it |
+| [docs/VOL_STRATEGIES.md](docs/VOL_STRATEGIES.md) | the wider volatility strategy landscape |
+| [METHOD.md](METHOD.md) | how the forecaster test is constructed |
+| [DATABENTO.md](DATABENTO.md) | the vendor pulls, for the parts that need a key |
+| [ROADMAP.md](ROADMAP.md) | what is next |
+| `docs/PROGRESS-*.md` | weekly reports, kept as a record |
 
 **Reproducing the term-structure results** needs no key and no vendor account:
 

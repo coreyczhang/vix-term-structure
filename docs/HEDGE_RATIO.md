@@ -232,6 +232,101 @@ updates by letting the hedge go stale and get worse as the band widens.
 The choice that actually matters is whether to recalculate at all. A fixed 2.5 gives 0.59 against
 roughly 1.0 for any updating rule.
 
+## Choosing the ratio and the refresh together
+
+`scripts/ratio_roll_optimum.py`. The sections above answer these one at a time: what ratio, and
+separately how often to refresh it. That is the wrong shape for the question. The two choices
+interact through exactly one channel, turnover, and turnover is the only way costs enter. So this
+searches them jointly, over VXX/VXZ from January 2018 to August 2026.
+
+### The band fails, and the reason is structural
+
+A no-trade band is the standard answer to turnover, and here it makes things worse.
+
+| shock-beta ratio, refreshed | turn/yr | gross | 15bp | 50bp | crash beta |
+|---|---|---|---|---|---|
+| on the roll date | 46.2 | +1.04 | +0.88 | +0.49 | -0.30 |
+| monthly | 46.5 | +1.02 | +0.86 | +0.48 | -0.34 |
+| band 10% | 47.1 | +0.96 | +0.80 | +0.41 | -0.32 |
+| weekly | 47.6 | +0.99 | +0.82 | +0.43 | -0.31 |
+| daily | 48.2 | +0.98 | +0.81 | +0.41 | -0.30 |
+| band 25% | 48.6 | +0.85 | +0.70 | +0.34 | -0.42 |
+| band 50% | 51.8 | +0.68 | +0.55 | +0.25 | -0.59 |
+
+Turnover **rises** as the band widens, which is the tell. Turnover is dominated by the monthly
+roll of **1 + k units**, and that scales with the *level* of k being held, not with how often k
+changes. A wide band parks k at a higher value, so every roll costs more. Banding optimises the
+small term and worsens the large one.
+
+That also explains why the refresh cadence barely matters. Roll date still wins, confirming the
+section above, but by 0.06 of Sharpe, and because it trades marginally less rather than because
+it tracks better.
+
+### The estimator choice dominates both
+
+| ratio | k | turn/yr | gross | 15bp | 50bp | crash beta |
+|---|---|---|---|---|---|---|
+| direct regression, daily | 1.94 | 37.1 | **+1.36** | **+1.20** | **+0.81** | -0.20 |
+| shock beta, roll date | 2.69 | 46.2 | +1.04 | +0.88 | +0.49 | -0.30 |
+
+Direct regression wins on Sharpe and on turnover; the shock beta buys more crash protection. So
+the open question of which estimator is right narrows to which of the two you are buying, rather
+than one being simply better.
+
+### The frontier, and what is stable about it
+
+Maximising net Sharpe on its own shrinks the hedge, which gives up the protection the structure
+exists for. So the useful output is the frontier: nothing on it beats another entry on both net
+Sharpe and crash beta. At 15bp:
+
+| ratio | refresh | k | net Sharpe | crash beta | turn/yr |
+|---|---|---|---|---|---|
+| shock beta | band 50% | 2.72 | +0.55 | -0.59 | 51.8 |
+| shock beta | band 25% | 2.72 | +0.70 | -0.42 | 48.6 |
+| shock beta | monthly | 2.71 | +0.86 | -0.34 | 46.5 |
+| shock beta | roll date | 2.69 | +0.88 | -0.30 | 46.2 |
+| direct regression | monthly | 1.94 | +1.14 | -0.25 | 36.2 |
+| direct regression | band 10% | 1.94 | +1.17 | -0.21 | 36.1 |
+| direct regression | daily | 1.94 | +1.20 | -0.20 | 37.1 |
+
+Roughly 0.4 of crash beta costs about 0.65 of Sharpe. **Frontier membership is identical at 5, 15
+and 50bp**, so the cost assumption moves the level but not which configurations are efficient.
+That is worth knowing, because among fixed ratios ranked on Sharpe alone the optimum does move
+with cost (k = 2.0 best at 5bp, k = 1.0 at 50bp), which is the earlier result in the transaction
+cost section. It does not survive as a design conclusion once crash beta is on the second axis.
+
+One clean reference point fell out. The fixed-ratio crash betas run +0.67, +0.25, -0.03, -0.29
+and -0.59 at k = 1.0, 1.5, 2.0, 2.7 and 4.0, so **k of about 2.0 is the crash-neutral ratio.**
+
+### Where VRP comes in
+
+Not as a signal. The section above showed that tilting the ratio by trailing VRP is a
+lag-selection artefact, and that stands. VRP enters here as the budget the frictions are paid
+from, which makes a cost assumption concrete in a way basis points do not.
+
+| ratio | refresh | gross annual | 5bp | 15bp | 50bp |
+|---|---|---|---|---|---|
+| fixed 1.0 | n/a | +14.5% | 4% | 13% | 42% |
+| fixed 2.7 | n/a | +8.9% | 7% | 21% | 69% |
+| fixed 4.0 | n/a | +7.1% | 9% | 26% | **85%** |
+| shock beta | roll date | +11.9% | 5% | 16% | 52% |
+| direct regression | daily | +16.0% | 4% | 12% | **39%** |
+
+Read as the share of the gross premium that frictions consume. At 50bp a fixed k = 4 gives up 85%
+of the premium; the direct-regression book gives up 39%. The trailing VRP over this sample
+averages +3.56 vol points and is positive on 84% of days, which is the premium those percentages
+are shares of. Note that this is VIX minus trailing 21-day realized vol, not the +6.2 point
+futures-based figure quoted in `TERM_STRUCTURE.md`; they are different constructions and should
+not be compared directly.
+
+### Caveats
+
+VXX and VXZ daily adjusted closes, 2018 to 2026, so it inherits every assumption in the list
+above, including no borrow charge. The two estimators still correlate negatively, so the estimator
+question is narrowed rather than closed. And the frontier is computed on realised crash beta over
+one sample containing five volatility spikes, which is enough to see the shape of the exposure
+and not enough to size the tail.
+
 ## Robustness
 
 - **Estimation window.** 63, 126, 252 and 504 days all give the same mean ratio and the same risk
@@ -249,18 +344,24 @@ roughly 1.0 for any updating rule.
 ## Open questions
 
 1. Which estimator is correct, the quotient of two VIX betas or the direct regression of one leg on
-   the other. They correlate -0.42 and I have no principled way to choose yet.
+   the other. They correlate -0.42. **Narrowed, not closed:** the joint search puts both on the
+   frontier, direct regression at a better net Sharpe and the shock beta at a lower crash beta, so
+   the choice is which of the two you are buying rather than which is right.
 2. Whether the short leg's borrow cost changes the ranking of ratios. Shorting VXX is not free
-   and no borrow charge is applied anywhere above, which flatters every result.
-3. What cost level to assume. The ranking of ratios depends on it and I have used a range rather
-   than a number.
+   and no borrow charge is applied anywhere above, which flatters every result. Still open, and
+   now the most consequential of these, since borrow argues for a larger ratio while turnover
+   argues for a smaller one.
+3. What cost level to assume. **Largely settled:** frontier membership is identical at 5, 15 and
+   50bp, so the assumption moves the level of net Sharpe but not which configurations are
+   efficient. It still matters for ranking fixed ratios on Sharpe alone.
 4. Whether the regime tilt should be floored. Scaling symmetrically means hedging less when VIX is
    high, which moved crash beta from -0.30 to +0.50 and doubled the drawdown.
 
 ## Reproduce
 
 ```
-uv run python scripts/pull_free_data.py     # once, about 5MB, cached
-uv run python scripts/shock_hedge.py        # everything above
+uv run python scripts/pull_free_data.py        # once, about 5MB, cached
+uv run python scripts/shock_hedge.py           # the ratio, the factors, the frictions
 uv run python scripts/shock_hedge.py --short UVXY
+uv run python scripts/ratio_roll_optimum.py    # ratio and refresh chosen together, net of costs
 ```

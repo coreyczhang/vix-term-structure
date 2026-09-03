@@ -1,8 +1,12 @@
 # The ES feature store: what is safe to use as a predictor
 
-Working note on the 311 columns in `F:\czhang\features\ES-2026-04-full`. Written because 143 of
-them are forward-looking and three families are named in a way that hides it, so "train on all
-the features" produces a model that looks excellent and is worthless.
+Working note on the columns of the ES feature store. Written because 143 of the 311 in the
+extract this project began on are forward-looking, and three families are named in a way that
+hides it, so "train on all the features" produces a model that looks excellent and is worthless.
+
+The counts here are for `F:\czhang\features\ES-2026-04-full`. The maintained store at
+`F:\intraday\htmicro_features\ES-2026-04` has 524 columns; the same leakage families appear
+there, alongside more forward columns of the same kind (`max_mid_drop_*`, `max_mid_run_*`).
 
 Nothing here is a criticism of the store. It was built to hold both the inputs and the targets,
 which is the right design. The problem is only that the column names do not mark the boundary,
@@ -104,84 +108,105 @@ So the intraday results in `FINDINGS.md` stand. The `~88%` direction figure in t
 real prediction of a forward column from backward features, not a leak, which is worth stating
 plainly because the number happens to be close to what the leak produces.
 
-## The RTH flags are not enough: degenerate books dominate realized variance
+## Two separate variance problems, in two different stores
 
-This is the one to fix first, because it sits underneath the volatility work rather than beside
-it.
+Corrected after the fact. This was first written up as one problem and as a property of the
+feature store generally. It is two problems, and only the second is in the store other people
+read. The measurements were right and the scope was wrong.
 
-Filtering on `seconds_since_rth_open >= 0` and `seconds_until_rth_close > 0` still admits rows
-where the book is not a market. Just after the open the BBO can be size 1 against size 2 with a
-spread of thousands of ticks, and the midpoint of that is not a price. Here is 2026-04-16, row
-63 of 3.4M, times in Chicago:
+### One: the local extract carries stale rows
 
-| time | mid | bid | ask | bid size | ask size | spread (ticks) |
-|---|---|---|---|---|---|---|
-| 08:42:25.802 | 7434.12 | 6951.50 | 7916.75 | 1 | 2 | 3861 |
-| 08:44:04.368 | 7013.38 | 6951.50 | 7075.25 | 1 | 1 | 495 |
+`\\htaanas02\volume1\flashdata\czhang\features\ES-2026-04-full` is a stale partial build,
+311 columns against the maintained store's 524. Its 2026-04-16 file contains **602 rows stamped
+to 04-13, 04-14 and 04-15**, with median spreads of 4,041, 370 and 167 ticks against 1.0 tick for
+the real rows. They sort first by event time, so the step from them into real data reads as a
+583bp one-event move with nothing traded, and that single non-event carries **98.8% of the
+session's quadratic variation**.
 
-The mid falls 421 points, a log return of -0.0583, or 583 basis points in one event. Nothing
-traded. The ask simply improved from 7916.75 to 7075.25 as the book filled in after the open,
-and the midpoint of a 3,861-tick spread re-centred. That single non-event carries **98.8% of the
-day's entire quadratic variation**, and the session's apparent mid range of 7013 to 7434 is
-almost entirely this artefact.
+Two clocks identify them exactly. All 602 have `ts_recv_utc` set to precisely
+`2026-04-15 19:00:00.000000000` CT, which is midnight UTC of the file's nominal date: a synthetic
+value assigned when the true receive time was missing.
 
-That day's spread distribution: median 1.0 tick, p99.9 3.0 ticks, maximum 4,162 ticks. 723 rows,
-0.021% of the session, have a spread wider than 20 ticks.
+| | rows | median `recv - event` |
+|---|---|---|
+| real rows | 3,403,528 | **0.1 ms** |
+| stray rows | 602 | **10.1 hours** (max 53.2 h) |
 
-### What it does to realized variance
-
-Realized variance is a sum of squares, so a handful of these rows dominates it. Across eight
-April days, the ten largest of roughly four million one-event returns carry between 2% and 99%
-of the session's realized variance, and the share tracks the largest single tick almost exactly.
-
-Dropping rows with `spread_ticks > 4`, which is a median of **0.044% of rows**:
-
-| day | RV raw | RV filtered | top-10 share raw | filtered | jump share raw | filtered |
-|---|---|---|---|---|---|---|
-| 2026-04-06 | 1.285e-02 | 1.260e-02 | 4.7% | 1.2% | 9.5% | 9.5% |
-| 2026-04-07 | 6.034e-03 | 5.248e-03 | 25.9% | 1.8% | 42.6% | 11.3% |
-| 2026-04-08 | 1.754e-02 | 1.123e-02 | 59.1% | 0.5% | 84.3% | 7.2% |
-| 2026-04-09 | 1.093e-02 | 6.593e-03 | 60.3% | 0.5% | 61.8% | 0.0% |
-| 2026-04-10 | 1.228e-02 | 5.830e-03 | 77.3% | 0.4% | 77.9% | 15.6% |
-| 2026-04-13 | 1.034e-02 | 1.024e-02 | 2.4% | 0.6% | 14.4% | 14.4% |
-| 2026-04-15 | 3.823e-03 | 2.673e-03 | 52.6% | 7.0% | 64.4% | 35.1% |
-| 2026-04-16 | 5.865e-02 | 6.429e-03 | 98.8% | 2.2% | 99.0% | 0.0% |
-
-Median top-10 share falls from 55.8% to 0.9%. Median jump share, measured by bipower variation
-on a 60-second grid, falls from 63.1% to 10.4%, which is where the literature puts equity index
-futures, so the filter looks correct rather than over-aggressive. On 2026-04-16 the measured
-session volatility falls by a factor of 9.1 after removing 0.04% of rows.
-
-### Why it matters for everything else
-
-The store's `realized_vol_*` columns are computed from this mid, and those columns are HAR, the
-benchmark every forecasting result in this repo is measured against. The forward realized-vol
-target is built from the same mid. So the contamination is in the baseline and in the target, not
-only in new features.
-
-What it probably does **not** do is flip the comparative results in `FINDINGS.md`. Every
-comparison there puts two arms on identical rows, so both arms see the same contaminated data and
-the contamination mostly adds noise rather than favouring one side. What it does do:
-
-1. **Absolute R2 and volatility levels are unreliable** on affected days.
-2. **It inflates the day-to-day variance of any measured gain**, which is the most likely reason
-   the shape and noise blocks in `VOL_TERM_STRUCTURE.md` sit at p of 0.09 and 0.14 with a
-   consistent sign. If the contamination is injecting variance, filtering should raise those t
-   statistics rather than change the point estimates much.
-3. It is a candidate explanation for the subsample instability in `fast_band_es.py --ladder`,
-   where the same nominal density gave gains differing by a factor of two depending on the grid.
-   A grid that lands near one of these rows fits something different.
-
-### The fix
+Five orders of magnitude apart, so no threshold needs choosing. A receive time landing on a whole
+second is exact:
 
 ```python
-rth = (df["seconds_since_rth_open"] >= 0) & (df["seconds_until_rth_close"] > 0)
-rth &= df["spread_ticks"] <= 4          # median is 1.0, p99.9 is 3.0
+df = df[df["ts_recv_utc"] % 1_000_000_000 != 0]        # matches exactly the 602 rows
 ```
 
-`scripts/vol_term_structure_es.py --max-spread 4` applies it. A size filter on the BBO would
-probably be a better instrument than the spread, since the underlying problem is an empty book,
-and that has not been tested.
+It is not one bad session. Across the extract's 14 usable sessions, **10 carry stray rows** and
+**11 have a handful of rows accounting for over 20% of session variance**, with a median top-ten
+share of **38.0%**.
+
+The conclusion is to stop using this copy. The maintained store has 41 usable sessions against
+14, 524 columns against 311, and **zero stray rows**.
+
+### Two: the opening instant, which is in the shared store
+
+This one affects other people's work.
+
+Filtering on the RTH flags admits rows in the opening instant where the book is not a market. On
+2026-05-06 at **08:30:00.001033**, the bid momentarily shows 7229.25 against an ask of 7331.25, a
+spread of 408 ticks, and the next row is back to 1 tick. Receive latency on those rows is normal
+at 0.6 ms, so this is a **real book state and a bad price**, not corrupt data.
+
+31 rows out of 5,813,868, every one at `seconds_since_rth_open = 0.000`, carry 62.3% of that
+session's measured variance.
+
+| session | rows spread > 50 | all at the open? | top-10 share | filtered | session RV change |
+|---|---|---|---|---|---|
+| 2026-04-20 | 1 | yes | 35.8% | 2.4% | **-18.9%** |
+| 2026-04-24 | 10 | yes | 49.6% | 0.9% | **-28.7%** |
+| 2026-04-29 | 26 | yes | 19.8% | 1.8% | -9.9% |
+| 2026-05-06 | 31 | yes | 62.3% | 0.8% | **-38.4%** |
+| 2026-04-06 | 6 | yes | 4.7% | 0.8% | -2.0% |
+| 2026-04-22 | 0 | n/a | 0.2% | 0.2% | 0.0% |
+
+Five of 41 shared-store sessions, so roughly 12%, have a top-ten share above 20%. The median is
+0.9%.
+
+### Why the second one matters beyond this project
+
+`realized_vol_*` is computed from this mid and is what HAR uses, and the forward realized-vol
+target is built from the same mid. So the contamination sits in the baseline and in the target,
+not only in new features.
+
+What it does: inflates absolute R2 and volatility levels on affected sessions, and distorts
+anything session-level, such as sorting sessions by volatility, regime labels, or normalising by
+session vol. What it probably does not do: change comparative results, since every feature test
+in this repo puts two arms on identical rows.
+
+Because latency is normal, this is a **price-definition** problem rather than a data-cleaning one.
+The midpoint of a one-sided, barely-quoted book is not a price, and the same would be true on a
+live feed.
+
+**1-second sampling hides it entirely.** Across 430 sessions of `data\databento\ES_bbo_1s`,
+January 2025 to September 2026, the worst spread is 21 ticks, the largest one-second move is 49.7
+bp, the median top-ten share is 4.7%, and no session contains more than one date. Against 408
+ticks and 70 bp at packet frequency. Anyone working from 1-second or coarser data would never see
+this, which is probably why it has gone unnoticed, and it means only MBO-resolution work needs to
+care.
+
+### The fixes
+
+```python
+rth = (df["seconds_since_rth_open"] >= 5) & (df["seconds_until_rth_close"] > 0)   # skip the open
+rth &= df["ts_recv_utc"] % 1_000_000_000 != 0                                     # stale rows
+rth &= df["spread_ticks"] <= 4                                                    # backstop
+```
+
+`scripts/vol_shape_shared.py` applies all three. A size filter on the BBO would target the cause
+of the second problem more directly than a spread filter, since the underlying issue is an empty
+book, and that is untested.
+
+The general lesson survives both corrections: realized variance is a sum of squares, so a single
+bad print can be nearly the whole session. The check is cheap. Look at what share of a session's
+RV comes from its ten largest returns, and treat anything above a few percent as a problem.
 
 ## Tied timestamps make "backward-looking" ambiguous
 

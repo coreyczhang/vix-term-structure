@@ -395,62 +395,55 @@ comparing timestamps quietly admits same-nanosecond events from later in the str
 event index instead changes realized vol by up to 10% on affected rows, and the index-bounded
 version agrees with a brute-force sum to 3e-16.
 
-## 14. A volatility term structure, and the sub-10ms band
+## 14. HAR's ladder is too short, and that is the whole finding
 
-`scripts/vol_term_structure_es.py` and `scripts/fast_band_es.py`, with
-`docs/VOL_TERM_STRUCTURE.md` for the full note. HAR is itself a ladder of trailing realized-vol
-windows, so more horizons is not new. Two things are: reducing the ladder to level, slope and
-curvature so the model sees the curve's shape rather than only its height, and differencing
-RV(mid) against RV(MSP) to estimate how much of the observed volatility at each scale is bounce.
+`scripts/vol_shape_shared.py`, with `docs/HFT_REPORT.md` for the full report. The store's HAR
+ladder stops at `realized_vol_10s`. Adding trailing realized vol at 120s and 600s, on 41 clean
+sessions of the maintained shared store with 27 scored:
 
-Descriptively, both work. Realized vol grows steadily slower than the square root of the
-horizon, from a ratio of 1.063 at 0.1s to 0.837 at 600s, which is the signature-plot effect. PCA
-on log-RV across the ladder gives PC1 78.2% and PC2 17.2%, against PC1 95.5% and PC2 3.3% on the
-VIX futures curve, so the intraday curve carries about five times as much shape variation as the
-monthly one. RV(mid) minus RV(MSP) runs 47% to 50% of RV(mid) and is nearly flat across
-horizons, and an independent estimate from widening the sampling interval implies 41.9%, so both
-methods put roughly 40 to 50% of observed short-horizon mid volatility down to noise.
+| block | 1s | 5s | 10s | 30s | joint | t | Holm p | up |
+|-------|----|----|-----|-----|-------|---|--------|-----|
+| baseline HAR+FLOW R2 | 0.2391 | 0.3785 | 0.6006 | 0.7308 | | | | |
+| **wide** (120s, 600s) | +0.0142 | +0.0302 | +0.0386 | +0.0652 | **+0.0370** | 10.84 | 1.2e-10 | 27/27 |
+| noise (RV mid minus RV MSP) | +0.0122 | +0.0251 | +0.0329 | +0.0580 | +0.0321 | 11.54 | 4.0e-11 | 27/27 |
+| shape (slope, curvature) | +0.0087 | +0.0193 | +0.0256 | +0.0457 | +0.0249 | 8.59 | 9.2e-09 | 26/27 |
+| tod (the control) | -0.0017 | -0.0022 | -0.0006 | +0.0002 | -0.0011 | -0.16 | 0.87 | 20/27 |
 
-As features, the answer is that this data cannot say. Four settings were run against the adopted
-67-column block, unfiltered and spread-filtered at two subsample densities each, over 13
-walk-forward test days:
+For scale, the curated 63-feature flow block in section 8 is worth +0.060 at 1s over HAR. Two
+extra RV rungs add +0.0142 at 1s **on top of** that block. `tod` is the internal control: four
+extra columns and t of -0.16, so the framework is not rewarding column count.
 
-| cell | unfiltered 60k | filtered 60k | filtered 25k |
-|------|----------------|--------------|--------------|
-| noise at 1s | +0.0080, Holm 0.053 | +0.0081, Holm 0.036 | +0.0066, Holm 0.284 |
-| shape at 30s | +0.0083, p 0.535 | +0.0004, p 0.979 | +0.0271, p 0.017 |
-| shape joint | +0.0085, t 1.83 | +0.0024, t 0.33 | +0.0090, t 1.63 |
-| noise joint | +0.0094, t 1.58 | +0.0026, t 0.36 | +0.0113, t 1.26 |
+**The clever versions add nothing.** Measured against `wide` rather than against the baseline:
 
-The noise block at 1s clears a Holm correction over all sixteen tests at one density and fails it
-at another. The shape block at 30s moves by a factor of 68 between densities. Across the whole
-session four separate cells crossed p 0.05 or Holm 0.05 under different arbitrary settings, the
-sub-10ms band twice and these two once each, and none replicated when a setting changed. With
-four free choices available that is about the expected yield.
+| arm | vs baseline | vs wide | t | p | up |
+|-----|-------------|---------|---|---|-----|
+| wide + shape | +0.0370 | -0.0001 | -0.50 | 0.62 | 11/27 |
+| wide + noise | +0.0371 | +0.0000 | 0.14 | 0.89 | 15/27 |
+| wide + shape + noise | +0.0374 | +0.0003 | 1.40 | 0.17 | 16/27 |
 
-**The finding is that effects around +0.005 R2 are not resolvable on 13 test days with this
-setup.** Not that the blocks are empty, and not that they work.
+The shape block is fitted across a ladder running to 600s and the noise block includes a 120s
+rung, so both carry long-horizon volatility regardless of whether the curve fit or the MSP
+denoising contributes. Hand the model that as two raw rungs and both become worthless. The
+ordering, wide beats noise beats shape, is what you expect if the whole effect is ladder length.
 
-Filtering did establish one thing by removing it. Unfiltered, both blocks were positive at 4 of 4
-horizons, which read as coherent evidence. Removing the degenerate-book rows collapsed the long
-horizons to about zero, so much of that coherence was the model predicting the artefact. For the
-noise block that is expected, since RV(mid) minus RV(MSP) responds to book width and the artefact
-is a book-width event.
+**Independently replicated.** `scripts/vol_shape_1s.py` on 430 sessions of 1-second data, 370
+scored, whose baseline ladder already ran to 1800s. Against that, the shape block is worth +0.0003
+to +0.0014, surviving Holm at three of four horizons on 63 to 66% of sessions: statistically real,
+economically nil. Two datasets with opposite baselines, one conclusion. A block of BBO size, count
+and spread state came out negative at every horizon there, most likely the level-extrapolation
+trap of sections 7 and 8.
 
-`wide` remains the useful control: the same ladder handed over as two extra level rungs instead of
-as a shape does nothing at any setting.
+**Withdrawn from an earlier version of this section.** It reported that no feature effect was
+resolvable at all, which was true of the contaminated local extract and false of the data. And it
+used `wide` as a control showing the information was in the shape rather than in more levels,
+which was backwards: on clean data `wide` is the result and the shape is the null. Both errors
+came from the extract described in section 13.
 
-The sub-10ms band failed the same way. Measured at four densities on the same days its gain runs
-+0.0037, +0.0040, +0.0051, +0.0034 at 8,000, 15,000, 30,000 and 60,000 rows a day, with t
-swinging 1.30, 2.57, 4.02, 1.85. Gridding the full session at 8,000 rows instead of thinning the
-60,000-row grid gives +0.0067 and t 3.90 rather than +0.0037 and t 1.30, so the same nominal
-density gives nearly double the gain depending on which grid is taken.
-
-What would make this answerable, in order: apply the spread filter everywhere including to the
-store's `realized_vol_*` columns and the forward target; get 20 or more sessions; and average each
-fold's gain over several independent subsample grids instead of one. The third is the cheapest and
-should come first. Until then a single density's p-value from this store means little, and that
-applies to the sections above as much as to anything new.
+**Also not established:** the store's untested sub-10ms columns. On the contaminated extract the
+gain ran +0.0037, +0.0040, +0.0051, +0.0034 at 8,000 / 15,000 / 30,000 / 60,000 rows a session,
+with t swinging 1.30, 2.57, 4.02, 1.85, and a different grid at the same nominal density changed
+it by nearly a factor of two. `scripts/fast_band_es.py --ladder` reproduces that instability, and
+it is worth running on any gain measured from a subsample.
 
 ## 15. The forecast is not a time-of-day artefact
 
