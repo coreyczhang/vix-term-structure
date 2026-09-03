@@ -23,7 +23,7 @@ Six scripts produce the headline results.
 | `execution_value.py` | What is that forecast worth? | Trading only in calm windows cuts volatility traded through by 29% |
 | `impact_bps.py` | In basis points? | About 0.8 bps a window, and only for small parent orders |
 | `spread_long_window.py` | Does the VIX calendar spread beat a naked short, 2013 to 2026? | Not on Sharpe (0.51 vs 0.50). It carries 13% of the crash exposure |
-| `vol_shape_shared.py` | Does extending HAR's ladder past 10s help? | Yes, +0.037 R2 over the full adopted block, 27 of 27 sessions. Provisional, see HFT_REPORT limitation 4 |
+| `vol_shape_shared.py` | Does extending HAR's ladder past 10s help? | Yes, +0.037 R2 over the full adopted block, 27 of 27 sessions. Stable across two densities and two opening filters |
 | `ratio_roll_optimum.py` | What hedge ratio, refreshed how often, net of costs? | Direct regression at k about 1.9, refreshed on the roll date |
 
 ## Intraday: does order flow forecast volatility

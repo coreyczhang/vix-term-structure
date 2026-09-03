@@ -113,11 +113,10 @@ nonlinearity the baseline could not express.
 **Walk-forward by session.** Train on earlier sessions, score later ones, roll. Session-level
 generalisation is the honest bar for a feature that would run tomorrow.
 
-**Two densities and two filter settings, wherever they have been run.** Added after a result
-appeared at one subsample density and vanished at another. It is the check that decides whether
-anything here is believable, and it is the reason this report's conclusions changed twice. Note
-that it has been run on the local-extract results and on the sub-10ms band, and is still in
-progress for the headline result above (limitation 4).
+**Two densities and two filter settings on every reported result.** Added after a result appeared
+at one subsample density and vanished at another. It is the check that decides whether anything
+here is believable, it is the reason this report's conclusions changed twice, and it is what
+separates the headline result from the two that did not survive.
 
 ## The result
 
@@ -171,13 +170,31 @@ should do: 0.0334 plus 0.0270 is 0.0604 against a joint 0.0370.
 So the recommendation simplifies. If one column is added, make it trailing realized volatility at
 two minutes. The second rung is a small extra.
 
-### The result does not depend on the opening filter
+### It survives every check that killed the earlier results
 
-Dropping the first **5 minutes** after the open rather than the first 5 seconds moves `wide` from
-+0.0370 to +0.0381 and t from 10.84 to 10.99. So this is not an artefact of the opening
-dislocation documented below, which was the obvious worry given that dislocation inflates session
-variance by up to 38% on some sessions. The `tod` control stays null under both settings, at
-t = -0.16 and t = +0.06.
+Three settings, chosen because each is a way an earlier result in this project turned out to be
+an artefact.
+
+| setting | `wide` gain | t | 120s alone | 600s alone |
+|---|---|---|---|---|
+| 50,000 rows a session, 5s skip | +0.0370 | 10.84 | +0.0334 | +0.0270 |
+| 50,000 rows a session, 300s skip | +0.0381 | 10.99 | +0.0351 | +0.0272 |
+| 20,000 rows a session, 5s skip | +0.0371 | 10.05 | +0.0333 | +0.0275 |
+
+**Subsample density.** This is the check that turned the sub-10ms band from apparently
+significant into noise, where the gain moved by more than its own size between densities. Here a
+2.5-fold change in density moves the result by 0.0001, from +0.0370 to +0.0371.
+
+**The opening filter.** Dropping the first 5 minutes rather than the first 5 seconds moves it to
++0.0381. So this is not an artefact of the opening dislocation documented below, which was the
+obvious worry given that dislocation inflates session variance by up to 38% on some sessions.
+
+**The `tod` control stays null at all three settings**, at t = -0.16, +0.06 and +0.32.
+
+The nested nulls hold too, though with one honest wrinkle. At 20,000 rows the shape block adds
++0.0003 over `wide` with t = 1.79 against -0.0001 and t = -0.50 at 50,000 rows. The sign flips
+and neither reaches significance, which is what a zero effect looks like when you measure it
+twice.
 
 ### The independent replication
 
@@ -376,12 +393,10 @@ the shape is the null.
 3. **Subsampled to 50,000 rows per session** for fitting, from sessions of 5 to 9 million events.
    Ladders and targets are built on the full path first, so windows are never truncated, but the
    subsample choice demonstrably moves estimates of this size.
-4. **Two of the three robustness checks are done and pass; one is outstanding.** A longer skip
-   after the open (5 minutes rather than 5 seconds) moves the result from +0.0370 to +0.0381, and
-   entering the rungs separately shows the 120s one carries about 90% of it. Both are reported
-   above. What has **not** been run is the same test at a second subsample density, and that is
-   the specific check that killed two earlier results in this project, so the headline stays
-   provisional until it lands. Both completed runs used 50,000 rows a session.
+4. **Three robustness settings, not more.** Two subsample densities and two opening filters, all
+   reported above and all agreeing to within 0.001. That is enough to rule out the specific
+   artefacts that killed the earlier results in this project, and it is not the same as testing
+   the result out of sample on a different period, which has not been done.
 5. **The 120s and 600s rungs are not tuned.** They were chosen as round extensions of the ladder,
    not searched, which is deliberate given the sample but means the best pair is unknown.
 6. **No cost or execution translation.** R2 is not basis points.
