@@ -1,11 +1,12 @@
-"""Does the shape of the realized-vol curve add over its levels? Tested on 522 sessions.
+"""Does the shape of the realized-vol curve add over its levels? Tested on 430 sessions.
 
 The same question as vol_term_structure_es.py, on a dataset that can actually answer it.
 
 That script ran on a 14-session copy of the message-by-message store and could not resolve
 anything: every candidate gain moved by more than its own size when the subsample density
 changed, because 5M events a session had to be thinned to fit a model. The shared 1-second BBO
-store removes both problems at once. There are 522 sessions instead of 14, and a session is
+store removes both problems at once. The store holds 522 daily files of which 430 are usable,
+against 14 sessions in the local extract, and a session is
 about 23,400 one-second rows, so the model sees every row and nothing is subsampled.
 
 Two things are given up by moving to 1-second sampling and both are worth stating. There is no

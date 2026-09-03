@@ -23,8 +23,8 @@ against the adopted block, both looked strong (+0.0249 and +0.0321). Measured ag
 raw long rungs, both add **nothing**: t = -0.50 and t = 0.14. Each was an indirect way of
 smuggling in trailing volatility past 10 seconds, and the direct way is better.
 
-**Independently replicated.** On 522 sessions of 1-second data, where the baseline ladder already
-ran out to 30 minutes, the shape reduction was worth +0.0007. That near-null was not a weak-data
+**Independently replicated.** On 430 usable sessions of 1-second data, 370 of them scored, where
+the baseline ladder already ran out to 30 minutes, the shape reduction was worth +0.0007. That near-null was not a weak-data
 result; it was the same answer reached from the other direction.
 
 **Three data problems.**
@@ -113,9 +113,11 @@ nonlinearity the baseline could not express.
 **Walk-forward by session.** Train on earlier sessions, score later ones, roll. Session-level
 generalisation is the honest bar for a feature that would run tomorrow.
 
-**Two densities and two filter settings on every result.** Added after a result appeared at one
-subsample density and vanished at another. This is the check that decides whether anything here
-is believable, and it is the reason the report's conclusions changed twice.
+**Two densities and two filter settings, wherever they have been run.** Added after a result
+appeared at one subsample density and vanished at another. It is the check that decides whether
+anything here is believable, and it is the reason this report's conclusions changed twice. Note
+that it has been run on the local-extract results and on the sub-10ms band, and is still in
+progress for the headline result above (limitation 4).
 
 ## The result
 
@@ -349,11 +351,17 @@ the shape is the null.
 3. **Subsampled to 50,000 rows per session** for fitting, from sessions of 5 to 9 million events.
    Ladders and targets are built on the full path first, so windows are never truncated, but the
    subsample choice demonstrably moves estimates of this size.
-4. **The 120s and 600s rungs are not tuned.** They were chosen as round extensions of the ladder,
+4. **The headline +0.0370 has not yet had the density and filter checks that this report
+   otherwise insists on.** It comes from one run at one subsample density with one filter setting.
+   Two earlier results in this project looked at least as strong and did not survive that check,
+   so it should be treated as provisional until three things are run: the same test at a second
+   density, with a longer skip after the open, and with the 120s and 600s rungs entered
+   separately to see whether one of them carries the whole effect. Those are in progress.
+5. **The 120s and 600s rungs are not tuned.** They were chosen as round extensions of the ladder,
    not searched, which is deliberate given the sample but means the best pair is unknown.
-5. **No cost or execution translation.** R2 is not basis points.
-6. **The target is log realized volatility throughout,** so nothing here speaks to direction.
-7. **The opening filter drops 5 seconds,** chosen because the dislocation sits inside the first
+6. **No cost or execution translation.** R2 is not basis points.
+7. **The target is log realized volatility throughout,** so nothing here speaks to direction.
+8. **The opening filter drops 5 seconds,** chosen because the dislocation sits inside the first
    one. A size-based filter on the BBO would target the cause more directly and is untested.
 
 ## Reproduce
