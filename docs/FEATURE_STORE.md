@@ -233,8 +233,8 @@ maximum error of 1.9e-05 against realized-vol values around 1.8e-04, so roughly 
 affected rows. The index-bounded version agrees with a brute-force sum to 3.0e-16, which is
 machine precision.
 
-`src/ofv/vol_curve.py` bounds by index. This is worth checking in anything else that builds a
-window from raw timestamps.
+`src/ofv/vol_curve.py` bounds by index. Verify the same in anything else building a window from
+raw timestamps.
 
 ## Column selection
 
@@ -250,7 +250,7 @@ Then drop the nine metadata and price-state columns (`ts_event_utc`, `ts_recv_ut
 set, and the constants (`front_month`, `packet_number`, and `session`, which takes three values
 but is effectively constant within RTH).
 
-Two checks worth keeping in any feature script, both cheap:
+Two cheap checks for any feature script:
 
 1. **Correlate every candidate against the target at the matched horizon before fitting
    anything.** Anything above about 0.9 is the target wearing a different name.
