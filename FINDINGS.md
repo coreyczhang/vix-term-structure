@@ -7,7 +7,7 @@ block is kept as FLOW_LEGACY15 for the ablation.
 Summary: the volatility forecast is strong and usable, and the order-flow block adds a real gain
 at the short horizons, clean out to 10s with the curated feature set.
 
-## 1. The forecast works
+## 1. Forecast performance
 
 `scripts/robustness.py --days 14`
 
@@ -22,7 +22,7 @@ The AUC is the number that matters. Sorting the next window as calm or busy hits
 which is enough to act on for sizing and execution timing. Compare this to the direction project,
 where R2 was near 0.05 to 0.14 and nothing beat the current features.
 
-## 2. Order flow adds a little
+## 2. Order-flow contribution
 
 Flow gain = HAR+flow minus HAR, same model. ΔAUC is the same gain on the calm-vs-busy call.
 folds+ is the share of the 13 folds where the gain is positive.
@@ -57,7 +57,7 @@ not a tighter spread. With the curated block, order flow now picks meaningfully 
 than HAR alone, and that edge clears zero (the flow model trades through less realized vol than
 the HAR model, band above zero).
 
-## 4. Market-regime typing adds nothing
+## 4. Market-regime typing
 
 `scripts/regime_test.py --days 14 --k 4`. Cluster the market state into 4 regimes on the train
 days, add the regime label to the model, and compare.
@@ -79,7 +79,7 @@ about 3% (7.2e-04). So market types exist and can be named. They just do not hel
 beyond what the features already carry. This is the market-typing analog of poker opponent
 typing: useful for description, not for accuracy.
 
-## 5. Day-to-day stability
+## 5. Session-to-session stability
 
 `scripts/robustness_stability.py --days 14`. Per test day, not just the mean. Two different
 things vary, and separating them matters.
@@ -113,7 +113,7 @@ to 0.95, in or above the April range) and weaker on 2026-05-13 (0.72 to 0.79, on
 that may be a partial day). The curated block's out-of-month flow gain is in section 8. A real
 cross-regime verdict still needs more May days generated.
 
-## 6. Cross-asset VIX adds nothing on this window
+## 6. Cross-asset VIX
 
 `scripts/peer_vol_es.py` and `scripts/peer_flow_vol_es.py --days 14`. The 30-day constant-maturity
 VIX (front and next VX futures, blended in variance space) and front-month VX order flow, as-of
@@ -137,10 +137,10 @@ Caveats, as caveats not escape hatches: 14 calm days (VIX 20 to 24); a vol spike
 differently, and horizons beyond a minute are untested. Three honest forms are enough to call it
 here rather than grind feature variants until one clears zero.
 
-## 7. Which feature families help
+## 7. Feature families
 
-`scripts/flow_families_es.py --days 14`. We had used about 15 of the store's ~300 columns. This
-groups the backward features into families, adds each to HAR with the same model, and reports the
+`scripts/flow_families_es.py --days 14`. About 15 of the store's ~300 columns were in use at this
+point. This groups the backward features into families, adds each to HAR with the same model, and reports the
 marginal R2 over HAR at 1s and 10s, 2-SEM across folds. It shows which kinds of flow carry
 volatility information.
 
@@ -170,7 +170,7 @@ Three things to take from it:
 So the useful block is HAR plus queue, trade flow, and order events, not the level-like MSP
 features. Watch any slow, level-like feature for the same extrapolation trap.
 
-## 8. A curated block beats the 15-feature one
+## 8. Curated feature block
 
 `scripts/curated_block_es.py --days 14`. Following the family scan, this compares the block used
 so far (current15) against curated blocks that drop the harmful MSP features. Gain over HAR, same
@@ -199,7 +199,7 @@ day-and-horizon cells, clearly at 10s on 2026-05-13 (R2 +0.11 vs +0.04, AUC +0.0
 one exception is 2026-05-11 at 10s, where the 15-feature block had the better AUC. Two May days, so
 directional, but it points the right way rather than looking like April overfitting.
 
-## 9. Direction is statistically real, but not tradable alpha
+## 9. Directional predictability
 
 `scripts/directional_es.py` and `scripts/directional_alpha.py --days 14`. A separate question from
 volatility: do the directional flow features (OFI, signed volume, imbalance, microprice) predict
@@ -227,7 +227,7 @@ direction is the known microprice and imbalance leads-mid effect: real, but sub-
 monetizable by crossing it. This confirms the earlier direction null, now with a cost test. The
 alpha here is execution timing and sizing off the volatility forecast, not a directional bet.
 
-## 10. Timing risk vs market impact, in basis points
+## 10. Timing risk against market impact
 
 `scripts/impact_bps.py --days 14`, 10s horizon. This turns the 29% into cost, and splits it into
 the two things execution pays for.
@@ -261,7 +261,7 @@ Caveats: 14 calm days, a seconds horizon, a 1s trade-volume proxy for liquidity,
 impact parameters. The ratio is parameter-free; the absolute bps are not. Real fills or a
 desk-calibrated impact model would turn this from an estimate into booked basis points.
 
-## 11. When does vol targeting beat fixed sizing, and how to sustain it
+## 11. Volatility targeting against fixed sizing
 
 `scripts/vol_target_conditions.py`, equity index futures daily 2010-2026 (ES, plus NQ and RTY for
 breadth). Sharpe is scale-invariant, so "beats fixed at the same average risk" means simply higher
@@ -323,10 +323,10 @@ via the leverage effect (Moreira & Muir 2017, JF 72(4); Harvey et al. 2018, JPM 
 gains are regime-dependent and fragile out of sample (Cederburg et al. 2020, JFE), and conditional
 targeting is the documented fix.
 
-## 12. Execution simulator on the real book
+## 12. Execution simulation
 
 `scripts/exec_sim.py`, one RTH session of the ES front-month 10-level book (databento mbp-10,
-2026-05-14). We replay the book and execute one parent BUY two ways, both POV-sized (child ~ a share
+2026-05-14). The book is replayed and one parent BUY executed two ways, both POV-sized (child ~ a share
 of each one-minute window's volume): uniform across all windows, vs tilted into the forecast-calm
 third (a causal HAR-style vol forecast standing in for the full model). Each child walks the real
 ask book, so its fill price reflects the spread and depth actually there; impact = fill VWAP vs the
@@ -356,7 +356,7 @@ not the decimals.
 Sections 13 to 15 cover the order-book feature research. `docs/HFT_REPORT.md` is the standalone
 report on that work, with the design choices and the reasoning behind them.
 
-## 13. The feature store holds 143 forward-looking columns, three of them badly named
+## 13. Forward-looking columns in the feature store
 
 `docs/FEATURE_STORE.md`. An audit of all 311 columns before extending the feature set. 143 are
 forward-looking, so they are targets and never predictors. Eight families are obvious from the
@@ -395,7 +395,7 @@ comparing timestamps quietly admits same-nanosecond events from later in the str
 event index instead changes realized vol by up to 10% on affected rows, and the index-bounded
 version agrees with a brute-force sum to 3e-16.
 
-## 14. HAR's ladder is too short, and that is the whole finding
+## 14. Ladder length
 
 `scripts/vol_shape_shared.py`, with `docs/HFT_REPORT.md` for the full report. The store's HAR
 ladder stops at `realized_vol_10s`. Adding trailing realized vol at 120s and 600s, on 41 clean
@@ -433,9 +433,9 @@ economically nil. Two datasets with opposite baselines, one conclusion. A block 
 and spread state came out negative at every horizon there, most likely the level-extrapolation
 trap of sections 7 and 8.
 
-**Withdrawn from an earlier version of this section.** It reported that no feature effect was
-resolvable at all, which was true of the contaminated local extract and false of the data. And it
-used `wide` as a control showing the information was in the shape rather than in more levels,
+**Superseded.** An earlier version of this section reported that no feature effect was resolvable,
+which held for the contaminated local extract and not for the data. It also used `wide` as a
+control showing the information lay in the shape rather than in additional levels,
 which was backwards: on clean data `wide` is the result and the shape is the null. Both errors
 came from the extract described in section 13.
 
@@ -445,7 +445,7 @@ with t swinging 1.30, 2.57, 4.02, 1.85, and a different grid at the same nominal
 it by nearly a factor of two. `scripts/fast_band_es.py --ladder` reproduces that instability
 and applies to any gain measured from a subsample.
 
-## 15. The forecast is not a time-of-day artefact
+## 15. Time-of-day control
 
 The first question anyone will ask about an intraday volatility forecast is whether it beats a
 clock. Asked directly, as levels rather than gains, over the same 13 walk-forward days:

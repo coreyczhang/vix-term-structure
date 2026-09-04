@@ -1,7 +1,7 @@
 # Working note: setting the hedge ratio
 
-Internal note on how much of the long leg to hold against a short front VIX position, what
-determines it, and what does not. Written up as I went, so the failed tests are here too.
+How much of the long leg to hold against a short front VIX position, what determines it, and what
+does not. Negative results are included.
 
 Sample is VXX against VXZ, 2018 to 2026, 2,136 daily observations. The futures version of the same
 question is in `docs/TERM_STRUCTURE.md`. Everything reproduces with
@@ -104,16 +104,15 @@ two days the intuitive rule wins, at five they are tied. The tilted version sits
 every lag, which is the baseline. **There is no VRP effect here; the apparent one was a
 lag-selection artefact.**
 
-The two lessons I am taking from it. Any result that depends on a one-day timing choice is noise,
-and the check is cheap: vary the lag and see whether the sign survives. And the in-sample bucket
-sort was misleading in exactly the way it is supposed to be, so it should not have raised my
-confidence at all before the prospective test.
+Two conclusions. A result depending on a one-day timing choice is noise, and the diagnostic is
+cheap: vary the lag and check whether the sign survives. And the in-sample bucket sort was
+misleading in the way in-sample sorts are, so it should not have raised confidence ahead of the
+prospective test.
 
 ## Transaction costs
 
-This corrects an earlier claim. I first measured turnover as changes in the ratio only, concluded
-costs were negligible, and that was wrong: it ignored the monthly roll of the whole book, which is
-the bulk of the trading.
+Turnover comprises changes in the ratio plus the monthly roll of the whole book, 1 + k units. The
+roll dominates. An earlier calculation counted ratio changes alone and understated costs.
 
 Counting both the ratio changes and rolling 1 + k units every month:
 
@@ -200,9 +199,9 @@ borrow argues for a larger one.
 12. **Eight years and five volatility spikes.** Enough to see the shape of the exposure, not enough
     to size the tail.
 
-The two I would fix first are borrow, because it is real money and the section above shows it is
-manageable but not negligible, and next-open execution, because it is a cheap check that has been
-done for the futures leg and not for this one.
+Borrow and next-open execution are the two to address first. Borrow is real money and the section
+above shows it is manageable but not negligible. Next-open execution is a cheap check already run
+on the futures leg and not on this one.
 
 ## When to recalculate
 

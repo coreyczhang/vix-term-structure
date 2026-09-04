@@ -26,7 +26,7 @@ Six scripts produce the headline results.
 | `vol_shape_shared.py` | Does extending HAR's ladder past 10s help? | Yes, +0.037 R2 over the full adopted block, 27 of 27 sessions. Stable across two densities and two opening filters |
 | `ratio_roll_optimum.py` | What hedge ratio, refreshed how often, net of costs? | Direct regression at k about 1.9, refreshed on the roll date |
 
-## Intraday: does order flow forecast volatility
+## Intraday: volatility forecasting
 
 | script | question |
 |---|---|
@@ -50,7 +50,7 @@ The newer lane, and the one with the data-quality findings. See `docs/HFT_REPORT
 | `vol_term_structure_es.py` | The first version, on 14 sessions of a contaminated local extract. Kept because the density and filter checks in it are what found the contamination |
 | `fast_band_es.py` | Do the store's untested sub-10ms columns add anything (**not measurable**, and `--ladder` shows why) |
 
-## Intraday: direction, and why it is not tradable
+## Intraday: directional predictability
 
 | script | question |
 |---|---|

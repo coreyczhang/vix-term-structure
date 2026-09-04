@@ -16,7 +16,8 @@ plain language, from order book and mid through to Holm correction and crash bet
 
 ## The intraday forecaster
 
-I predict volatility over the next 1, 5, 10, and 30 seconds from the order book, comparing two models:
+The model predicts volatility over the next 1, 5, 10 and 30 seconds from the order book, against two
+benchmarks:
 **HAR** (the standard way to predict volatility from recent volatility, the benchmark) and HAR plus
 order-flow features. The question is whether order flow helps.
 
