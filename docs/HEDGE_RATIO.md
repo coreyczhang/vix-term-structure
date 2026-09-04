@@ -248,10 +248,28 @@ A no-trade band is the standard answer to turnover, and here it makes things wor
 | band 25% | 48.6 | +0.85 | +0.70 | +0.34 | -0.42 |
 | band 50% | 51.8 | +0.68 | +0.55 | +0.25 | -0.59 |
 
-Turnover **rises** as the band widens, which is the tell. Turnover is dominated by the monthly
-roll of **1 + k units**, and that scales with the *level* of k being held, not with how often k
-changes. A wide band parks k at a higher value, so every roll costs more. Banding optimises the
-small term and worsens the large one.
+Turnover **rises** as the band widens. Decomposing it into its two parts shows why.
+
+| refresh | mean k held | ratio-change units/yr | roll units/yr | total | updates/yr |
+|---|---|---|---|---|---|
+| daily | 2.72 | 2.8 | 45.4 | 48.2 | 1872 |
+| weekly | 2.72 | 2.1 | 45.5 | 47.6 | 389 |
+| monthly | 2.72 | 1.7 | 44.8 | 46.5 | 90 |
+| band 10% | 2.73 | 1.5 | 45.6 | 47.1 | 27 |
+| band 25% | 2.91 | 1.0 | 47.6 | 48.6 | 7 |
+| band 50% | 3.15 | 1.0 | 50.8 | 51.8 | 4 |
+
+The monthly roll of 1 + k units is 94% of turnover (45 of 48 units a year). Ratio adjustment is
+the remaining 6%.
+
+The band works on the term it targets: adjustment trading falls from 2.8 to 1.0 units a year and
+updates from 1,872 to 4. It also changes the ratio actually carried. The target is right-skewed,
+so a wide band follows an upward spike and then holds there, since returning requires drift back
+across the full band. Mean held k rises from 2.72 to 3.15, the position is larger, and roll
+turnover rises from 45.4 to 50.8 units a year.
+
+The band saves 1.8 units a year and costs 5.4. Banding optimises the small term and worsens the
+large one.
 
 That also explains why the refresh cadence barely matters. Roll date still wins, confirming the
 section above, but by 0.06 of Sharpe, and because it trades marginally less rather than because
