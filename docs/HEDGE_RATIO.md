@@ -307,8 +307,24 @@ and 50bp**, so the cost assumption moves the level but not which configurations 
 Among fixed ratios ranked on Sharpe alone the optimum does move with cost (k = 2.0 best at 5bp, k = 1.0 at 50bp), which is the earlier result in the transaction
 cost section. It does not survive as a design conclusion once crash beta is on the second axis.
 
-One clean reference point fell out. The fixed-ratio crash betas run +0.67, +0.25, -0.03, -0.29
-and -0.59 at k = 1.0, 1.5, 2.0, 2.7 and 4.0, so **k of about 2.0 is the crash-neutral ratio.**
+Crash exposure falls monotonically with k. Fixed-ratio crash betas run +0.67, +0.25, -0.03, -0.29
+and -0.59 at k = 1.0, 1.5, 2.0, 2.7 and 4.0, and the interpolated zero crossing is k = 1.94.
+
+That crossing is not usable as a reference point. Block-bootstrapped 95% intervals contain zero
+for every k from 1.50 to 3.00:
+
+| k | crash beta | 95% interval |
+|---|---|---|
+| 1.00 | +0.67 | [+0.13, +1.34] |
+| 1.50 | +0.25 | [-0.19, +0.80] |
+| 2.00 | -0.03 | [-0.39, +0.53] |
+| 2.70 | -0.29 | [-0.54, +0.14] |
+| 3.00 | -0.38 | [-0.63, +0.03] |
+| 4.00 | -0.59 | [-0.82, -0.20] |
+
+Only k = 1.0 and k = 4.0 are distinguishable from crash-neutral. The crash-neutral ratio lies
+somewhere between roughly 1.5 and 3.0, which is the same limitation as the crash-beta intervals in
+`TERM_STRUCTURE.md`: the statistic is estimated on a small number of crash days.
 
 ### VRP as a cost budget
 
