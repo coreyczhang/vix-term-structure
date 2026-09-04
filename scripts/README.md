@@ -92,7 +92,7 @@ The newer lane, and the one with the data-quality findings. See `docs/HFT_REPORT
 
 ## VIX term structure: ruled out
 
-Each of these looked good at some stage and did not survive. That is the point of keeping them.
+Each looked viable at some stage and did not survive.
 
 | script | what died, and how |
 |---|---|

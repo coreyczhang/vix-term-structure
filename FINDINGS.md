@@ -378,8 +378,8 @@ same nine plus the matched forward column:
 | size of the next 10s move, R2 | +0.2715 | +1.0000 |
 
 An 88.7% hit rate that would survive a walk-forward and a cross-validation, produced entirely by
-one misleading column name. It is worth noting that the honest direction result in section 9 is
-also near 88%, so the two are easy to confuse.
+one misleading column name. The genuine direction result in section 9 is also near 88%, so the
+two are easily confused.
 
 **Nothing in this repo was affected.** All 85 columns in `src/ofv/families.py` are backward,
 `src/ofv/features.py` builds its target from the raw mid path rather than the store's `fwd_*`
@@ -442,8 +442,8 @@ came from the extract described in section 13.
 **Also not established:** the store's untested sub-10ms columns. On the contaminated extract the
 gain ran +0.0037, +0.0040, +0.0051, +0.0034 at 8,000 / 15,000 / 30,000 / 60,000 rows a session,
 with t swinging 1.30, 2.57, 4.02, 1.85, and a different grid at the same nominal density changed
-it by nearly a factor of two. `scripts/fast_band_es.py --ladder` reproduces that instability, and
-it is worth running on any gain measured from a subsample.
+it by nearly a factor of two. `scripts/fast_band_es.py --ladder` reproduces that instability
+and applies to any gain measured from a subsample.
 
 ## 15. The forecast is not a time-of-day artefact
 

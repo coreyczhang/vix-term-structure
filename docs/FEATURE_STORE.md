@@ -12,7 +12,7 @@ Nothing here is a criticism of the store. It was built to hold both the inputs a
 which is the right design. The problem is only that the column names do not mark the boundary,
 and the boundary is not where you would guess.
 
-## The count
+## Column census
 
 | group | columns | use |
 |---|---|---|
@@ -24,7 +24,7 @@ and the boundary is not where you would guess.
 Of the 159 legitimate predictors, 85 are already in the named families in
 `src/ofv/families.py`. The other 74 were untested until `scripts/fast_band_es.py`.
 
-## The trap
+## Misnamed forward columns
 
 The forward columns share one horizon grid: 1ms, 3ms, 10ms, 100ms, 300ms, 1s, 3s, 10s, 30s,
 45s, 60s. Thirteen families sit on that grid, at 11 columns each, which is where the 143 comes
@@ -61,7 +61,7 @@ move's +2.416e-06 and 1.019e-04. It is the same series.
 For contrast, on the same rows a genuinely trailing feature looks nothing like this:
 `ofi_1s` against `mid_ret_1s` is -0.04.
 
-## What the leak buys you
+## Effect of the leak
 
 One day, 5.2M rows, train on the first 60% and test on the last 40%. Nine legitimate book and
 flow features, then the same nine plus the matched-horizon forward column:
@@ -78,7 +78,7 @@ watch: 88.7% out of sample, on a proper time split, with no obvious sign of anyt
 would survive a walk-forward. It would survive a cross-validation. It is entirely an artefact of
 one column name.
 
-## Two other columns that will waste your time
+## Unusable column groups
 
 **The `cross_*` families are empty.** All 16 columns (`cross_mid_ret_p1_*`,
 `cross_mid_ret_p2_*`, `cross_micro_ret_p1_*`, `cross_micro_ret_p2_*`) are 100% null on every day
@@ -92,7 +92,7 @@ peer series from separate aligned pulls.
 split on them and then fail out of sample. `FINDINGS.md` sections 7 and 8 record dropping them
 from the adopted block; the scale is the reason.
 
-## Was anything in this repo already affected?
+## Exposure of existing work
 
 Audited, and no. The separation was handled correctly before this note existed:
 
@@ -104,17 +104,15 @@ Audited, and no. The separation was handled correctly before this note existed:
 - `scripts/directional_es.py` and `scripts/directional_alpha.py` use `mid_ret_*` and
   `signed_ticks_*` as `TARGETS`. That is the correct use of those columns.
 
-So the intraday results in `FINDINGS.md` stand. The `~88%` direction figure in the README is a
-real prediction of a forward column from backward features, not a leak, which is worth stating
-plainly because the number happens to be close to what the leak produces.
+The intraday results in `FINDINGS.md` stand. The `~88%` direction figure in the README is a real
+prediction of a forward column from backward features, not a leak, though it sits close to what
+the leak produces.
 
-## Two separate variance problems, in two different stores
+## Variance contamination
 
-Corrected after the fact. This was first written up as one problem and as a property of the
-feature store generally. It is two problems, and only the second is in the store other people
-read. The measurements were right and the scope was wrong.
+Two problems, not one. Only the second is present in the maintained store.
 
-### One: the local extract carries stale rows
+### Local extract: stale rows
 
 `\\htaanas02\volume1\flashdata\czhang\features\ES-2026-04-full` is a stale partial build,
 311 columns against the maintained store's 524. Its 2026-04-16 file contains **602 rows stamped
@@ -139,16 +137,14 @@ second is exact:
 df = df[df["ts_recv_utc"] % 1_000_000_000 != 0]        # matches exactly the 602 rows
 ```
 
-It is not one bad session. Across the extract's 14 usable sessions, **10 carry stray rows** and
+Across the extract's 14 usable sessions, **10 carry stray rows** and
 **11 have a handful of rows accounting for over 20% of session variance**, with a median top-ten
 share of **38.0%**.
 
-The conclusion is to stop using this copy. The maintained store has 41 usable sessions against
-14, 524 columns against 311, and **zero stray rows**.
+The maintained store has 41 usable sessions against 14, 524 columns against 311, and zero stray
+rows.
 
-### Two: the opening instant, which is in the shared store
-
-This one affects other people's work.
+### Maintained store: opening dislocation
 
 Filtering on the RTH flags admits rows in the opening instant where the book is not a market. On
 2026-05-06 at **08:30:00.001033**, the bid momentarily shows 7229.25 against an ask of 7331.25, a
@@ -170,7 +166,7 @@ session's measured variance.
 Five of 41 shared-store sessions, so roughly 12%, have a top-ten share above 20%. The median is
 0.9%.
 
-### Why the second one matters beyond this project
+### Scope
 
 `realized_vol_*` is computed from this mid and is what HAR uses, and the forward realized-vol
 target is built from the same mid. So the contamination sits in the baseline and in the target,
@@ -192,7 +188,7 @@ ticks and 70 bp at packet frequency. Anyone working from 1-second or coarser dat
 this, which is probably why it has gone unnoticed, and it means only MBO-resolution work needs to
 care.
 
-### The fixes
+### Filters
 
 ```python
 rth = (df["seconds_since_rth_open"] >= 5) & (df["seconds_until_rth_close"] > 0)   # skip the open
@@ -204,11 +200,11 @@ rth &= df["spread_ticks"] <= 4                                                  
 of the second problem more directly than a spread filter, since the underlying issue is an empty
 book, and that is untested.
 
-The general lesson survives both corrections: realized variance is a sum of squares, so a single
-bad print can be nearly the whole session. The check is cheap. Look at what share of a session's
-RV comes from its ten largest returns, and treat anything above a few percent as a problem.
+Realized variance is a sum of squares, so a single bad print can dominate a session. Diagnostic:
+the share of a session's RV contributed by its ten largest returns. Above a few percent indicates
+a problem.
 
-## Tied timestamps make "backward-looking" ambiguous
+## Timestamp ties
 
 `ts_event_utc` is not a unique key. On 2026-04-07, 18.8% of RTH rows share a timestamp with
 another row. These are intra-file ties, several events stamped to the same nanosecond, not
@@ -240,7 +236,7 @@ machine precision.
 `src/ofv/vol_curve.py` bounds by index. This is worth checking in anything else that builds a
 window from raw timestamps.
 
-## The safe way to read the store
+## Column selection
 
 Exclude by prefix, not by inspection:
 
@@ -260,7 +256,7 @@ Two checks worth keeping in any feature script, both cheap:
    anything.** Anything above about 0.9 is the target wearing a different name.
 2. **Look at the standard deviation.** Anything at 1e8 is a level, not a feature.
 
-## Reproduce
+## Reproduction
 
 ```
 uv run python scripts/fast_band_es.py          # the untested families, with the exclusion applied

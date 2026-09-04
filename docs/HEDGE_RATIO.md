@@ -7,7 +7,7 @@ Sample is VXX against VXZ, 2018 to 2026, 2,136 daily observations. The futures v
 question is in `docs/TERM_STRUCTURE.md`. Everything reproduces with
 `uv run python scripts/shock_hedge.py`.
 
-## What the ratio is
+## The ratio
 
 Short 1 unit of the front, long k units of a later maturity. When VIX moves by x, the front moves
 by beta_front times x and the later leg by beta_later times x, so the profit and loss from that
@@ -27,10 +27,10 @@ legs decay, at different speeds. The front sits on the steep part of the curve a
 later leg sits on the flat part and bleeds slowly. Short the fast one, own the slow one, keep the
 difference.
 
-## What the position actually is
+## The position
 
-Worth stating because it explains several of the negative results below. Short front against long
-later month is a position in the **slope**. At k = 1 the profit and loss correlates 0.940 with the
+This explains several of the negative results below. Short front against long later month is a
+position in the **slope**. At k = 1 the profit and loss correlates 0.940 with the
 change in the front-to-second slope on non-roll days.
 
 So the slope is the axis the trade sits on, not an input for sizing it. That is consistent with the
@@ -48,7 +48,7 @@ below.
 | curve slope | a steep curve means the shock hits the front harder | -0.07 | **fails** |
 | front days to expiry | the front should get more sensitive as it ages | +0.00 | **fails** |
 
-## What works: the shock beta
+## Shock beta
 
 | sizing of the long leg | Sharpe | worst day | max drawdown | crash beta |
 |---|---|---|---|---|
@@ -75,9 +75,7 @@ the two estimates correlate -0.42, so they are not the same quantity: the quotie
 VIX-driven part of each leg's move, the direct regression uses all of their co-movement. Open
 question which is right.
 
-## What does not work: VRP as a tilt
-
-This one nearly went in as a positive result, so the process is worth recording.
+## VRP as a tilt
 
 VRP does not correlate with the shock-beta ratio (+0.01), so it is not a substitute for it. But
 sorted into buckets the best fixed ratio does appear to depend on it: with a thin premium k = 1 is
@@ -163,8 +161,6 @@ borrow argues for a larger one.
 
 ## Assumptions
 
-Listed because several of them matter and none is tested above.
-
 **Priced but not modelled**
 
 1. **Borrow on the short leg.** Quantified in the section above but not applied to the headline
@@ -232,14 +228,14 @@ updates by letting the hedge go stale and get worse as the band widens.
 The choice that actually matters is whether to recalculate at all. A fixed 2.5 gives 0.59 against
 roughly 1.0 for any updating rule.
 
-## Choosing the ratio and the refresh together
+## Joint choice of ratio and refresh
 
 `scripts/ratio_roll_optimum.py`. The sections above answer these one at a time: what ratio, and
 separately how often to refresh it. That is the wrong shape for the question. The two choices
 interact through exactly one channel, turnover, and turnover is the only way costs enter. So this
 searches them jointly, over VXX/VXZ from January 2018 to August 2026.
 
-### The band fails, and the reason is structural
+### No-trade bands
 
 A no-trade band is the standard answer to turnover, and here it makes things worse.
 
@@ -262,7 +258,7 @@ That also explains why the refresh cadence barely matters. Roll date still wins,
 section above, but by 0.06 of Sharpe, and because it trades marginally less rather than because
 it tracks better.
 
-### The estimator choice dominates both
+### Estimator choice
 
 | ratio | k | turn/yr | gross | 15bp | 50bp | crash beta |
 |---|---|---|---|---|---|---|
@@ -273,7 +269,7 @@ Direct regression wins on Sharpe and on turnover; the shock beta buys more crash
 the open question of which estimator is right narrows to which of the two you are buying, rather
 than one being simply better.
 
-### The frontier, and what is stable about it
+### The frontier
 
 Maximising net Sharpe on its own shrinks the hedge, which gives up the protection the structure
 exists for. So the useful output is the frontier: nothing on it beats another entry on both net
@@ -291,14 +287,13 @@ Sharpe and crash beta. At 15bp:
 
 Roughly 0.4 of crash beta costs about 0.65 of Sharpe. **Frontier membership is identical at 5, 15
 and 50bp**, so the cost assumption moves the level but not which configurations are efficient.
-That is worth knowing, because among fixed ratios ranked on Sharpe alone the optimum does move
-with cost (k = 2.0 best at 5bp, k = 1.0 at 50bp), which is the earlier result in the transaction
+Among fixed ratios ranked on Sharpe alone the optimum does move with cost (k = 2.0 best at 5bp, k = 1.0 at 50bp), which is the earlier result in the transaction
 cost section. It does not survive as a design conclusion once crash beta is on the second axis.
 
 One clean reference point fell out. The fixed-ratio crash betas run +0.67, +0.25, -0.03, -0.29
 and -0.59 at k = 1.0, 1.5, 2.0, 2.7 and 4.0, so **k of about 2.0 is the crash-neutral ratio.**
 
-### Where VRP comes in
+### VRP as a cost budget
 
 Not as a signal. The section above showed that tilting the ratio by trailing VRP is a
 lag-selection artefact, and that stands. VRP enters here as the budget the frictions are paid
@@ -319,7 +314,7 @@ are shares of. Note that this is VIX minus trailing 21-day realized vol, not the
 futures-based figure quoted in `TERM_STRUCTURE.md`; they are different constructions and should
 not be compared directly.
 
-### Caveats
+### Scope of the joint search
 
 VXX and VXZ daily adjusted closes, 2018 to 2026, so it inherits every assumption in the list
 above, including no borrow charge. The two estimators still correlate negatively, so the estimator
@@ -335,8 +330,8 @@ and not enough to size the tail.
   stay in the same range. Betas are about 7% higher weekly, consistent with the ETPs closing at
   4:00pm while VIX is calculated to 4:15pm.
 - **Shock definition.** Measuring against the front future rather than spot VIX raises both betas
-  by roughly a third (VXX 0.656, VXZ 0.242) and leaves the ratio close to unchanged at 2.71. Worth
-  reconciling before comparing a ratio with someone else's number, since the levels move a lot.
+  by roughly a third (VXX 0.656, VXZ 0.242) and leaves the ratio close to unchanged at 2.71. The
+  definition must be matched before comparing a ratio against an externally computed one.
 - **Instrument.** VXX is used rather than UVXY. UVXY holds the same part of the curve with 1.5x
   leverage rebalanced daily, so shorting it earns rebalancing decay on top of the term-structure
   premium, which is useful in a funded book but confounds a measurement of the curve.
@@ -357,7 +352,7 @@ and not enough to size the tail.
 4. Whether the regime tilt should be floored. Scaling symmetrically means hedging less when VIX is
    high, which moved crash beta from -0.30 to +0.50 and doubled the drawdown.
 
-## Reproduce
+## Reproduction
 
 ```
 uv run python scripts/pull_free_data.py        # once, about 5MB, cached
