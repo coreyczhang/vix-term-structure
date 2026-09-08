@@ -1,9 +1,8 @@
 # Setting the hedge ratio
 
-How much of the long leg to hold against a short front VIX position. Negative results included.
+How much of the long leg to hold against a short front VIX position.
 
-Sample: VXX against VXZ, January 2018 to August 2026, 2,136 daily observations. The futures
-version of the question is in `docs/TERM_STRUCTURE.md`.
+Sample: VXX against VXZ, January 2018 to August 2026, 2,136 daily observations. 
 
 ## Derivation
 
@@ -34,9 +33,9 @@ failing as a ratio input below.
 | shock beta | direct derivation | this is the ratio | **works** |
 | correlation between the legs | a looser hedge needs different sizing | -0.88 | mechanical |
 | VIX level | residual short exposure to the level | -0.16 | weak |
-| trailing VRP | a wide premium affords more hedge | +0.01 | **fails** |
-| curve slope | a steep curve concentrates the shock | -0.07 | **fails** |
-| front days to expiry | sensitivity should rise with age | +0.00 | **fails** |
+| trailing VRP | a wide premium affords more hedge | +0.01 | fail |
+| curve slope | a steep curve concentrates the shock | -0.07 | fail |
+| front days to expiry | sensitivity should rise with age | +0.00 | fail |
 
 ## Shock beta
 
@@ -49,7 +48,7 @@ failing as a ratio input below.
 
 Crash exposure falls steadily as the long leg grows. The rolling estimate gives the best drawdown
 and worst day. Sharpe does not separate: paired bootstrap against k = 1 returns p of 0.79, 0.79
-and 0.80. **Re-estimating buys risk control. It does not buy return.**
+and 0.80. Re-estimating buys risk control. It does not buy return.
 
 ### Two estimators
 
@@ -67,12 +66,12 @@ VIX-driven part of each leg's move; the direct regression uses all co-movement.
 
 ## VRP as a tilt
 
-VRP does not correlate with the shock-beta ratio (+0.01), ruling it out as a substitute. Sorted
+VRP does not correlate with the shock-beta ratio (+0.01). Sorted
 into buckets, the best fixed ratio does appear to depend on it: k = 1 with a thin premium, k = 4
 with a wide one. That sort is in-sample and its bucket Sharpes are inflated by conditioning on a
 variable correlated with returns.
 
-Tested prospectively with a trailing percentile and everything lagged, a one-day change in the lag
+Tested prospectively with a trailing percentile and everything lagged a one-day change in the lag
 reverses the direction:
 
 | lag on the VRP percentile | k rising with VRP | k falling with VRP | shock beta tilted by VRP |
@@ -85,10 +84,10 @@ reverses the direction:
 
 The rolling shock beta with no VRP input gives 0.98. At one day the inverse rule wins, at two days
 the intuitive rule wins, at five they tie. The tilted version sits at the 0.98 baseline throughout.
-**No VRP effect exists here. The apparent one was a lag-selection artefact.**
+No VRP effect exists here. The apparent one was a lag-selection artefact.
 
-Two conclusions. A result turning on a one-day timing choice is noise, and varying the lag is a
-cheap diagnostic. In-sample bucket sorts mislead in the way in-sample sorts do, and should not
+We come to two conclusions. A result turning on a one-day timing choice is noise and varying the lag is a
+cheap diagnostic. In-sample bucket sorts mislead in the way in-sample sorts do and should not
 raise confidence ahead of a prospective test.
 
 ## Transaction costs
@@ -103,12 +102,12 @@ roll dominates. An earlier calculation counted ratio changes alone and understat
 | shock beta, updated daily | 48.2 | +0.98 | +0.93 | +0.81 | +0.41 |
 | shock beta, updated monthly | 46.5 | +1.02 | +0.97 | +0.86 | +0.48 |
 
-**A bigger hedge costs more to carry**: the monthly roll is 1 + k units instead of 2. Turnover
+We find that a bigger hedge costs more to carry: the monthly roll is 1 + k units instead of 2. Turnover
 nearly doubles from k = 1 to k = 2.7. At 50bp the ranking reverses, k = 1 giving 0.33 against 0.18
 for k = 2.7 despite being worse gross.
 
 At realistic ETP spreads, single-digit to low-teens basis points for VXX and VXZ, the shock-beta
-version wins comfortably. At 50bp it does not. **The optimal ratio falls as costs rise**, and any
+version wins comfortably. At 50bp it does not and the optimal ratio falls as costs rise, and any
 recommendation must state the cost assumption.
 
 ## Borrow on the short leg
@@ -116,7 +115,7 @@ recommendation must state the cost assumption.
 Uncharged above, so every figure in this note is flattered. VXX borrow runs roughly 1 to 2% a year.
 
 The short leg is 1 unit of 1 + k, so drag per unit of book is the borrow rate divided by 1 + k.
-**A bigger hedge dilutes the borrow**, opposing the transaction-cost effect.
+A bigger hedge dilutes the borrow, opposing the transaction-cost effect.
 
 | ratio | short leg as % of book | gross | 1%/yr | 2%/yr | 5%/yr |
 |---|---|---|---|---|---|
@@ -130,7 +129,7 @@ Both frictions together, 15bp on turnover and 2% a year of borrow:
 |---|---|---|---|---|
 | k = 1 | +0.57 | +0.49 | +0.53 | +0.46 |
 | k = 2.7 | +0.56 | +0.44 | +0.52 | +0.41 |
-| rolling shock beta | +0.95 | +0.78 | +0.90 | **+0.73** |
+| rolling shock beta | +0.95 | +0.78 | +0.90 | +0.73 |
 
 The shock-beta version survives both at realistic levels, 0.73 against 0.95 gross. Turnover is the
 larger cost and argues for a smaller ratio; borrow argues for a larger one.
@@ -142,22 +141,20 @@ larger cost and argues for a smaller ratio; borrow argues for a larger one.
 | every day | 250 | 2.85 | 0.011 | +0.95 | -12.3% |
 | weekly | 50 | 2.06 | 0.029 | +0.99 | -11.2% |
 | monthly | 12 | 1.70 | 0.082 | +0.99 | -11.9% |
-| **on the roll date** | 12 | **1.46** | 0.068 | **+1.01** | -11.4% |
+| on the roll date | 12 | 1.46 | 0.068 | +1.01 | -11.4% |
 | band, drift > 0.25 | 5 | 1.69 | 0.097 | +0.91 | -12.4% |
 | band, drift > 1.0 | 1 | 1.26 | 0.424 | +0.80 | -16.2% |
 
 Turnover here counts ratio changes only, so rows are comparable.
 
 The roll date wins on every column, and both legs already trade that day, so the size change needs
-no separate trade. Daily updating carries nearly twice the roll-date turnover, which indicates it
+no separate trade. Daily updating carries nearly twice the roll-date turnover which indicates it
 tracks estimation noise instead of a moving target.
 
 The larger question is whether to recalculate at all. A fixed 2.5 gives 0.59 against roughly 1.0
 for any updating rule.
 
-## Joint choice of ratio and refresh
-
-`scripts/ratio_roll_optimum.py`. Ratio and refresh interact through one channel, turnover, and
+Ratio and refresh interact through one channel, turnover, and
 turnover is the only route by which costs enter. Searching them jointly over the same sample.
 
 ### No-trade bands
@@ -172,7 +169,7 @@ turnover is the only route by which costs enter. Searching them jointly over the
 | band 25% | 48.6 | +0.85 | +0.70 | +0.34 | -0.42 |
 | band 50% | 51.8 | +0.68 | +0.55 | +0.25 | -0.59 |
 
-Turnover **rises** as the band widens. The decomposition:
+Turnover rises as the band widens. The decomposition:
 
 | refresh | mean k held | ratio-change units/yr | roll units/yr | total | updates/yr |
 |---|---|---|---|---|---|
@@ -192,7 +189,7 @@ follows an upward spike and holds there, since returning requires drift back acr
 Mean held k rises from 2.72 to 3.15, the position grows, and roll turnover rises from 45.4 to 50.8
 units a year.
 
-**The band saves 1.8 units a year and costs 5.4.** It optimises the small term and worsens the
+The band saves 1.8 units a year and costs 5.4. It optimises the small term and worsens the
 large one.
 
 This also explains the flat refresh cadence. The roll date wins by 0.06 of Sharpe, on lower
@@ -202,7 +199,7 @@ turnover instead of better tracking.
 
 | ratio | k | turn/yr | gross | 15bp | 50bp | crash beta |
 |---|---|---|---|---|---|---|
-| direct regression, daily | 1.94 | 37.1 | **+1.36** | **+1.20** | **+0.81** | -0.20 |
+| direct regression, daily | 1.94 | 37.1 | +1.36 | +1.20 | +0.81 | -0.20 |
 | shock beta, roll date | 2.69 | 46.2 | +1.04 | +0.88 | +0.49 | -0.30 |
 
 Direct regression wins on Sharpe and turnover. The shock beta buys more crash protection. The
@@ -224,8 +221,8 @@ for. The frontier is the set where nothing beats an entry on both net Sharpe and
 | direct regression | band 10% | 1.94 | +1.17 | -0.21 | 36.1 |
 | direct regression | daily | 1.94 | +1.20 | -0.20 | 37.1 |
 
-Roughly 0.4 of crash beta costs 0.65 of Sharpe. **Frontier membership is identical at 5, 15 and
-50bp**, so the cost assumption moves the level and leaves the design unchanged. Among fixed ratios
+Roughly 0.4 of crash beta costs 0.65 of Sharpe. Frontier membership is identical at 5, 15 and
+50bp, so the cost assumption moves the level and leaves the design unchanged. Among fixed ratios
 ranked on Sharpe alone the optimum does move with cost, k = 2.0 at 5bp and k = 1.0 at 50bp, which
 is the transaction-cost result above. That ranking does not survive as a design conclusion once
 crash beta is on the second axis.
@@ -245,8 +242,7 @@ Crash beta falls monotonically with k. The interpolated zero crossing is k = 1.9
 
 Block-bootstrapped intervals contain zero for every k from 1.50 to 3.00. Only k = 1.0 and k = 4.0
 are distinguishable from crash-neutral. The crossing point is unusable as a reference: the
-crash-neutral ratio lies somewhere between 1.5 and 3.0. Same limitation as the crash-beta
-intervals in `TERM_STRUCTURE.md`, from the small number of crash days.
+crash-neutral ratio lies somewhere between 1.5 and 3.0. 
 
 ### VRP as a cost budget
 
@@ -256,15 +252,14 @@ VRP enters as the budget frictions are paid from. Costs expressed as a share of 
 |---|---|---|---|---|---|
 | fixed 1.0 | n/a | +14.5% | 4% | 13% | 42% |
 | fixed 2.7 | n/a | +8.9% | 7% | 21% | 69% |
-| fixed 4.0 | n/a | +7.1% | 9% | 26% | **85%** |
+| fixed 4.0 | n/a | +7.1% | 9% | 26% | 85% |
 | shock beta | roll date | +11.9% | 5% | 16% | 52% |
-| direct regression | daily | +16.0% | 4% | 12% | **39%** |
+| direct regression | daily | +16.0% | 4% | 12% | 39% |
 
 At 50bp a fixed k = 4 gives up 85% of the premium; the direct-regression book gives up 39%.
 
 Trailing VRP over this sample averages +3.56 vol points, positive on 84% of days. This is VIX
-minus trailing 21-day realized vol, a different construction from the +6.2 point futures-based
-figure in `TERM_STRUCTURE.md`.
+minus trailing 21-day realized vol.
 
 ## Robustness
 
@@ -329,13 +324,3 @@ figure in `TERM_STRUCTURE.md`.
 4. **Whether the regime tilt should be floored.** Scaling symmetrically hedges less when VIX is
    high, which moved crash beta from -0.30 to +0.50 and doubled the drawdown.
 
-## Reproduction
-
-```
-uv run python scripts/pull_free_data.py        # once, about 5MB, cached
-uv run python scripts/shock_hedge.py           # the ratio, the factors, the frictions
-uv run python scripts/shock_hedge.py --short UVXY
-uv run python scripts/ratio_roll_optimum.py    # ratio and refresh chosen together, net of costs
-```
-
-Terms: [GLOSSARY.md](GLOSSARY.md).
