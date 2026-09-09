@@ -177,18 +177,17 @@ names them.
 
 | doc | what it covers |
 |---|---|
-| [docs/GLOSSARY.md](docs/GLOSSARY.md) | every term used here, in plain language. Start here if any of the vocabulary is unfamiliar |
-| [docs/SUMMARY.md](docs/SUMMARY.md) | one page: what works, what does not, what is deployable |
+| [docs/SUMMARY.md](docs/SUMMARY.md) | one page: every finding, what is deployable, what was ruled out. Start here |
+| [docs/GLOSSARY.md](docs/GLOSSARY.md) | every term used here, in plain language |
 | [FINDINGS.md](FINDINGS.md) | the intraday results, numbered by question |
-| [docs/TERM_STRUCTURE.md](docs/TERM_STRUCTURE.md) | the curve trade, the flagship note |
-| [docs/HFT_REPORT.md](docs/HFT_REPORT.md) | the order-book feature research: design choices, results, and the data problems found underneath them |
-| [docs/FEATURE_STORE.md](docs/FEATURE_STORE.md) | which of the feature store's columns are safe as predictors, and why 143 are not |
-| [docs/HEDGE_RATIO.md](docs/HEDGE_RATIO.md) | how much of the long leg to hold, and what determines it |
-| [docs/VOL_STRATEGIES.md](docs/VOL_STRATEGIES.md) | the wider volatility strategy landscape |
+| [docs/TERM_STRUCTURE.md](docs/TERM_STRUCTURE.md) | the curve trade |
+| [docs/HFT_REPORT.md](docs/HFT_REPORT.md) | the order-book feature research, and the data problems found underneath it |
+| [docs/HEDGE_RATIO.md](docs/HEDGE_RATIO.md) | sizing the long leg, rebalancing, costs |
+| [docs/FEATURE_STORE.md](docs/FEATURE_STORE.md) | which of the store's columns are safe as predictors |
 | [METHOD.md](METHOD.md) | how the forecaster test is constructed |
-| [DATABENTO.md](DATABENTO.md) | the vendor pulls, for the parts that need a key |
-| [ROADMAP.md](ROADMAP.md) | what is next |
-| `docs/PROGRESS-*.md` | weekly reports, kept as a record |
+| [scripts/README.md](scripts/README.md) | which script answers which question |
+
+Superseded planning notes and weekly reports are in [docs/archive/](docs/archive/).
 
 **Reproducing the term-structure results** needs no key and no vendor account:
 

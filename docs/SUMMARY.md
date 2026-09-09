@@ -1,68 +1,118 @@
 # Research summary
 
-*What works, what doesn't, what's deployable. Every number is out-of-sample on real data. Details in [FINDINGS.md](../FINDINGS.md), [TERM_STRUCTURE.md](TERM_STRUCTURE.md), and
-[VOL_STRATEGIES.md](VOL_STRATEGIES.md); live tools at https://coreyzhang76.github.io/es-position-sizing/.*
+Forecasting and trading volatility at two scales: the ES order book over seconds, and the VIX
+futures curve over months. Every number is out-of-sample on real data.
 
-## Thesis
-Short-horizon **volatility is forecastable** on ES. The clearly deployable use is **execution
-timing**. The same volatility question at the macro scale is the **VIX term structure**, where a
-calendar spread harvests the volatility risk premium while shedding most of the crash. Direction is
-not tradable net of costs, and position sizing is risk control, not alpha.
+## Deployable now
 
-## What works
-1. **The vol forecaster.** Ranks the next few seconds calm-vs-busy at AUC 0.83–0.90 OOS on 14 days of
-   real ES. Most of the power is HAR; order flow adds a real but modest short-horizon gain. *The core
-   asset.*
-2. **Execution timing, the deployable edge.** Trading in the forecast-calm third of windows cuts the
-   volatility traded through ~29% (band 23–34%): ~0.8 bps/window less timing risk, and ~29% lower
-   market impact **if child orders are sized to volume (POV)**. (FINDINGS §3, §10, §12.)
-3. **VIX term structure.** The variance risk premium is real and large: VIX futures run ~6 points
-   above the vol that actually shows up, on 91% of days. A front/next calendar spread harvests it
-   while carrying only **an eighth of a naked short's crash risk** (on the S&P's worst 5% of days it
-   loses 0.48x what the S&P loses, against 3.68x for the naked short, 2013–2026). It does not earn
-   more per unit of risk than that naked short: 0.51 ±0.58 vs 0.50 ±0.57, paired bootstrap p = 0.94.
-   Trade the shape, shed the crash, not a free Sharpe. Rebuilt on free Cboe data, reproduces from a
-   clean clone. (TERM_STRUCTURE.md.)
-4. **The VIX level as a vol-forecast feature.** Walk-forward against a HAR baseline (trailing
-   realized vol at 5, 21, 63 days) on forward SPY realized vol, the front VIX price adds 0.05 to
-   0.08 out-of-sample R2. Largest and only significant at the 21-day horizon, which is what a
-   30-day forward measure should do. Low turnover, so no cost hurdle. (`scripts/curve_feature_wf.py`.)
-5. **Options tail hedge.** The VIX call skew is steep (~149% IV at 1.2–1.5x forward vs ~98% ATM) and
-   fairly priced: selling it nets negative once a spike hits. The useful side is buying it, long VIX
-   calls are a capped-cost tail hedge, the crash floor the calendar spread lacked. (TERM_STRUCTURE.md.)
+| result | number | where |
+|---|---|---|
+| Volatility forecast, calm vs busy | AUC 0.83 to 0.90 out of sample | FINDINGS 1 |
+| Execution timing off that forecast | 29% less volatility traded through, about 0.8 bps a window | FINDINGS 3, 10 |
+| Extend the HAR ladder past 10 seconds | +0.037 R2 over the full 67-feature adopted block | HFT_REPORT |
+| Calendar spread instead of a naked short | 13% of the crash exposure at the same Sharpe | TERM_STRUCTURE |
 
-## What doesn't work (tested and dropped)
-- **Direction:** flow predicts the next move's sign strongly OOS, but the edge is sub-spread, ~zero
-  net of the bid-ask. (FINDINGS §9.)
-- **Sizing:** vol-targeting does not beat fixed on Sharpe at matched risk; it's drawdown/risk
-  control. Conditional de-risking keeps Sharpe and cuts the tail. (FINDINGS §11.)
-- **Cross-asset VIX:** adds nothing to short-horizon ES vol forecasting (level, change, flow all
-  null). (FINDINGS §6.)
-- **Selling the VIX skew:** a monthly short OTM call spread wins most months but one spike takes the
-  full capped loss, so it is net negative even gross. The skew is fair pay for the tail. (TERM_STRUCTURE.md.)
-- **Timing the curve by its slope; the curvature (butterfly) trade; dispersion; VIX sector rotation:**
-  no edge net of cost, or off our lane.
-- **A better version of the calendar spread:** across the configurations tested (far leg, hedge
-  ratio, vol-gating) the plain version was the best on risk-adjusted return, with everything landing
-  within noise of everything else. The choices only set how much crash risk you carry, from +1.70
-  downside beta to about zero. Shock-beta sizing is tested separately in `scripts/shock_hedge.py`.
-  (TERM_STRUCTURE.md.)
-- **The "carry decay":** reported earlier as the edge weakening after 2023. It is an artefact of a
-  sample that started in 2018. On the longer history 2013, 2014 and 2015 lost money too, and those
-  are the first years in the data, long before the trade could have been crowded. Neither a time
-  trend nor a 2024 break is significant on its own, and open interest shows no crowding.
-- **The curve's shape as a feature:** slope and curvature add +0.02, +0.01 and -0.01 OOS R2 on top
-  of HAR plus the VIX level, at 5, 10 and 21 days, none of them significant. Slope looks strong in
-  sample (t -4.7) but it is correlated -0.54 with the level and is largely reading the level back.
-  Ship the level, not the shape. (`scripts/curve_feature_wf.py`.)
-- **ES flow leading the VIX intraday:** the ES book does not predict the front VIX future over the
-  next 1 to 5 minutes, in direction or size. An earlier +0.13 was inflated by aligning 46M
-  order-book rows onto ~3,300 independent VIX minutes and benchmarking against zero. Against the
-  VIX's own recent vol the book adds nothing. (`scripts/es_vix_activity.py`.)
+## Order book
 
-## Deployable now vs needs more
-- **Now:** the forecaster + a POV-sized calm-window execution scheduler on ES, on the CME feed we have.
-- **Needs more:** booked bps from real desk execution logs; cross-regime validation on more
-  feature-store months (the standing gate); longer VIX-options history to test the tail hedge outside
-  one calm window; NQ/ZN cross-asset flow. The curve trade itself now runs on 2013–2026 free Cboe
-  data, so that caveat is closed.
+**The HAR ladder in the feature store stops at `realized_vol_10s`, and that is the binding
+limitation.** Adding trailing realized vol at 2 minutes and 10 minutes is worth +0.0370 R2 over
+the adopted block, +0.0652 at the 30-second horizon, positive on 27 of 27 scored sessions
+(t = 10.84). The 2-minute rung supplies 90% of it, so in practice this is one column. Stable
+across two subsample densities and two opening filters, and replicated on 430 sessions of
+1-second data by an opposite route.
+
+For scale, the entire curated 63-feature flow block is worth +0.060 at 1s over HAR. Two rungs add
++0.0142 at 1s on top of that block.
+
+**What did not work.** A level/slope/curvature reduction of the ladder and an MSP-based
+signal/noise split both look strong against the baseline (+0.025 and +0.032) and add nothing over
+the two raw rungs (t = -0.50 and +0.14). Both were indirect routes to the same information. The
+store's 21 untested sub-10ms columns are not measurable: the gain moves by its own size across
+subsample choices.
+
+**Time of day alone forecasts nothing** at these horizons, with negative out-of-sample R2 at all
+four. The existing forecasting results are not a restatement of the intraday seasonal.
+
+## VIX term structure
+
+The variance risk premium is real and large: VIX futures run about 6 points above the volatility
+that follows, on 91% of days.
+
+A front/next calendar spread harvests it while carrying **13% of a naked short's crash exposure**:
+on the S&P's worst 5% of days it loses 0.48x what the S&P loses, against 3.68x for the naked
+short, 2013 to 2026. It does **not** earn more per unit of risk: 0.51 +/- 0.58 against 0.50 +/-
+0.57, paired bootstrap p = 0.94. Trade the shape and shed the crash. It is not a free Sharpe.
+
+Rebuilt on free Cboe settlement data, so this half reproduces from a clean clone with no vendor
+key.
+
+**The VIX level as a forecasting feature** adds 0.05 to 0.08 out-of-sample R2 to a HAR baseline on
+forward SPY realized vol, largest and only significant at 21 days, which is what a 30-day forward
+measure should do. Low turnover, no cost hurdle.
+
+**Options tail hedge.** The VIX call skew is steep and fairly priced: selling it nets negative once
+a spike arrives. The useful side is buying it. Long VIX calls are a capped-cost tail hedge, the
+crash floor the calendar spread lacks.
+
+## Hedge ratio
+
+Sizing the long leg against a short front position, on VXX against VXZ, 2018 to 2026.
+
+**Estimator.** Dividing two VIX-shock betas is identically an instrumental-variables estimate with
+the shock as instrument, and it inherits IV's behaviour when the denominator leg responds weakly.
+It reached 31.9 uncapped against 2.8 for a direct regression of one leg on the other, and drifts
+0.25 a month against 0.07. Return is not measurably different (p = 0.30), so this is a stability
+argument. The quotient remains the correct target if the objective is shock-neutrality
+specifically.
+
+**Rebalancing.** The monthly roll of 1 + k units is 94% of all turnover; ratio adjustment is 6%. A
+no-trade band cuts the 6% and inflates the 94%, because it leaves a larger ratio on the book. It
+saves 1.8 units a year and costs 5.4. The roll date is the right cadence, and both legs already
+trade that day.
+
+**Costs.** Frictions consume 12 to 26% of the gross premium at 15bp, 39 to 85% at 50bp. Borrow is
+priced and does not change any ranking below 19.7% a year.
+
+## Data quality, which affects other users of the store
+
+**143 of 311 columns in the ES feature store are forward-looking**, and three families are named
+as though trailing. Using `signed_ticks_1s` as a feature gives an 88.7% out-of-sample direction
+hit rate that would survive a walk-forward. Exclude by prefix. No work in this repo was affected.
+
+**A handful of rows in the first millisecond after the open carry a dislocated book.** On 12% of
+sessions those rows reach 20 to 62% of the session's measured variance, and removing them lowers
+measured session volatility by up to 38%. `realized_vol_*` and the forward target are both built
+from that mid. Latency on the rows is normal, so this is a price-definition problem: the midpoint
+of a one-sided book is not a price. One-second sampling hides it entirely.
+
+Detail and filters in FEATURE_STORE.md.
+
+## Ruled out
+
+- **Direction.** Predictable at about 88% out of sample, and sub-spread, so roughly zero net.
+- **Position sizing.** Volatility targeting is risk control, not alpha.
+- **Cross-asset VIX** adds nothing to short-horizon ES vol forecasting: level, change and flow all null.
+- **ES order flow leading the VIX** intraday, tested twice, null both times.
+- **Selling the VIX skew**, and the **curve-curvature butterfly**: both good gross, net negative.
+- **Timing the curve trade by its slope** does not beat holding it always-on.
+- **Conditioning the hedge ratio on VRP**: a lag-selection artefact, gone when the lag is varied.
+- **The carry decay** as a finding: an artefact of a sample starting in 2018.
+
+## Limits
+
+The order-book work is 27 scored sessions across two months of one year, ESM6 only, robust to how
+it was measured and untested out of period. The hedge-ratio work is the ETP proxy on daily closes,
+indicative rather than exact for a futures book. R2 is not basis points anywhere; the execution
+translation exists only for the original forecaster.
+
+## Where to read more
+
+| doc | covers |
+|---|---|
+| FINDINGS.md | the intraday results, numbered by question |
+| TERM_STRUCTURE.md | the curve trade |
+| HFT_REPORT.md | the order-book feature research and the data problems |
+| HEDGE_RATIO.md | sizing the long leg, rebalancing, costs |
+| FEATURE_STORE.md | which store columns are safe as predictors |
+| GLOSSARY.md | every term used, in plain language |
+| ../scripts/README.md | which script answers which question |

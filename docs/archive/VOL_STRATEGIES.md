@@ -48,7 +48,7 @@ Dynamic vol targeting is a risk overlay, not a standalone alpha.
 
 ### 4. Dynamic volatility targeting: done; it's the overlay, not an alpha
 - **Mechanism.** Scale exposure inverse to forecast vol. Fully covered in
-  [FINDINGS section 11](../FINDINGS.md) and the [sizing tool](../web/sizing.html).
+  [FINDINGS section 11](../../FINDINGS.md) and the [sizing tool](../web/sizing.html).
 - **Source.** *Risk control*, not alpha. It lifts Sharpe only when high vol predicts low returns
   (leverage effect); on post-2010 equity futures the relationship is positive, so it is
   drawdown/tail control, not extra return. Conditional targeting sustains it Sharpe-neutrally.
@@ -126,7 +126,7 @@ equal-risk blends *reduce* Sharpe below the best single book (carry+trend 0.53 <
 book or long options, which we do not have here. Honest conclusion: harvest the VRP as a standalone
 modest sleeve with its own tail hedge, not as a smoother for a long-equity book.
 
-**The developed form is the term-structure trade, see [TERM_STRUCTURE.md](TERM_STRUCTURE.md).**
+**The developed form is the term-structure trade, see [TERM_STRUCTURE.md](../TERM_STRUCTURE.md).**
 Rather than shorting the illiquid front outright, trade the front/next **calendar spread** (short
 front, long next). It keeps more carry (Sharpe 0.73 vs 0.48 for the naked short) at about a quarter of
 the crash beta (0.88 vs 3.23) and half the drawdown, fixing both failures of the naked short. Net of
@@ -139,7 +139,7 @@ durable win is the structure, not a free Sharpe. That doc also covers the ETF ve
 1. **Harvest the VRP through the term-structure calendar spread, not the naked short.** The naked
    short is a real but modest premium (~0.31 net Sharpe, −27% DD) that shares the equity crash; the
    calendar spread keeps the carry at about a quarter of the crash beta. Pitch it as a crash-hedged
-   way to harvest a risk premium, not a high-Sharpe alpha. Full trade in [TERM_STRUCTURE.md](TERM_STRUCTURE.md).
+   way to harvest a risk premium, not a high-Sharpe alpha. Full trade in [TERM_STRUCTURE.md](../TERM_STRUCTURE.md).
 2. **Know the limits before sizing capital.** A genuine tail hedge (long VIX calls) needs options
    prices we do not have; rebalance bands did *not* recover the vol-target Sharpe give-up (it's
    vol-timing drag, not transaction cost); and the short-vol carry does *not* diversify the equity

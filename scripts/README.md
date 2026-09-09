@@ -128,7 +128,7 @@ Each looked viable at some stage and did not survive.
 |---|---|
 | `pull_free_data.py` | Everything for the term-structure work, from Cboe and Yahoo. **No key needed** |
 | `pull_vix_term.py` | VX daily bars **(key)** |
-| `pull_vix_databento.py` | VIX futures for the cross-asset step **(key)** |
+| `pull_vix_databento.py` | VIX futures for the cross-asset step, dataset `XCBF.PITCH`, root `VX`, continuous symbology **(key)** |
 | `pull_vix_options.py` | VIX options, for the surface **(key)** |
 | `pull_etp.py` | VXX and VIXM daily bars **(key)** |
 | `pull_es_mbp10.py` | ES ten-level book, for the fill simulator **(key)** |
