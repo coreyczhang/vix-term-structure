@@ -226,8 +226,14 @@ turnover instead of better tracking.
 | direct regression, daily | 1.94 | 37.1 | +1.36 | +1.20 | +0.81 | -0.20 |
 | shock beta, roll date | 2.69 | 46.2 | +1.04 | +0.88 | +0.49 | -0.30 |
 
-Direct regression wins on Sharpe and turnover. The shock beta buys more crash protection. The
-choice depends on which of the two is being bought.
+Direct regression trades 20% less and carries a higher point-estimate Sharpe. The Sharpe
+difference does not separate: on the 1,876 common days, net of 15bp, it is +1.14 against +0.88, a
+gap of +0.26 with a 95% paired block-bootstrap interval of [-0.19, +0.62] and p of 0.300. Direct
+wins in 85% of draws, which is suggestive and is not significance.
+
+The case for it therefore rests on properties that are not statistical estimates: the quotient has
+an unbounded denominator and reached 31.9 against 2.8, drifts 0.25 a month against 0.07, and needs
+an arbitrary cap that binds. The shock beta buys more crash protection, -0.30 against -0.20.
 
 ### The frontier
 
