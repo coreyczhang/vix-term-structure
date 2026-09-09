@@ -99,6 +99,26 @@ def roll_flag(index) -> pd.Series:
     return r.reindex(index).fillna(False)
 
 
+def borrow_rate(df, base: float, spike: float, thresh: float = 0.90) -> pd.Series:
+    """Annual borrow rate per day: `base`, rising to `base + spike` when VIX is stressed.
+
+    Borrow on a VIX ETN is not a constant. It sits near general collateral most of the time and
+    tightens when the ETN is hard to locate, which happens in the same states that make a short
+    position painful. A flat rate therefore understates the cost exactly where it matters.
+
+    Stress is a trailing percentile of VIX, expanding window, lagged, so the rate on day t is
+    knowable on day t. No borrow data exists in this repo, so this is a model and the levels are
+    assumptions; the breakeven table below is the part that does not depend on them.
+    """
+    pct = df["vix"].expanding(252).apply(lambda w: float((w[:-1] < w[-1]).mean()), raw=True)
+    return pd.Series(np.where(pct.shift(1) > thresh, base + spike, base), index=df.index)
+
+
+def net_of_borrow(r, kk, rate, a: int = A):
+    """Subtract borrow. The short leg is 1 unit of a 1 + k book, so drag scales as 1/(1+k)."""
+    return r - rate.reindex(r.index).fillna(0.0) / a / (1.0 + kk)
+
+
 def evaluate(df, short, k_raw, refresh, monthly_roll):
     """Returns, turnover per year, and the cost series for one (ratio, refresh) combination."""
     k = hold_on(k_raw, refresh) if refresh is not None else k_raw
@@ -229,6 +249,97 @@ def main():
           "calendar\n   at every cost level if the drift is what matters. If it does not, the "
           "monthly roll is the\n   turnover that counts and the refresh rule is close to "
           "irrelevant.")
+
+    # --- 5. turnover decomposition ---------------------------------------------------------
+    # Reported in HEDGE_RATIO.md and previously computed by hand. The band result rests on it,
+    # so it belongs in the script.
+    print("\n5. turnover decomposition for the shock-beta ratio")
+    print(f"   {'refresh':>12s} {'mean k held':>12s} {'ratio-change/yr':>16s} {'roll/yr':>9s} "
+          f"{'total':>7s} {'updates/yr':>11s}")
+    for nm, rf in refreshes.items():
+        k = (hold_band(k_shock, float(rf.split(":")[1])) if isinstance(rf, str)
+             else k_shock if rf is None else hold_on(k_shock, rf))
+        kk = k.shift(1).clip(*KCLIP)
+        r = ((-df[short] + kk * df["VXZ"]) / (1 + kk)).dropna()
+        kk = kk.reindex(r.index)
+        dk = kk.diff().abs().fillna(0)
+        roll = (1 + kk) * monthly_roll.reindex(r.index).fillna(False).astype(float)
+        yrs = len(r) / A
+        print(f"   {nm:>12s} {kk.mean():>12.2f} {dk.sum() / yrs:>16.1f} {roll.sum() / yrs:>9.1f} "
+              f"{(dk.sum() + roll.sum()) / yrs:>7.1f} {int((dk > 1e-9).sum()) / yrs:>11.0f}")
+
+    # --- 6. crash beta against k, with intervals ---------------------------------------------
+    print("\n6. crash beta against fixed k, 95% block bootstrap (400 reps, 21-day blocks)")
+    print(f"   {'k':>5s} {'crash beta':>11s} {'95% interval':>22s}")
+    rng = np.random.default_rng(0)
+    for k in (1.0, 1.5, 2.0, 2.7, 3.0, 4.0):
+        r = ((-df[short] + k * df["VXZ"]) / (1 + k)).dropna()
+        sp = spy.reindex(r.index)
+        n, L, reps = len(r), 21, []
+        for _ in range(400):
+            idx = []
+            while len(idx) < n:
+                st = int(rng.integers(0, n))
+                idx.extend(range(st, min(st + L, n)))
+            idx = np.array(idx[:n])
+            reps.append(stats.downside_beta(r.iloc[idx].reset_index(drop=True),
+                                            sp.iloc[idx].reset_index(drop=True)))
+        lo, hi = np.nanpercentile(reps, [2.5, 97.5])
+        print(f"   {k:>5.2f} {stats.downside_beta(r, sp):>+11.2f} "
+              f"{f'[{lo:+.2f}, {hi:+.2f}]':>22s}")
+
+    # --- 7. borrow ---------------------------------------------------------------------------
+    print("\n7. borrow on the short leg. Short leg is 1 unit of a 1 + k book, so a bigger hedge")
+    print("   dilutes the drag. This opposes turnover, which grows with k.")
+    arms = {
+        "fixed 1.0": (pd.Series(1.0, index=df.index), None),
+        "fixed 2.0": (pd.Series(2.0, index=df.index), None),
+        "fixed 2.7": (pd.Series(2.7, index=df.index), None),
+        "shock beta, roll": (k_shock, refreshes["roll date"]),
+        "direct regr, daily": (k_direct, None),
+    }
+    flat = [0.0, 0.005, 0.01, 0.02, 0.05]
+    print(f"   {'arm':>19s} {'k':>5s} " + " ".join(f"{f'{b:.1%}':>7s}" for b in flat)
+          + f" {'1%+10% stress':>14s}")
+    for nm, (k_raw, rf) in arms.items():
+        r, _, per_unit = (evaluate(df, short, k_raw, rf, monthly_roll) if not isinstance(rf, str)
+                          else evaluate(df, short, k_raw, None, monthly_roll))
+        kk = (hold_on(k_raw, rf) if rf is not None else k_raw).shift(1).clip(*KCLIP).reindex(r.index)
+        base15 = r - per_unit * 15 / 1e4                      # 15bp turnover throughout
+        row = f"   {nm:>19s} {kk.mean():>5.2f} "
+        row += " ".join(f"{stats.sharpe(net_of_borrow(base15, kk, pd.Series(b, index=df.index))):>+7.2f}"
+                        for b in flat)
+        st = borrow_rate(df, 0.01, 0.10)
+        row += f" {stats.sharpe(net_of_borrow(base15, kk, st)):>+14.2f}"
+        print(row)
+    print("   All columns already carry 15bp of turnover cost. The last column is a state-")
+    print("   dependent rate: 1% normally, 11% when VIX sits above its trailing 90th percentile.")
+
+    # --- 8. breakeven borrow -----------------------------------------------------------------
+    # The level-free result. Whatever borrow actually costs, this says where the ranking flips.
+    print("\n8. breakeven borrow: the flat annual rate at which each pair swaps places, at 15bp")
+    pairs = [("direct regr, daily", "shock beta, roll"), ("fixed 1.0", "fixed 2.7")]
+    for a_nm, b_nm in pairs:
+        def net(nm, rate):
+            k_raw, rf = arms[nm]
+            r, _, pu = evaluate(df, short, k_raw, rf if not isinstance(rf, str) else None,
+                                monthly_roll)
+            kk = (hold_on(k_raw, rf) if rf is not None else k_raw).shift(1).clip(*KCLIP).reindex(r.index)
+            return stats.sharpe(net_of_borrow(r - pu * 15 / 1e4, kk,
+                                              pd.Series(rate, index=df.index)))
+        lo, hi = 0.0, 1.0
+        d0 = net(a_nm, 0.0) - net(b_nm, 0.0)
+        if d0 * (net(a_nm, hi) - net(b_nm, hi)) > 0:
+            print(f"   {a_nm} vs {b_nm}: no crossing below 100%/yr "
+                  f"(gap {d0:+.2f} at 0%, {net(a_nm, hi) - net(b_nm, hi):+.2f} at 100%)")
+            continue
+        for _ in range(40):
+            mid = (lo + hi) / 2
+            if (net(a_nm, mid) - net(b_nm, mid)) * d0 > 0:
+                lo = mid
+            else:
+                hi = mid
+        print(f"   {a_nm} vs {b_nm}: crosses at {(lo + hi) / 2:.1%} a year")
 
     g.to_csv(os.path.join(REPO, "ratio_roll_grid.csv"), index=False)
     print(f"\n   grid written to {os.path.join(REPO, 'ratio_roll_grid.csv')}")

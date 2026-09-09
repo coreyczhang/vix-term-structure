@@ -2,7 +2,7 @@
 
 How much of the long leg to hold against a short front VIX position.
 
-Sample: VXX against VXZ, January 2018 to August 2026, 2,136 daily observations. 
+Sample: VXX against VXZ, January 2018 to August 2026, 2,136 daily observations.
 
 ## Derivation
 
@@ -86,8 +86,8 @@ The rolling shock beta with no VRP input gives 0.98. At one day the inverse rule
 the intuitive rule wins, at five they tie. The tilted version sits at the 0.98 baseline throughout.
 No VRP effect exists here. The apparent one was a lag-selection artefact.
 
-We come to two conclusions. A result turning on a one-day timing choice is noise and varying the lag is a
-cheap diagnostic. In-sample bucket sorts mislead in the way in-sample sorts do and should not
+We come to two conclusions. A result turning on a one-day timing choice is noise and varying the
+lag is a cheap diagnostic. In-sample bucket sorts mislead in the way in-sample sorts do and should not
 raise confidence ahead of a prospective test.
 
 ## Transaction costs
@@ -112,27 +112,50 @@ recommendation must state the cost assumption.
 
 ## Borrow on the short leg
 
-Uncharged above, so every figure in this note is flattered. VXX borrow runs roughly 1 to 2% a year.
+Shorting VXX requires borrowing it. The short leg is 1 unit of a 1 + k book, so drag per unit of
+book is the borrow rate divided by 1 + k: a bigger hedge dilutes the borrow, opposing the
+transaction-cost effect, which grows with k.
 
-The short leg is 1 unit of 1 + k, so drag per unit of book is the borrow rate divided by 1 + k.
-A bigger hedge dilutes the borrow, opposing the transaction-cost effect.
+No borrow data is available, so the rate is modelled. Every column below already carries
+15bp of turnover cost.
 
-| ratio | short leg as % of book | gross | 1%/yr | 2%/yr | 5%/yr |
-|---|---|---|---|---|---|
-| k = 1 | 50% | +0.57 | +0.55 | +0.53 | +0.47 |
-| k = 2.7 | 27% | +0.56 | +0.54 | +0.52 | +0.47 |
-| rolling shock beta | 28% | +0.95 | +0.92 | +0.90 | +0.82 |
+| arm | k | 0% | 0.5% | 1% | 2% | 5% | 1% base, 11% in stress |
+|---|---|---|---|---|---|---|---|
+| fixed 1.0 | 1.00 | +0.50 | +0.49 | +0.48 | +0.46 | +0.40 | +0.46 |
+| fixed 2.0 | 2.00 | +0.55 | +0.54 | +0.53 | +0.51 | +0.44 | +0.52 |
+| fixed 2.7 | 2.70 | +0.46 | +0.45 | +0.44 | +0.42 | +0.37 | +0.43 |
+| shock beta, roll date | 2.71 | +0.88 | +0.87 | +0.85 | +0.83 | +0.76 | +0.84 |
+| direct regression, daily | 1.94 | +1.20 | +1.18 | +1.17 | +1.14 | +1.05 | +1.14 |
 
-Both frictions together, 15bp on turnover and 2% a year of borrow:
+Borrow is small at realistic levels. 2% a year costs the direct-regression book 0.06 of
+Sharpe, 5% costs 0.15. Turnover at 15bp had already cost 0.16, taking it from 1.36 gross to 1.20.
 
-| ratio | gross | 15bp only | 2% borrow only | both |
-|---|---|---|---|---|
-| k = 1 | +0.57 | +0.49 | +0.53 | +0.46 |
-| k = 2.7 | +0.56 | +0.44 | +0.52 | +0.41 |
-| rolling shock beta | +0.95 | +0.78 | +0.90 | +0.73 |
+The stress-conditional model costs the same as a flat rate of equal average. The last column
+charges 1% normally and 11% when VIX sits above its trailing 90th percentile, and returns 1.14,
+identical to a flat 2%. Borrow is a continuous bleed, so only its mean matters. A transaction cost
+lands in a lump when the position trades; a borrow spike does not concentrate the same way.
 
-The shock-beta version survives both at realistic levels, 0.73 against 0.95 gross. Turnover is the
-larger cost and argues for a smaller ratio; borrow argues for a larger one.
+### Breakeven borrow
+
+The result that survives without assuming a rate. Solving for the flat annual rate at which each
+pair swaps places, at 15bp of turnover cost:
+
+| comparison | crosses at |
+|---|---|
+| direct regression vs shock beta | 64.3% a year |
+| fixed k = 1.0 vs fixed k = 2.7 | 19.7% a year |
+
+Neither level is reachable for a listed ETN outside a locate crisis. Borrow does not change any
+ranking in this note.
+
+An earlier version listed borrow as the most consequential open item, reasoning from direction:
+it is the one friction arguing for a larger ratio while turnover argues for smaller. The direction
+is right and the magnitude is not. At the relevant ratios the drag is roughly 0.5% of book a year,
+about 0.02 of Sharpe.
+
+What remains unpriced is a locate failure rather than a locate cost: the ETN being unborrowable, or
+creations suspended and the price detaching from indicative value, as in March 2022. That is a
+discrete event, not a rate.
 
 ## Recalculation frequency
 
@@ -173,18 +196,19 @@ Turnover rises as the band widens. The decomposition:
 
 | refresh | mean k held | ratio-change units/yr | roll units/yr | total | updates/yr |
 |---|---|---|---|---|---|
-| daily | 2.72 | 2.8 | 45.4 | 48.2 | 1872 |
-| weekly | 2.72 | 2.1 | 45.5 | 47.6 | 389 |
-| monthly | 2.72 | 1.7 | 44.8 | 46.5 | 90 |
-| band 10% | 2.73 | 1.5 | 45.6 | 47.1 | 27 |
-| band 25% | 2.91 | 1.0 | 47.6 | 48.6 | 7 |
-| band 50% | 3.15 | 1.0 | 50.8 | 51.8 | 4 |
+| daily | 2.72 | 2.8 | 45.4 | 48.2 | 250 |
+| weekly | 2.72 | 2.1 | 45.5 | 47.6 | 52 |
+| monthly | 2.72 | 1.7 | 44.8 | 46.5 | 12 |
+| roll date | 2.71 | 1.5 | 44.8 | 46.2 | 12 |
+| band 10% | 2.73 | 1.5 | 45.6 | 47.1 | 4 |
+| band 25% | 2.91 | 1.0 | 47.6 | 48.6 | 1 |
+| band 50% | 3.15 | 1.0 | 50.8 | 51.8 | 1 |
 
 The monthly roll of 1 + k units is 94% of turnover, 45 of 48 units a year. Ratio adjustment is the
 remaining 6%.
 
 The band cuts the term it targets: adjustment trading falls from 2.8 to 1.0 units a year, updates
-from 1,872 to 4. It also raises the ratio carried. The target is right-skewed, so a wide band
+from about 250 a year to 1. It also raises the ratio carried. The target is right-skewed, so a wide band
 follows an upward spike and holds there, since returning requires drift back across the full band.
 Mean held k rises from 2.72 to 3.15, the position grows, and roll turnover rises from 45.4 to 50.8
 units a year.
@@ -234,15 +258,15 @@ Crash beta falls monotonically with k. The interpolated zero crossing is k = 1.9
 | k | crash beta | 95% interval |
 |---|---|---|
 | 1.00 | +0.67 | [+0.13, +1.34] |
-| 1.50 | +0.25 | [-0.19, +0.80] |
-| 2.00 | -0.03 | [-0.39, +0.53] |
-| 2.70 | -0.29 | [-0.54, +0.14] |
-| 3.00 | -0.38 | [-0.63, +0.03] |
-| 4.00 | -0.59 | [-0.82, -0.20] |
+| 1.50 | +0.25 | [-0.15, +0.73] |
+| 2.00 | -0.03 | [-0.39, +0.50] |
+| 2.70 | -0.29 | [-0.55, +0.10] |
+| 3.00 | -0.38 | [-0.62, +0.17] |
+| 4.00 | -0.59 | [-0.87, -0.09] |
 
 Block-bootstrapped intervals contain zero for every k from 1.50 to 3.00. Only k = 1.0 and k = 4.0
 are distinguishable from crash-neutral. The crossing point is unusable as a reference: the
-crash-neutral ratio lies somewhere between 1.5 and 3.0. 
+crash-neutral ratio lies somewhere between 1.5 and 3.0.
 
 ### VRP as a cost budget
 
@@ -279,9 +303,9 @@ minus trailing 21-day realized vol.
 
 **Priced but not modelled**
 
-1. **Borrow on the short leg.** Quantified above, not applied to the headline figures. VXX borrow
-   has run 1 to 2% a year and spikes when the ETN is hard to borrow, which coincides with the
-   times a short is most wanted.
+1. **Borrow on the short leg.** Priced above and shown not to change any ranking below a rate of
+   19.7% a year. The headline figures exclude it; adding 2% costs 0.06 of Sharpe. Unpriced: a
+   locate failure, which is a discrete event rather than a rate.
 2. **Market impact.** Every trade fills at the closing price in any size.
 3. **Financing and margin.** Short futures and short ETN positions both consume margin, uncosted.
 4. **Taxes.** Ignored.
@@ -316,11 +340,11 @@ minus trailing 21-day realized vol.
    correlate -0.42. Partly answered: the joint search puts both on the frontier, direct regression
    at better net Sharpe and the shock beta at lower crash beta, so the choice is which of the two
    is being bought.
-2. **Whether borrow changes the ranking of ratios.** No borrow charge is applied above, which
-   flatters every result. The most consequential open item, since borrow argues for a larger ratio
-   while turnover argues for a smaller one.
+2. **Whether a locate failure changes the picture.** Borrow as a *rate* is answered: breakevens
+   sit at 19.7% and 64.3% a year, far above any plausible level. Borrow as an *event*, the ETN
+   becoming unborrowable or creations suspending as in March 2022, is not modelled and is a
+   different kind of risk.
 3. **What cost level to assume.** Largely settled: frontier membership is identical at 5, 15 and
    50bp. It still matters for ranking fixed ratios on Sharpe alone.
 4. **Whether the regime tilt should be floored.** Scaling symmetrically hedges less when VIX is
    high, which moved crash beta from -0.30 to +0.50 and doubled the drawdown.
-
