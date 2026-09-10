@@ -1,6 +1,7 @@
-# Final internship report
+# Internship report
 
-Corey Zhang. Futures order-flow feature research. Summer 2026.
+Futures order-flow feature research
+Summer 2026
 
 ## Summary
 
@@ -10,19 +11,17 @@ read the VIX futures curve.
 
 Three results hold up. Short-horizon volatility is forecastable on ES. That forecast has a
 deployable use in execution timing. A VIX calendar spread earns the volatility risk premium while
-shedding most of the crash risk of an outright short.
+shedding most of the crash risk of directly shorting the front.
 
 One new feature came out of the order-book work. The volatility ladder in the feature store stops
-at 10 seconds. Extending it to 2 minutes improves the forecast measurably. That is one column.
+at 10 seconds. Extending it to 2 minutes improves the forecast measurably which would just need to be an additional column.
 
 I also found two data problems in the shared feature store. One of them affects anyone who
 computes realized volatility from it.
 
-Every number below is out of sample.
+## Builds
 
-## What I built
-
-| component | what it does |
+| component | function |
 |---|---|
 | `src/ofv/` | the intraday forecaster. Forward volatility target, feature families, model arms, scoring |
 | `src/ofv/vol_curve.py` | the intraday volatility ladder and its shape reduction |
@@ -30,8 +29,7 @@ Every number below is out of sample.
 | `scripts/` | 58 scripts. One question each. Mapped in `scripts/README.md` |
 | `web/` | four interactive tools, published to GitHub Pages |
 
-The VIX half runs on free Cboe and Yahoo data. It reproduces from a clean clone with no vendor
-key.
+The VIX half runs on free Cboe and Yahoo data.
 
 ## Intraday volatility forecasting
 
