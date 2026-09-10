@@ -109,6 +109,7 @@ translation exists only for the original forecaster.
 
 | doc | covers |
 |---|---|
+| INTERNSHIP_REPORT.md | the full write-up, start to finish |
 | FINDINGS.md | the intraday results, numbered by question |
 | TERM_STRUCTURE.md | the curve trade |
 | HFT_REPORT.md | the order-book feature research and the data problems |
