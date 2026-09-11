@@ -5,9 +5,9 @@ Summer 2026
 
 ## Summary
 
-I asked one question at two time scales. How wide is the range of outcomes in the S&P 500, and
-what is that worth. At the scale of seconds I read the ES order book. At the scale of months I
-read the VIX futures curve.
+I asked one question at two time scales. How much will the S&P 500 move. What is that worth. At
+the scale of seconds I read the ES order book. At the scale of months I read the VIX futures
+curve.
 
 Three results hold up. Short-horizon volatility is forecastable on ES. That forecast has a
 deployable use in execution timing. A VIX calendar spread earns the volatility risk premium while
@@ -18,6 +18,24 @@ at 10 seconds. Extending it to 2 minutes improves the forecast measurably which 
 
 I also found two data problems in the shared feature store. One of them affects anyone who
 computes realized volatility from it.
+
+## Terms used here
+
+| term | what it means |
+|---|---|
+| realized volatility | how much the price actually moved over a window |
+| out of sample | scored on data the model never saw while fitting. Every number in this report is out of sample |
+| R2 | the share of variation a model explains. Zero means no better than guessing the average |
+| AUC | how well a model sorts two cases apart. 0.5 is a coin flip. 1.0 is perfect |
+| HAR | the standard volatility benchmark. It predicts future movement from recent movement measured over several window lengths |
+| t statistic | how many standard errors a result sits from zero. Above 2 is the usual bar |
+| walk-forward | fit on past sessions, score the next one, then roll forward |
+| variance risk premium | the gap between the movement people pay to be protected from and the movement that arrives |
+| Sharpe ratio | return divided by risk. Higher is better |
+| crash beta | how much a position loses on the days the S&P falls hardest |
+| basis point | one hundredth of one percent |
+| block bootstrap | a resampling test that keeps day-to-day clustering intact |
+| contango | later-dated futures cost more than nearer ones |
 
 ## Builds
 
@@ -33,72 +51,78 @@ The VIX half runs on free Cboe and Yahoo data.
 
 ## Intraday volatility forecasting
 
-I predict realized volatility over the next 1, 5, 10 and 30 seconds from the order book. The
-benchmark is HAR, a ladder of trailing realized volatility windows. The test arm adds order-flow
-features. I hold the model class constant on both sides. Any gain is therefore the features and
-not the model.
+I predict how much ES will move over the next 1, 5, 10 and 30 seconds. The inputs come from the
+order book.
 
-The forecast sorts the next window into calm or busy at AUC 0.83 to 0.90 out of sample. Order
-flow adds a real gain at short horizons. It adds +0.025 R2 at 1 second over HAR.
+The benchmark is HAR. HAR predicts future movement from recent movement. The test arm adds
+order-flow features on top of HAR. I hold the model type fixed on both sides. Any gain therefore
+comes from the features and not from the model.
 
-I then asked which kinds of order flow carry the information. Queue dynamics is the standout. How
-the top of book is built, aged and consumed carries volatility information that the realized
-volatility ladder misses. A curated block of 63 features beats the first 15-feature block at both
-horizons.
+The forecast sorts the next window into calm or busy at AUC 0.83 to 0.90. Order flow adds real
+information at short horizons. It is worth +0.025 R2 at 1 second over HAR alone.
 
-One family actively hurts. The MSP features are slow levels. A tree model splits on them and then
-extrapolates out of sample. Adding all 81 features at once is worse than a curated block.
+I then asked which kinds of order flow carry that information. Queue dynamics stands out. Queue
+dynamics describes how the best bid and offer get built up. It also describes how long they sit
+and how they get consumed. That carries information the HAR ladder misses. A curated block of 63
+features beats a first block of 15 at both horizons.
+
+One family hurts. The MSP features are slow-moving levels. A tree model splits on them and then
+extrapolates badly outside the fitted range. Adding all 81 features at once does worse than a
+curated block.
 
 ## Execution timing
 
 The forecast has one clear commercial use. Trade in the windows the model calls calm.
 
-Doing that cuts the volatility traded through by about 29%. The range across sessions is 23 to
+Doing that cuts the volatility traded through by about 29%. The range across sessions runs 23 to
 34%. In basis points that is roughly 0.8 bps of timing risk per window.
 
 The result holds only for small parent orders, under about 0.5% of daily volume. Above that,
-market impact from concentrating into fewer windows eats the gain. I verified this on a fill
-simulator running on the real ten-level book.
+concentrating the order into fewer windows moves the price against you and eats the gain. I
+verified this on a fill simulator running on the real ten-level book.
 
-This is risk reduction rather than alpha. The trade happens either way. The forecast improves
-when.
+This is risk reduction rather than alpha. The trade happens either way. The forecast improves when
+it happens.
 
 ## The VIX term structure
 
-The variance risk premium is real and large. VIX futures average about 6.2 volatility points
-above the volatility that follows. This holds on 91% of days.
+VIX futures price in more movement than actually arrives. The gap averages about 6.2 volatility
+points and holds on 91% of days. This is the effect that makes insurance profitable to sell.
+Buyers pay above fair value for protection.
 
-Selling volatility therefore pays. The problem is the crash. An outright short front position
-takes the full equity crash. On 5 February 2018 the front contract rose 113% in one day. An
-unlevered short lost more than its notional.
+Selling volatility therefore pays on average. The problem is the crash. Directly shorting the
+front contract takes the full equity crash. On 5 February 2018 the front contract rose 113% in one
+day. An unlevered short lost more than its notional.
 
 I traded the shape of the curve instead. Short the front contract. Hold the next contract against
-it. Both legs jump together in a spike, so most of the crash cancels. The front sits on the steep
-part of the curve and decays fast. The later leg decays slowly. The spread keeps that difference.
+it. Both legs jump together in a spike. Most of the crash cancels. Between spikes the two legs
+behave differently. The front contract sits near expiry and has to fall toward the current VIX
+level. It decays fast. The later leg sits further out and barely moves. The spread keeps that
+difference.
 
 I rebuilt this on free Cboe settlement data covering 2013 to 2026.
 
-| trade | Sharpe | worst day | beta to S&P | beta on the S&P worst 5% |
+| trade | Sharpe | worst day | beta to S&P | crash beta |
 |---|---|---|---|---|
 | naked short front | +0.50 +/- 0.57 | -113% | +3.82 | +3.68 |
 | calendar spread | +0.51 +/- 0.58 | -15% | +0.56 | +0.48 |
 
 The spread does not earn more per unit of risk. A paired bootstrap on the difference gives +0.01
-with p of 0.94. What it buys is 13% of the crash exposure. That is the durable result. It is a
-safer way to hold short volatility. It is not a free Sharpe.
+with p of 0.94. What it buys is 13% of the crash exposure at the same return. That is the durable
+result. It is a safer way to hold short volatility. It is not a free Sharpe.
 
 I also built the VIX options surface. Selling the upside call skew looks attractive and nets
-negative once a spike arrives. The useful side is buying it. Long VIX calls are a capped-cost tail
-hedge. That is the crash floor the calendar spread lacks.
+negative once a spike arrives. The useful side is buying it. Long VIX calls are a tail hedge with
+a known maximum cost. That is the crash floor the calendar spread still lacks.
 
 ## The hedge ratio
 
 The spread needs a sizing rule. How much of the long leg do you hold per unit of the short leg.
 
-I derived it from the shock betas. Each leg has a sensitivity to VIX moves. The ratio of the two
-cancels the shock. On VXX against VXZ that gives about 2.9.
+I derived it from the shock betas. Each leg has a measured sensitivity to VIX moves. Dividing one
+by the other gives the ratio that cancels the shock. On VXX against VXZ that gives about 2.9.
 
-I then searched the ratio and its refresh frequency together. They interact through one channel.
+I then searched the ratio and its update frequency together. They interact through one channel.
 That channel is turnover. Turnover is the only route by which costs enter.
 
 Three findings came out.
@@ -106,14 +130,14 @@ Three findings came out.
 **The monthly roll dominates turnover.** Rolling the whole position into the next contract is 94%
 of all trading. Rebalancing the ratio is 6%.
 
-**A no-trade band makes turnover worse.** This is the standard tool for reducing trading. It cuts
-the 6% and inflates the 94%. A wide band leaves a larger ratio on the book. The roll scales
-with position size. It saves 1.8 units a year and costs 5.4.
+**A no-trade band makes turnover worse.** A band is the standard tool for trading less. It cuts
+the 6% and inflates the 94%. A wide band leaves a larger ratio on the book. The roll scales with
+position size. The band saves 1.8 units a year and costs 5.4.
 
-**The estimator matters more than the cadence.** Dividing two shock betas is unstable by
+**The estimator matters more than the cadence.** Dividing one beta by another is unstable by
 construction. The denominator drifts toward zero and the ratio explodes. It reached 31.9 uncapped
 against 2.8 for a direct regression of one leg on the other. Return is not measurably different
-between them, with p of 0.30. The case is stability rather than return.
+between them, with p of 0.30. The case rests on stability rather than return.
 
 I priced borrow on the short leg. Two percent a year costs 0.06 of Sharpe. No ranking flips below
 19.7% a year. I had called borrow the largest open question. I was reasoning from direction
@@ -124,19 +148,19 @@ without checking magnitude.
 My mentor asked for a feature rather than a strategy. I went back to the order book.
 
 The premise was that the lab's volatility features are all levels. HAR hands the model a ladder of
-trailing volatility windows as levels. Nothing describes the shape of that curve. A steep curve
-means calm now and building. An inverted curve means a burst decaying. Those imply opposite
+trailing volatility windows as levels. Nothing describes the shape of that ladder. A rising shape
+means calm now and building. A falling shape means a burst decaying. Those imply opposite
 execution decisions at the same level of volatility.
 
 I built two things. A reduction of the ladder to level, slope and curvature. A split of observed
-variance into real movement and bid-ask flicker using the in-house MSP fair value.
+movement into real price change and bid-ask flicker, using the in-house MSP fair value.
 
 Both looked strong against the baseline. The shape block gained +0.025 and the noise block +0.032.
 
 Then I tested them against two raw long-horizon volatility columns from the same ladder. Both
 collapsed. The shape block gained nothing with a t of -0.50. The noise block gained nothing with a
 t of +0.14. Each had been an indirect route to the same information. That information is trailing
-volatility beyond 10 seconds.
+volatility measured beyond 10 seconds.
 
 The direct route wins.
 
@@ -149,7 +173,11 @@ The direct route wins.
 
 The 2-minute rung supplies 90% of the gain. In practice this is one column.
 
-For scale, the entire curated 63-feature flow block is worth +0.060 at the 1-second horizon over
+The mechanism is straightforward. Ten seconds of trading is a small sample. It says what just
+happened. It does not say what kind of session this is. Two minutes says which regime the market
+sits in. The store carried the first and not the second.
+
+For scale, the whole curated 63-feature flow block is worth +0.060 at the 1-second horizon over
 HAR. Two extra rungs add +0.0142 at 1 second on top of that block.
 
 I ran three robustness settings. Two subsample densities and two opening filters. All agree to
@@ -167,28 +195,33 @@ four. The forecasting results are therefore not a restatement of the intraday se
 
 I audited the feature store before extending it. Two problems came out.
 
-**143 of the 311 columns are forward-looking.** Three family names suggest they look backward. `mid_ret_1s` correlates 1.0000 with the actual forward return. The mean and standard
-deviation match to three decimals. It is the same series under a different name.
+**Many columns look forward rather than backward.** 143 of the 311 columns in my local extract
+carry information from after their own timestamp. Three family names suggest they look backward.
+`mid_ret_1s` correlates 1.0000 with the actual forward return. The mean and standard deviation
+match to three decimals. It is the same series under a different name.
 
 Using one as a feature produces an 88.7% out-of-sample direction hit rate. That would survive a
 walk-forward and a cross-validation. Our genuine direction result also sits near 88%. The two are
 easy to confuse.
 
-No feature list in our repo uses one. I checked all of them.
+No feature list in our repo uses one. I checked all of them. The same families appear in the
+maintained store, which has 524 columns. I did not recount them there. The count above applies to
+my extract only.
 
 **A handful of rows just after the open carry a book that is not a market.** The spread reaches
-around 400 ticks against a normal 1 tick. Realized variance is a sum of squares. On about one
-session in eight those few rows account for 20 to 62% of the day's measured volatility. Removing
-them lowers measured session volatility by up to 38%.
+around 400 ticks against a normal 1 tick. Realized variance sums squared returns. One bad price
+dominates the day. On about one session in eight those few rows account for 20 to 62% of the
+measured volatility. Removing them lowers measured session volatility by up to 38%.
 
 Receive latency on those rows is normal. This is a real book state and a bad price. It is a
 price-definition problem rather than a cleaning problem. The midpoint of a one-sided book is not a
-price. One-second sampling hides the problem entirely, so only message-by-message work is
-affected.
+price. One-second sampling hides the problem entirely. It affects only message-by-message work.
 
-This one sits in the maintained store. The store computes `realized_vol_*` from that mid. HAR uses those columns.
+This one sits in the maintained store. The store computes `realized_vol_*` from that mid. HAR uses
+those columns.
 
-I also found that my own extract was a stale partial build. Contaminated rows reached 10 of its 14 sessions. That explains why my early results were unstable. The maintained store has 41 sessions
+I also found that my own extract was a stale partial build. Contaminated rows reached 10 of its 14
+sessions. That explains why my early results were unstable. The maintained store has 41 sessions
 and 524 columns. Repointing at it turned an unanswerable question into the result above.
 
 ## What I ruled out
@@ -197,20 +230,20 @@ Recording these is most of the value of a research log.
 
 | idea | why it died |
 |---|---|
-| Trading direction | Predictable at about 88% and sub-spread. Roughly zero net of the bid-ask |
+| Trading direction | Predictable at about 88% and smaller than the bid-ask spread. Roughly zero net |
 | Position sizing as alpha | Volatility targeting is risk control. It does not beat fixed sizing on Sharpe |
 | Cross-asset VIX | Adds nothing to short-horizon ES volatility forecasting. Level, change and flow all null |
 | ES flow leading the VIX | Tested twice. Null both times |
 | Selling the VIX skew | Wins most months. One spike takes the capped loss. Net negative |
 | The curvature butterfly | About 1.4 Sharpe gross. 31 turns a year. Net negative |
 | Timing the curve by its slope | Does not beat holding it always on |
-| Conditioning the ratio on VRP | A lag-selection artefact. It reverses when the lag moves one day |
+| Conditioning the ratio on the premium | An artefact of one lag choice. It reverses when the lag moves one day |
 | The carry decay | An artefact of a sample starting in 2018 |
 | The shape and noise blocks | Add nothing over two raw long-horizon rungs |
 | The store's sub-10ms columns | Not measurable. The gain moves by its own size across subsample choices |
 
-Four of these died during the final two weeks. Two of them looked significant first. The lag sweep
-killed one. The subsample density check killed the other.
+Four of these died during the final two weeks. Two of them looked significant first. A lag sweep
+killed one. A subsample density check killed the other.
 
 ## Limitations
 
@@ -220,9 +253,9 @@ It is robust to how I measured it and untested out of period.
 R2 is not basis points. I translated the original forecaster into execution value. I have not done
 that for the new feature.
 
-The hedge-ratio work uses VXX against VXZ on daily closes. That is the ETP proxy. The stability
-argument transfers to a futures book because it is a property of the arithmetic. The specific
-numbers do not.
+The hedge-ratio work uses VXX against VXZ on daily closes. Those are exchange-traded proxies
+rather than the futures book itself. The stability argument transfers because it is a property of
+the arithmetic. The specific numbers do not.
 
 The VIX curve results cover 2013 to 2026. That window holds five real volatility spikes. It is
 enough to see the shape of the crash exposure. It is not enough to size the tail.
@@ -240,11 +273,11 @@ conclusions to hold, because every test puts two arms on identical rows. That is
 than a measurement.
 
 **Test a size filter on the book instead of a spread filter.** The underlying problem is an empty
-book. BBO size targets the cause more directly.
+book. Resting size at the best bid and offer targets the cause more directly.
 
 **Reconcile the hedge-ratio level with the desk.** I compute 5.25 on a 252-day window. The desk
 has 2.15. That is a factor of two in position size. It is most likely a difference in the window
-or in the instrument proxy. It should be settled before either number sizes a position.
+or in the instrument proxy. The desk should settle it before either number sizes a position.
 
 ## Where the work lives
 
