@@ -19,10 +19,28 @@ at 10 seconds. Extending it to 2 minutes improves the forecast measurably which 
 I also found two data problems in the shared feature store. One of them affects anyone who
 computes realized volatility from it.
 
+## Why this question matters
+
+Volatility is how far a price wanders, regardless of direction. Two parts of the business depend
+on knowing it in advance.
+
+The first is execution. A large order takes time to fill. During that time the price moves for
+reasons that have nothing to do with the order. Filling during a quiet stretch reduces that
+exposure. Nobody needs a view on direction to benefit.
+
+The second is pricing. Protection against large moves is sold at a price. That price embeds a
+forecast. Whoever forecasts better than the price captures the difference.
+
+The first question lives at the scale of seconds and the second at the scale of months. Both come
+down to the same measurement.
+
 ## Terms used here
 
 | term | what it means |
 |---|---|
+| ES | the E-mini S&P 500 futures contract, the most heavily traded equity index future |
+| order book | the list of resting buy and sell orders at every price, updating thousands of times a second |
+| feature | one input column handed to a forecasting model |
 | realized volatility | how much the price actually moved over a window |
 | out of sample | scored on data the model never saw while fitting. Every number in this report is out of sample |
 | R2 | the share of variation a model explains. Zero means no better than guessing the average |
@@ -30,6 +48,8 @@ computes realized volatility from it.
 | HAR | the standard volatility benchmark. It predicts future movement from recent movement measured over several window lengths |
 | t statistic | how many standard errors a result sits from zero. Above 2 is the usual bar |
 | walk-forward | fit on past sessions, score the next one, then roll forward |
+| Holm correction | raises the bar when several ideas are tested at once, because one of many will look good by chance |
+| VIX | a published index of how much the market expects the S&P to move over the next month |
 | variance risk premium | the gap between the movement people pay to be protected from and the movement that arrives |
 | Sharpe ratio | return divided by risk. Higher is better |
 | crash beta | how much a position loses on the days the S&P falls hardest |
@@ -44,7 +64,7 @@ computes realized volatility from it.
 | `src/ofv/` | the intraday forecaster. Forward volatility target, feature families, model arms, scoring |
 | `src/ofv/vol_curve.py` | the intraday volatility ladder and its shape reduction |
 | `src/vts/` | the VIX curve engine. Free data pulls, point-in-time curve, roll-aware backtester, statistics |
-| `scripts/` | 58 scripts. One question each. Mapped in `scripts/README.md` |
+| `scripts/` | 59 scripts. One question each. Mapped in `scripts/README.md` |
 | `web/` | four interactive tools, published to GitHub Pages |
 
 The VIX half runs on free Cboe and Yahoo data.
@@ -54,21 +74,28 @@ The VIX half runs on free Cboe and Yahoo data.
 I predict how much ES will move over the next 1, 5, 10 and 30 seconds. The inputs come from the
 order book.
 
-The benchmark is HAR. HAR predicts future movement from recent movement. The test arm adds
-order-flow features on top of HAR. I hold the model type fixed on both sides. Any gain therefore
-comes from the features and not from the model.
+The benchmark is HAR. HAR predicts future movement from recent movement, which works because
+volatility clusters. A jumpy minute tends to follow a jumpy minute. Any new idea has to beat that,
+otherwise it is a slower way of looking at the recent past.
+
+The test arm adds order-flow features on top of HAR. I hold the model type fixed on both sides.
+Any gain therefore comes from the features and not from the model.
 
 The forecast sorts the next window into calm or busy at AUC 0.83 to 0.90. Order flow adds real
-information at short horizons. It is worth +0.025 R2 at 1 second over HAR alone.
+information at short horizons. It is worth +0.025 R2 at 1 second over HAR alone. That number
+looks small and is not. Almost everything about the next second is unpredictable. The explainable
+share stays small for any method.
 
 I then asked which kinds of order flow carry that information. Queue dynamics stands out. Queue
 dynamics describes how the best bid and offer get built up. It also describes how long they sit
-and how they get consumed. That carries information the HAR ladder misses. A curated block of 63
-features beats a first block of 15 at both horizons.
+and how they get consumed. A thick queue that has rested for a while is a calm market. A queue
+that keeps getting rebuilt and eaten is a market about to move. HAR sees only the price that
+resulted. A curated block of 63 features beats a first block of 15 at both horizons.
 
-One family hurts. The MSP features are slow-moving levels. A tree model splits on them and then
-extrapolates badly outside the fitted range. Adding all 81 features at once does worse than a
-curated block.
+One family hurts. The MSP features are slow-moving levels rather than changes. The model is a
+tree. A tree learns rules of the form "when this level sat between two bounds, volatility was
+high." The level then moves somewhere the tree has never seen and the rule misfires. Adding all 81
+features at once does worse than a curated block.
 
 ## Execution timing
 
@@ -92,7 +119,8 @@ Buyers pay above fair value for protection.
 
 Selling volatility therefore pays on average. The problem is the crash. Directly shorting the
 front contract takes the full equity crash. On 5 February 2018 the front contract rose 113% in one
-day. An unlevered short lost more than its notional.
+day. An unlevered short lost more than its notional. A strategy with a good average and a fatal
+tail is not a strategy.
 
 I traded the shape of the curve instead. Short the front contract. Hold the next contract against
 it. Both legs jump together in a spike. Most of the crash cancels. Between spikes the two legs
@@ -162,6 +190,9 @@ collapsed. The shape block gained nothing with a t of -0.50. The noise block gai
 t of +0.14. Each had been an indirect route to the same information. That information is trailing
 volatility measured beyond 10 seconds.
 
+This is the method lesson of the project. Beating a weak benchmark proves nothing. A new idea has
+to be tested against the simplest thing that could explain the same result.
+
 The direct route wins.
 
 | block | gain over the adopted 67-feature block | t | sessions positive |
@@ -191,6 +222,34 @@ opposite baselines give one answer.
 Time of day alone forecasts nothing at these horizons. It gives negative out-of-sample R2 at all
 four. The forecasting results are therefore not a restatement of the intraday seasonal.
 
+### Where the ladder stops
+
+Two minutes was the better of two rungs on a log grid chosen by convention. That is not the same
+as showing it is the right answer. So I tested six further extensions of the same ladder, each
+scored over HAR plus flow plus the two rungs rather than over the bare baseline.
+
+| block | what it adds | gain | t | positive |
+|---|---|---|---|---|
+| extra rungs at 30s, 60s, 300s, 1800s | finer and longer spacing | +0.0036 | 1.82 | 24 of 27 |
+| event intensity | how busy rather than how volatile | +0.0018 | 0.68 | 23 of 27 |
+| realized quarticity | how precisely the volatility itself is measured | +0.0012 | 1.00 | 21 of 27 |
+| jump and continuous split | large one-off moves separated from ordinary movement | +0.0004 | 0.91 | 17 of 27 |
+| downside and upside split | falls separated from rises | -0.0002 | -0.53 | 14 of 27 |
+| Gaussian noise, the control | nothing | -0.0000 | -0.04 | 4 of 27 |
+
+Nothing survives Holm correction. The best candidate is an order of magnitude below the +0.0370
+the two rungs deliver.
+
+The first row is the important one. Adding finer and longer rungs on top of 2 and 10 minutes buys
+almost nothing. The pair spans the horizon information. The recommendation is therefore a
+stopping point rather than a lower bound. **Add one column at two minutes, then stop.**
+
+Three of the failed blocks had a genuine prior behind them. Extreme moves dominate realized
+variance on this data and decay faster than ordinary movement. Falls and rises of equal size
+predict differently in most published work. A volatility reading taken off few observations carries
+more measurement error. Telling a model how noisy its own input is normally helps. None of the
+three survives contact with the 2-minute column.
+
 ## Data quality
 
 I audited the feature store before extending it. Two problems came out.
@@ -201,21 +260,21 @@ carry information from after their own timestamp. Three family names suggest the
 match to three decimals. It is the same series under a different name.
 
 Using one as a feature produces an 88.7% out-of-sample direction hit rate. That would survive a
-walk-forward and a cross-validation. Our genuine direction result also sits near 88%. The two are
-easy to confuse.
+walk-forward and a cross-validation. Our genuine direction result also sits near 88%. The fake and
+the real are indistinguishable from the headline number alone.
 
 No feature list in our repo uses one. I checked all of them. The same families appear in the
 maintained store, which has 524 columns. I did not recount them there. The count above applies to
 my extract only.
 
 **A handful of rows just after the open carry a book that is not a market.** The spread reaches
-around 400 ticks against a normal 1 tick. Realized variance sums squared returns. One bad price
-dominates the day. On about one session in eight those few rows account for 20 to 62% of the
+around 400 ticks against a normal 1 tick. Realized variance sums squared returns. One bad price dominates the day. On about one session in eight those few rows account for 20 to 62% of the
 measured volatility. Removing them lowers measured session volatility by up to 38%.
 
 Receive latency on those rows is normal. This is a real book state and a bad price. It is a
-price-definition problem rather than a cleaning problem. The midpoint of a one-sided book is not a
-price. One-second sampling hides the problem entirely. It affects only message-by-message work.
+price-definition problem rather than a cleaning problem. We take the midpoint between the best bid
+and the best offer and call it the price. When one side is empty that midpoint means nothing.
+One-second sampling hides the problem entirely. It affects only message-by-message work.
 
 This one sits in the maintained store. The store computes `realized_vol_*` from that mid. HAR uses
 those columns.
@@ -226,7 +285,8 @@ and 524 columns. Repointing at it turned an unanswerable question into the resul
 
 ## What I ruled out
 
-Recording these is most of the value of a research log.
+Recording these is most of the value of a research log. Each stops the next person spending a week
+on it.
 
 | idea | why it died |
 |---|---|
@@ -240,25 +300,32 @@ Recording these is most of the value of a research log.
 | Conditioning the ratio on the premium | An artefact of one lag choice. It reverses when the lag moves one day |
 | The carry decay | An artefact of a sample starting in 2018 |
 | The shape and noise blocks | Add nothing over two raw long-horizon rungs |
+| Six further ladder extensions | All null over those rungs. Detailed above |
 | The store's sub-10ms columns | Not measurable. The gain moves by its own size across subsample choices |
 
-Four of these died during the final two weeks. Two of them looked significant first. A lag sweep
-killed one. A subsample density check killed the other.
+Four patterns generalise. An edge smaller than the bid-ask spread is not an edge. A strategy that
+looks strong before costs has to be quoted after them. A result that turns on a one-day lag choice
+is noise. Varying the lag is a cheap way to find out. A result that turns on the sample start
+date is noise too.
+
+Four of these died during the final two weeks. Two of them looked significant first.
 
 ## Limitations
 
 The order-book result covers 27 scored sessions across two months of one year. It uses ESM6 only.
-It is robust to how I measured it and untested out of period.
+It is robust to how I measured it. It has never been tested on a period outside the one that
+produced it. That last gap is the one that matters.
 
 R2 is not basis points. I translated the original forecaster into execution value. I have not done
-that for the new feature.
+that for the new feature. Nobody yet knows what the column is worth in money.
 
 The hedge-ratio work uses VXX against VXZ on daily closes. Those are exchange-traded proxies
 rather than the futures book itself. The stability argument transfers because it is a property of
 the arithmetic. The specific numbers do not.
 
 The VIX curve results cover 2013 to 2026. That window holds five real volatility spikes. It is
-enough to see the shape of the crash exposure. It is not enough to size the tail.
+enough to see the shape of the crash exposure. It is not enough to size the tail. A spike worse
+than any of those five is not in the data. Nothing here says what happens then.
 
 ## What I would do next
 

@@ -144,3 +144,69 @@ def jump_split(ts_ns, px, horizon_s: float, eps: float = EPS):
     bv = trailing_bipower(ts_ns, px, horizon_s)
     jump = np.sqrt(np.clip(rv ** 2 - bv ** 2, 0.0, None))
     return bv, jump
+
+def _window_bounds(ts_ns, horizon_s: float):
+    """Start index of the trailing window [t-H, t] for every event, and the event index."""
+    idx = np.arange(len(ts_ns))
+    lo = np.searchsorted(ts_ns, ts_ns - int(horizon_s * 1e9), side="left")
+    return idx, lo
+
+
+def _log_returns(px):
+    px = np.asarray(px, dtype="float64")
+    r = np.zeros(len(px))
+    good = (px[1:] > 0) & (px[:-1] > 0)
+    r[1:][good] = np.log(px[1:][good] / px[:-1][good])
+    return r
+
+
+def trailing_semivar(ts_ns, px, horizon_s: float):
+    """(downside, upside) realized vol over [t-H, t], split by the sign of each return.
+
+    Total realized variance throws away the sign. Downside and upside variation are not
+    interchangeable: falling markets and rising markets of the same size predict different
+    amounts of future movement, and the asymmetry is one of the more replicated results in the
+    realized-volatility literature. The ladder in the store carries only the total, so this is
+    information it cannot express at any horizon.
+    """
+    ts_ns = np.asarray(ts_ns, dtype="int64")
+    r = _log_returns(px)
+    neg = np.where(r < 0, r ** 2, 0.0)
+    pos = np.where(r > 0, r ** 2, 0.0)
+    cn = np.concatenate([[0.0], np.cumsum(neg)])
+    cp = np.concatenate([[0.0], np.cumsum(pos)])
+    idx, lo = _window_bounds(ts_ns, horizon_s)
+    ok = idx - lo >= 1
+    return (np.where(ok, np.sqrt(np.clip(cn[idx + 1] - cn[lo], 0.0, None)), np.nan),
+            np.where(ok, np.sqrt(np.clip(cp[idx + 1] - cp[lo], 0.0, None)), np.nan))
+
+
+def trailing_quarticity(ts_ns, px, horizon_s: float) -> np.ndarray:
+    """Realized quarticity over [t-H, t], returned in volatility units as RQ ** 0.25.
+
+    RQ = (n / 3) * sum r ** 4 estimates the variance of the realized-variance estimate itself.
+    A realized vol computed off few events, or off one large move, is measured imprecisely, and
+    a forecaster that treats a noisy reading the same as a clean one attenuates its own
+    coefficient. HAR-Q is the standard fix and it scales the RV term by the square root of RQ,
+    so the product below is supplied alongside the level for a tree to use directly.
+    """
+    ts_ns = np.asarray(ts_ns, dtype="int64")
+    r = _log_returns(px)
+    c = np.concatenate([[0.0], np.cumsum(r ** 4)])
+    idx, lo = _window_bounds(ts_ns, horizon_s)
+    n = idx - lo
+    rq = np.where(n >= 1, (n / 3.0) * (c[idx + 1] - c[lo]), np.nan)
+    return np.clip(rq, 0.0, None) ** 0.25
+
+
+def trailing_intensity(ts_ns, horizon_s: float) -> np.ndarray:
+    """Number of events in [t-H, t].
+
+    The clock the store runs on is the packet, not the second, so the same wall-clock window
+    holds very different amounts of trading at different times. Event intensity is the only
+    feature here that does not come off the price path at all, which makes it the useful test of
+    whether the ladder result is about volatility or about activity.
+    """
+    ts_ns = np.asarray(ts_ns, dtype="int64")
+    idx, lo = _window_bounds(ts_ns, horizon_s)
+    return (idx - lo).astype("float64")

@@ -129,6 +129,52 @@ The 120s rung supplies 90% of the pair's gain; 600s adds +0.0036 on top. The two
 (0.0334 + 0.0270 = 0.0604 against a joint 0.0370), as two trailing windows of one series should.
 A single added column should be trailing realized volatility at two minutes.
 
+### Ladder saturation
+
+The rung decomposition above says two minutes carries the gain. It does not say the ladder is
+finished, because 120s and 600s were the two longest rungs of a log grid chosen by convention
+rather than by search. `vol_ladder_next.py` asks what else the ladder cannot express, scoring
+every candidate over HAR + FLOW + `rv_120s` + `rv_600s` rather than over the bare baseline.
+That is the bar that killed the shape and noise blocks.
+
+Same 41 sessions, 27 scored, 50k rows, 5s opening filter. Longest horizon.
+
+| block | columns added | mean gain | t | p | positive |
+|---|---|---|---|---|---|
+| rungs | rv at 30s, 60s, 300s, 1800s | +0.0036 | 1.82 | 0.080 | 24 of 27 |
+| intensity | event count at 120s and 10s | +0.0018 | 0.68 | 0.502 | 23 of 27 |
+| harq | realized quarticity and RV x sqrt(RQ) at 120s | +0.0012 | 1.00 | 0.328 | 21 of 27 |
+| jump | bipower and jump part at 120s | +0.0004 | 0.91 | 0.370 | 17 of 27 |
+| semivar | downside and upside RV at 120s | -0.0002 | -0.53 | 0.603 | 14 of 27 |
+| jump_wide | the jump split at 120s and 600s | -0.0010 | -1.53 | 0.138 | 12 of 27 |
+| ctrl | one Gaussian noise column | -0.0000 | -0.04 | 0.971 | 4 of 27 |
+
+Nothing survives Holm correction across the seven. The largest adjusted p is 0.56, for `rungs`.
+Against +0.0370 for the two wide rungs over the adopted block, the best candidate here is an
+order of magnitude smaller.
+
+Three of these had a real prior. Realized variance on this store is jump-dominated, and jumps are
+less persistent than continuous volatility. Downside and upside semivariance predict differently
+in most published work. A volatility reading taken off few events is measured imprecisely, which
+is what HAR-Q corrects. None of the three survives contact with `rv_120s`.
+
+**`rungs` is the load-bearing row.** 30s, 60s, 300s and 1800s on top of 120s and 600s buy +0.0036
+and do not survive correction. The pair therefore spans the horizon information, and the earlier
+recommendation stands as stated rather than as a lower bound. One column at two minutes.
+
+The `jump` row deserves less weight than the others. The negative result below on bipower
+variation at packet frequency already established that BV is degenerate on this grid, because
+94% of one-event mid returns are exactly zero. That test was run again here without the coarser
+grid that finding called for, so its null reconfirms a known degeneracy rather than testing the
+economics.
+
+A post-hoc note, recorded because it qualifies the nulls rather than softening them. A useless
+column is not a coin flip. The Gaussian control came out positive on 4 of 27 sessions, because a
+wasted split costs a little, so 50% is the wrong reference for no effect. Against the control's
+rate, `rungs` at 24 of 27 and `intensity` at 23 of 27 are far from noise (Fisher p of 6e-8 and
+3e-7). These blocks do carry information. The magnitudes say `rv_120s` and `rv_600s` have already
+absorbed nearly all of it. The pre-registered test was the paired t, and the paired t is null.
+
 ### Robustness
 
 A 2.5-fold change in subsample density moves the result by 0.0001 (+0.0370 to +0.0371). Extending
@@ -295,6 +341,10 @@ these are amplified real jumps.
 the contaminated extract: gains of +0.0037, +0.0040, +0.0051, +0.0034 at 8,000 / 15,000 / 30,000 /
 60,000 rows a session, with t at 1.30, 2.57, 4.02, 1.85. A different grid at the same nominal
 density changed the gain by nearly a factor of two.
+
+**Six further ladder extensions.** Jump and continuous split, downside and upside semivariance,
+realized quarticity in the HAR-Q form, event intensity, and four extra rungs at 30s, 60s, 300s and
+1800s. All null over the two wide rungs, none surviving Holm. See Ladder saturation above.
 
 **Conclusions withdrawn from earlier versions.** That no feature effect was resolvable, which held
 for the contaminated extract and not for the data. And that `wide` was a control demonstrating the
