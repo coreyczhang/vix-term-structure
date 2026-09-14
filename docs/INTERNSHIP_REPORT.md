@@ -1,7 +1,6 @@
 # Internship report
 
-Futures order-flow feature research
-Summer 2026
+Futures order-flow feature research Summer 2026
 
 ## Summary
 
@@ -25,8 +24,8 @@ who computes realized volatility from it.
 Volatility is how far a price wanders regardless of direction. Two parts of the business depend on
 knowing it in advance.
 
-The first is execution. A large order takes time to fill, and while it fills the price moves
-for reasons that have nothing to do with the order. Filling during a quiet stretch reduces that
+The first is execution. A large order takes time to fill, and while it fills the price moves for
+reasons that have nothing to do with the order. Filling during a quiet stretch reduces that
 exposure and requires no view on direction.
 
 The second is pricing. Protection against large moves sells at a price that embeds a forecast.
@@ -34,29 +33,6 @@ Whoever forecasts better than the price captures the difference.
 
 The first need lives at the scale of seconds and the second at the scale of months. Both come down
 to the same measurement.
-
-## Terms
-
-| term | definition |
-|---|---|
-| ES | the E-mini S&P 500 futures contract, the most heavily traded equity index future |
-| order book | the list of resting buy and sell orders at every price, updating thousands of times a second |
-| feature | one input column handed to a forecasting model |
-| realized volatility | how much the price actually moved over a window |
-| out of sample | scored on data the model never saw while fitting. Every number in this report is out of sample |
-| R2 | the share of variation a model explains. Zero means no better than guessing the average |
-| AUC | how well a model sorts two cases apart. 0.5 is a coin flip, 1.0 is perfect |
-| HAR | the standard volatility benchmark, which predicts future movement from recent movement measured over several window lengths |
-| t statistic | how many standard errors a result sits from zero. Above 2 is the usual bar |
-| walk-forward | fit on past sessions, score the next one, then roll forward |
-| Holm correction | raises the bar when several ideas are tested at once, because one of many will look good by chance |
-| VIX | a published index of how much the market expects the S&P to move over the next month |
-| variance risk premium | the gap between the movement people pay to be protected from and the movement that arrives |
-| Sharpe ratio | return divided by risk. Higher is better |
-| crash beta | how much a position loses on the days the S&P falls hardest |
-| basis point | one hundredth of one percent |
-| block bootstrap | a resampling test that keeps day-to-day clustering intact |
-| contango | later-dated futures cost more than nearer ones |
 
 ## Builds
 
@@ -76,15 +52,19 @@ The forecaster predicts how much ES will move over the next 1, 5, 10 and 30 seco
 drawn from the order book.
 
 The benchmark is HAR, which predicts future movement from recent movement. That works because
-volatility clusters so that a jumpy minute tends to follow a jumpy one. Any new idea has to beat HAR
-or it is only a slower way of looking at the recent past.
+volatility clusters so that a jumpy minute tends to follow a jumpy one. Any new idea has to beat
+HAR or it is only a slower way of looking at the recent past.
 
 The test arm adds order-flow features on top of HAR. Because the model type stays fixed on both
 sides, any gain comes from the features rather than the model.
 
-The forecast sorts the next window into calm or busy at AUC 0.83 to 0.90. Order flow adds real
-information at short horizons, worth +0.025 R2 at 1 second over HAR alone. That number looks small
-and is not. Almost everything about the next second is unpredictable, so the explainable share
+Given one calm window and one busy window, the forecast ranks them the right way round 83 to 90%
+of the time. A coin flip manages 50%.
+
+Order flow also carries real information about how far the price will move. At a one-second
+horizon it explains 2.5 percentage points more of that movement than the benchmark alone. Gains in
+this report are all quoted that way, as a share of movement explained, and 2.5 points is more than
+it sounds. Almost everything about the next second is unpredictable, so the explainable share
 stays small whatever method produces it.
 
 Splitting the flow features by family shows where the information sits. Queue dynamics stands out,
@@ -106,8 +86,8 @@ Doing that cuts the volatility traded through by about 29%, with a range across 
 34%. In basis points that comes to roughly 0.8 bps of timing risk per window.
 
 The result holds only for small parent orders, under about 0.5% of daily volume. Above that,
-concentrating the order into fewer windows moves the price against the trader and eats the gain.
-A fill simulator running on the real ten-level book confirms that.
+concentrating the order into fewer windows moves the price against the trader and eats the gain. A
+fill simulator running on the real ten-level book confirms that.
 
 This is risk reduction rather than alpha. The trade happens either way and what the forecast
 improves is the timing.
@@ -115,8 +95,8 @@ improves is the timing.
 ## The VIX term structure
 
 VIX futures price in more movement than actually arrives, by an average of about 6.2 volatility
-points on 91% of days. This is the same effect that makes insurance profitable to sell,
-since buyers pay above fair value for protection.
+points on 91% of days. This is the same effect that makes insurance profitable to sell, since
+buyers pay above fair value for protection.
 
 Selling volatility therefore pays on average. The problem is the crash. Directly shorting the
 front contract takes the full equity crash, and on 5 February 2018 the front contract rose 113% in
@@ -129,9 +109,10 @@ behave differently. The front contract sits near expiry and has to fall toward t
 level, which makes it decay fast. The later leg sits further out and barely moves. The spread
 keeps that difference.
 
-The comparison below runs on free Cboe settlement data covering 2013 to 2026.
+The comparison below runs on free Cboe settlement data covering 2013 to 2026. The last column is
+the one that matters, being how much the position loses on the 5% of days the S&P falls hardest.
 
-| trade | Sharpe | worst day | beta to S&P | crash beta |
+| trade | return per unit of risk | worst day | beta to S&P | loss on the worst S&P days |
 |---|---|---|---|---|
 | naked short front | +0.50 +/- 0.57 | -113% | +3.82 | +3.68 |
 | calendar spread | +0.51 +/- 0.58 | -15% | +0.56 | +0.48 |
@@ -149,12 +130,13 @@ are a tail hedge with a known maximum cost, which is the crash floor the calenda
 The spread needs a sizing rule. How much of the long leg goes against one unit of the short leg.
 
 The shock betas give it directly. Each leg has a measured sensitivity to VIX moves, and dividing
-one by the other gives the ratio that cancels the shock. On VXX against VXZ that comes to about 2.9.
+one by the other gives the ratio that cancels the shock. On VXX against VXZ that comes to about
+2.9.
 
 Ratio and update frequency have to be searched together because they interact through a single
 channel. That channel is turnover, the only route by which costs enter.
 
-Three findings came out.
+Three findings came out, and the first two are cost results rather than forecasting results.
 
 **The monthly roll dominates turnover.** Rolling the whole position into the next contract
 accounts for 94% of all trading, leaving 6% for rebalancing the ratio.
@@ -196,9 +178,11 @@ measured beyond 10 seconds.
 This is the method lesson of the project. Beating a weak benchmark proves nothing, so a new idea
 has to be tested against the simplest thing that could explain the same result.
 
-The direct route wins.
+The direct route wins. In the table below the middle column is the gain divided by its own
+measurement error, where anything above 2 is conventionally called real. The last column is the
+plainer test, being how many of the 27 sessions the block helped on.
 
-| block | gain over the adopted 67-feature block | t | sessions positive |
+| block | gain over the adopted 67-feature block | signal to noise | sessions it worked on |
 |---|---|---|---|
 | 2-minute and 10-minute rungs | +0.0370 | 10.84 | 27 of 27 |
 | 2-minute rung alone | +0.0334 | 10.78 | 27 of 27 |
@@ -215,8 +199,8 @@ For scale, the whole curated 63-feature flow block is worth +0.060 at the 1-seco
 HAR. Two extra rungs add +0.0142 at 1 second on top of that block.
 
 Three robustness settings agree to within 0.001, covering two subsample densities and two opening
-filters. The time-of-day control stayed null at every setting, which rules out the framework simply
-rewarding extra columns.
+filters. The time-of-day control stayed null at every setting, which rules out the framework
+simply rewarding extra columns.
 
 A second dataset of 430 sessions of 1-second data replicates the conclusion from the opposite
 direction, since its baseline ladder already ran to 30 minutes. Against that baseline the shape
@@ -231,7 +215,7 @@ Two minutes was the better of two rungs on a log grid chosen by convention, whic
 as showing it is the right answer. Six further extensions of the same ladder put that to the test.
 Each is scored over HAR plus flow plus the two rungs rather than over the bare baseline.
 
-| block | what it adds | gain | t | positive |
+| block | what it adds | gain | signal to noise | sessions it worked on |
 |---|---|---|---|---|
 | extra rungs at 30s, 60s, 300s, 1800s | finer and longer spacing | +0.0036 | 1.82 | 24 of 27 |
 | event intensity | how busy rather than how volatile | +0.0018 | 0.68 | 23 of 27 |
@@ -240,8 +224,8 @@ Each is scored over HAR plus flow plus the two rungs rather than over the bare b
 | downside and upside split | falls separated from rises | -0.0002 | -0.53 | 14 of 27 |
 | Gaussian noise, the control | nothing | -0.0000 | -0.04 | 4 of 27 |
 
-Nothing survives Holm correction, and the best candidate is an order of magnitude below the
-+0.0370 the two rungs deliver.
+None of the six clears the bar once it is raised for having tested six things at once, and the
+best of them is an order of magnitude below the +0.0370 the two rungs deliver.
 
 The first row is the important one. Adding finer and longer rungs on top of 2 and 10 minutes buys
 almost nothing, so the pair spans the horizon information. The recommendation is a stopping point
@@ -310,8 +294,8 @@ from spending a week on it.
 | The store's sub-10ms columns | Not measurable, since the gain moves by its own size across subsample choices |
 
 Four patterns generalise from these. An edge smaller than the bid-ask spread is not an edge.
-Anything that looks strong before costs has to be quoted after them. A result that turns on a
-one-day lag choice is noise, and varying the lag is a cheap way to find out. The same goes for a
+Anything that looks strong before costs has to be quoted after them. A result that turns on a one-
+day lag choice is noise, and varying the lag is a cheap way to find out. The same goes for a
 result that turns on where the sample starts.
 
 Four of these died during the final two weeks, and two of them looked significant first.
@@ -325,8 +309,8 @@ the one that produced it, and that gap is the one that matters.
 R2 is not basis points. The original forecaster has an execution translation and the new feature
 does not, so what the column is worth in money remains unknown.
 
-The hedge-ratio work uses VXX and VXZ daily closes as exchange-traded proxies for the futures
-book itself. The stability argument transfers because it is a property of the arithmetic, but the
+The hedge-ratio work uses VXX and VXZ daily closes as exchange-traded proxies for the futures book
+itself. The stability argument transfers because it is a property of the arithmetic, but the
 specific numbers do not.
 
 The VIX curve results cover 2013 to 2026, a window holding five real volatility spikes. That is
@@ -336,8 +320,8 @@ than any of those five is simply not in the sample, and nothing here says what h
 
 ## Open work
 
-**Test the new feature out of period.** Train on April and May, then score on June onward. This
-is the one gap that matters, and it needs sessions added to the store.
+**Test the new feature out of period.** Train on April and May, then score on June onward. This is
+the one gap that matters, and it needs sessions added to the store.
 
 **Translate the feature into basis points.** Run it through the execution-timing framework, where
 a better volatility forecast should improve the 29% figure.
@@ -356,6 +340,31 @@ position.
 
 **Size the tail hedge.** The report recommends long VIX calls as the crash floor the spread lacks
 and never prices the combination. Doing so needs a keyed options pull.
+
+## Appendix. Terms used above
+
+Every term is glossed where it first appears. This table is for reference.
+
+| term | definition |
+|---|---|
+| ES | the E-mini S&P 500 futures contract, the most heavily traded equity index future |
+| order book | the list of resting buy and sell orders at every price, updating thousands of times a second |
+| feature | one input column handed to a forecasting model |
+| realized volatility | how much the price actually moved over a window |
+| out of sample | scored on data the model never saw while fitting. Every number in this report is out of sample |
+| R2 | the share of variation a model explains. Zero means no better than guessing the average |
+| AUC | how well a model sorts two cases apart. 0.5 is a coin flip, 1.0 is perfect |
+| HAR | the standard volatility benchmark, which predicts future movement from recent movement measured over several window lengths |
+| t statistic | how many standard errors a result sits from zero. Above 2 is the usual bar |
+| walk-forward | fit on past sessions, score the next one, then roll forward |
+| Holm correction | raises the bar when several ideas are tested at once, because one of many will look good by chance |
+| VIX | a published index of how much the market expects the S&P to move over the next month |
+| variance risk premium | the gap between the movement people pay to be protected from and the movement that arrives |
+| Sharpe ratio | return divided by risk. Higher is better |
+| crash beta | how much a position loses on the days the S&P falls hardest |
+| basis point | one hundredth of one percent |
+| block bootstrap | a resampling test that keeps day-to-day clustering intact |
+| contango | later-dated futures cost more than nearer ones |
 
 ## Repository
 
