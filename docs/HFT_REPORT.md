@@ -22,6 +22,9 @@ sessions; `realized_vol_*` and the forward target are both computed from that mi
 Time of day alone gives negative out-of-sample R2 at all four horizons, so existing forecasting
 results are not a restatement of the intraday volatility seasonal.
 
+`VOL_LADDER.md` covers the ladder result on its own, for a reader who wants that finding
+and the checks against it without the rest of this note.
+
 ## Motivation
 
 Three prior results constrain the search. Direction is not predictable beyond the spread at short

@@ -112,6 +112,7 @@ translation exists only for the original forecaster.
 | INTERNSHIP_REPORT.md | the full write-up, start to finish |
 | FINDINGS.md | the intraday results, numbered by question |
 | TERM_STRUCTURE.md | the curve trade |
+| VOL_LADDER.md | the one-column finding on its own, with every check against it |
 | HFT_REPORT.md | the order-book feature research and the data problems |
 | HEDGE_RATIO.md | sizing the long leg, rebalancing, costs |
 | FEATURE_STORE.md | which store columns are safe as predictors |
