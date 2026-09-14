@@ -55,21 +55,21 @@ column is about 0.04 bps a window.
 
 ## Checks
 
-- **Column count does not drive it.** The time-of-day control adds four columns for t of -0.16 on
+- Column count does not drive it. The time-of-day control adds four columns for t of -0.16 on
   20 of 27 sessions.
-- **No leakage.** Windows look only backward and are index-bounded, the target comes from the raw
+- No leakage. Windows look only backward and are index-bounded, the target comes from the raw
   mid path, and the implementation agrees with a brute-force sum to 3e-16.
-- **Not sensitive to measurement choices.** Two subsample densities by two opening filters agree
+- Not sensitive to measurement choices. Two subsample densities by two opening filters agree
   within 0.001, and stretching the opening filter from 5s to 5min moves +0.0370 to +0.0381.
-- **Holds on a second dataset.** 430 sessions of 1-second data, whose baseline ladder already runs
+- Holds on a second dataset. 430 sessions of 1-second data, whose baseline ladder already runs
   to 30 minutes, give the same conclusion with the shape reduction worth +0.0007.
-- **Not a tree artefact.** Ridge on HAR goes from 0.3463 to 0.6625 at 30s, a gain of +0.3162 on 27
+- Not a tree artefact. Ridge on HAR goes from 0.3463 to 0.6625 at 30s, a gain of +0.3162 on 27
   of 27, against +0.0907 for the tree on the same sessions.
-- **No better rung exists in this family.** Six further extensions scored over HAR plus flow plus
+- No better rung exists in this family. Six further extensions scored over HAR plus flow plus
   the two rungs give a best of +0.0036 and none survives Holm. They are the jump and continuous
   split, the downside and upside split, realized quarticity, event intensity, and rungs at 30s,
   60s, 300s and 1800s.
-- **An independent ranking agrees.** Permutation importance over all 69 columns ranks `rv_120s`
+- An independent ranking agrees. Permutation importance over all 69 columns ranks `rv_120s`
   second and `rv_600s` third, behind only `realized_vol_10s`.
 
 ## Implementation
