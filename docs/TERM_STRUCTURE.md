@@ -174,15 +174,4 @@ bounds the loss but the premium is fair pay for the tail, not free. The useful f
 priced, so long VIX calls are a legitimate, capped-cost tail hedge, the floor the calendar spread never
 had (they paid off in April 2025). Caveat: one year, one spike drove it, close prices only.
 
-## Reproduce
-```
-uv run python scripts/vrp_measure.py          # the premium
-uv run python scripts/vx_term_structure.py    # the calendar spread and diversification
-uv run python scripts/etp_term_structure.py   # the liquid ETF version, net of costs
-uv run python scripts/vx_slope_signal.py      # the slope as a signal (it does not help)
-uv run python scripts/micro_macro_bridge.py   # the forecaster as a risk filter
-uv run python scripts/vix_surface.py          # the options implied-vol surface
-uv run python scripts/skew_harvest.py         # selling the skew (net negative; a fair tail hedge)
-```
-Data pull for the surface (needs a Databento key): `pull_vix_options.py` (VIX options).
-Data pulls (need a Databento key): `pull_vix_term.py` (VX curve), `pull_etp.py` (VXX/VIXM/VXZ).
+Every script behind these results is mapped to its question in [scripts/README.md](../scripts/README.md).

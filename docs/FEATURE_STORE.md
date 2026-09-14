@@ -256,11 +256,7 @@ Two cheap checks for any feature script:
    anything.** Anything above about 0.9 is the target wearing a different name.
 2. **Look at the standard deviation.** Anything at 1e8 is a level, not a feature.
 
-## Reproduction
-
-```
-uv run python scripts/fast_band_es.py          # the untested families, with the exclusion applied
-```
+Every script behind these results is mapped to its question in [scripts/README.md](../scripts/README.md).
 
 The audit numbers above come from `2026-04-06` and were checked against `2026-04-07` and
 `2026-05-11`, which agree.

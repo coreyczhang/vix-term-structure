@@ -431,15 +431,7 @@ and the shape is the null.
 8. The opening filter drops 5 seconds. A BBO size filter addresses the cause more directly and is
    untested.
 
-## Reproduction
-
-```
-uv run python scripts/vol_shape_shared.py                       # main result
-uv run python scripts/vol_shape_shared.py --cap 20000           # density check
-uv run python scripts/vol_shape_shared.py --skip-open 300       # opening-filter check
-uv run python scripts/vol_shape_1s.py --replicate               # 1-second replication
-uv run python scripts/fast_band_es.py --ladder                  # subsample-density curve
-```
+Every script behind these results is mapped to its question in [scripts/README.md](../scripts/README.md).
 
 Column audit: [FEATURE_STORE.md](FEATURE_STORE.md). Terms: [GLOSSARY.md](GLOSSARY.md). Reusable
 components in `src/ofv/vol_curve.py`.

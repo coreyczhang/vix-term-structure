@@ -55,21 +55,21 @@ column is about 0.04 bps a window.
 
 ## Checks
 
-- **Does the framework reward column count?** No. The time-of-day control adds four columns for t
-  of -0.16 on 20 of 27 sessions.
-- **Leakage?** Clean. Windows look only backward and are index-bounded, the target comes from the
-  raw mid path, and the implementation agrees with a brute-force sum to 3e-16.
-- **Sensitive to measurement choices?** No. Two subsample densities by two opening filters agree
+- **Column count does not drive it.** The time-of-day control adds four columns for t of -0.16 on
+  20 of 27 sessions.
+- **No leakage.** Windows look only backward and are index-bounded, the target comes from the raw
+  mid path, and the implementation agrees with a brute-force sum to 3e-16.
+- **Not sensitive to measurement choices.** Two subsample densities by two opening filters agree
   within 0.001, and stretching the opening filter from 5s to 5min moves +0.0370 to +0.0381.
-- **Holds on other data?** Yes. 430 sessions of 1-second data, whose baseline ladder already runs
+- **Holds on a second dataset.** 430 sessions of 1-second data, whose baseline ladder already runs
   to 30 minutes, give the same conclusion with the shape reduction worth +0.0007.
-- **Tree artefact?** No. Ridge on HAR goes from 0.3463 to 0.6625 at 30s, a gain of +0.3162 on 27
+- **Not a tree artefact.** Ridge on HAR goes from 0.3463 to 0.6625 at 30s, a gain of +0.3162 on 27
   of 27, against +0.0907 for the tree on the same sessions.
-- **Better rung missed?** No. Six further extensions scored over HAR plus flow plus the two rungs
-  give a best of +0.0036 and none survives Holm. They are the jump and continuous split, the
-  downside and upside split, realized quarticity, event intensity, and rungs at 30s, 60s, 300s and
-  1800s.
-- **Independent confirmation?** Yes. Permutation importance over all 69 columns ranks `rv_120s`
+- **No better rung exists in this family.** Six further extensions scored over HAR plus flow plus
+  the two rungs give a best of +0.0036 and none survives Holm. They are the jump and continuous
+  split, the downside and upside split, realized quarticity, event intensity, and rungs at 30s,
+  60s, 300s and 1800s.
+- **An independent ranking agrees.** Permutation importance over all 69 columns ranks `rv_120s`
   second and `rv_600s` third, behind only `realized_vol_10s`.
 
 ## Implementation
@@ -103,12 +103,4 @@ column is about 0.04 bps a window.
 - Results hold at 20,000 rows a session as well as 50,000.
 - Holm is applied within each script rather than across every block tested.
 
-## Rerun
-
-```
-uv run python scripts/vol_shape_shared.py            # headline
-uv run python scripts/vol_ladder_next.py             # six extensions
-uv run python scripts/vol_deployable.py              # linear check, top-k
-uv run python scripts/exec_value_wide.py             # execution value
-uv run python scripts/vol_shape_1s.py --replicate    # 430-session replication
-```
+Every script behind these results is mapped to its question in [scripts/README.md](../scripts/README.md).

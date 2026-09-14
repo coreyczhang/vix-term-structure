@@ -492,25 +492,4 @@ control, not alpha (see `web/sizing.html`). Still open:
    impact model, to turn the modeled basis points into booked ones.
 4. Cross-regime validation on more feature-store months. The standing gate.
 
-## Run
-
-```
-uv sync
-uv run python scripts/run_vol_es.py --days 10
-uv run python scripts/robustness.py --days 14
-uv run python scripts/execution_value.py --days 14
-uv run python scripts/impact_bps.py --days 14                       # timing risk vs impact, in basis points
-uv run python scripts/vol_target_conditions.py                      # when vol targeting beats fixed, and how
-uv run python scripts/exec_sim.py                                   # execution fill sim on the real L10 book
-uv run python scripts/robustness_stability.py --days 14
-uv run python scripts/peer_vol_es.py --peer-dir peer_vx --days 14   # cross-asset VIX (needs the pull)
-uv run python scripts/peer_flow_vol_es.py --days 14                 # cross-asset VX flow (local VIX data)
-uv run python scripts/flow_families_es.py --days 14                 # which feature families add over HAR
-uv run python scripts/curated_block_es.py --days 14                 # does a curated block beat the 15-feature one
-uv run python scripts/cross_month.py                                # does the April model hold in May
-uv run python scripts/directional_es.py --days 14                   # does flow predict direction?
-uv run python scripts/directional_alpha.py --days 14                # is the direction tradable net of spread?
-uv run python scripts/fast_band_es.py                               # the store's untested sub-10ms columns
-uv run python scripts/fast_band_es.py --ladder                      # does the gain survive higher density?
-uv run python scripts/vol_term_structure_es.py --cap 60000          # the RV curve's shape, and the MSP noise split
-```
+Every script behind these results is mapped to its question in [scripts/README.md](scripts/README.md).
