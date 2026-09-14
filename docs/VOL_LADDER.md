@@ -101,5 +101,3 @@ column is about 0.04 bps a window.
   when June lands.
 - Results hold at 20,000 rows a session as well as 50,000.
 - Holm is applied within each script rather than across every block tested.
-
-Every script behind these results is mapped to its question in [scripts/README.md](../scripts/README.md).
