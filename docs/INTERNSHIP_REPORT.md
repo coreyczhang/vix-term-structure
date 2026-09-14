@@ -35,9 +35,9 @@ forecast. Whoever forecasts better than the price captures the difference.
 The first question lives at the scale of seconds and the second at the scale of months, but both
 come down to the same measurement.
 
-## Terms used here
+## Terms
 
-| term | what it means |
+| term | definitions |
 |---|---|
 | ES | the E-mini S&P 500 futures contract, the most heavily traded equity index future |
 | order book | the list of resting buy and sell orders at every price, updating thousands of times a second |
