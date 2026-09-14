@@ -1,11 +1,8 @@
 # Vol ladder
 
-The store gives the forecaster a set of trailing realized-volatility windows. It has four, and the
-longest is 10 seconds.
-
-My proposal is to add one more at 2 minutes. It is worth +0.0334 out-of-sample R2 over the
-adopted 67-feature block, and it helped on 27 of 27 scored sessions. A 10-minute window as well
-takes it to +0.0370.
+The store's HAR ladder stops at `realized_vol_10s`. My proposal is to add the 2-minute rung. It is
+worth +0.0334 out-of-sample R2 over the 67-feature block I made, and a 10-minute rung takes it to
++0.0370.
 
 ## Setup and testing
 
