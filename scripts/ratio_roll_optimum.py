@@ -341,6 +341,40 @@ def main():
                 hi = mid
         print(f"   {a_nm} vs {b_nm}: crosses at {(lo + hi) / 2:.1%} a year")
 
+    # --- 9. the price of crash protection -------------------------------------------------
+    # The decision-grade version of the cost result. Turnover in units grows with k, which reads
+    # as a penalty on larger hedges, but cost is charged on notional and the book is 1 + k, so
+    # cost per unit of capital is identical at every ratio. What actually falls with k is the
+    # premium earned. The ratio therefore prices as a straight exchange of annual return for
+    # crash exposure rather than as an optimisation with a sweet spot.
+    print("\n9. the price of crash protection. Cost per unit of book against premium earned.")
+    print(f"   {'k':>5s} {'turn units/yr':>14s} {'turn /book/yr':>14s} {'gross ann':>10s} "
+          f"{'cost 15bp':>10s} {'net 15bp':>9s} {'crash b':>8s}")
+    prot = []
+    for k in (1.0, 1.5, 2.0, 2.15, 2.7, 3.0, 4.0, 5.25):
+        kk = pd.Series(k, index=df.index)
+        r = ((-df[short] + kk * df["VXZ"]) / (1 + kk)).dropna()
+        kkr = kk.reindex(r.index)
+        units = (1 + kkr) * monthly_roll.reindex(r.index).fillna(False).astype(float)
+        per_unit = units / (1 + kkr)
+        yrs = len(r) / A
+        gross = stats.ann_return(r)
+        drag = (per_unit * 15 / 1e4).sum() / yrs
+        db = stats.downside_beta(r, spy.reindex(r.index))
+        prot.append((k, gross - drag, db))
+        print(f"   {k:>5.2f} {units.sum() / yrs:>14.1f} {per_unit.sum() / yrs:>14.1f} "
+              f"{gross:>+10.1%} {drag:>10.2%} {gross - drag:>+9.1%} {db:>+8.2f}")
+
+    base_net, base_db = prot[0][1], prot[0][2]
+    print("\n   Cost per unit of book does not move with k. The premium does, so the ratio is an")
+    print("   exchange of return for crash exposure. That exchange rate, from k = 1.0:")
+    print(f"   {'to k':>6s} {'give up ann':>12s} {'crash b removed':>17s} {'rate':>8s}")
+    for k, net, db in prot[1:]:
+        d_ret, d_db = base_net - net, base_db - db
+        print(f"   {k:>6.2f} {d_ret:>12.1%} {d_db:>17.2f} {d_ret / d_db:>8.1%}")
+    print("   A flat rate means there is no optimal ratio to solve for. There is only a price,")
+    print("   and the question is how much crash exposure the book wants to buy at it.")
+
     g.to_csv(os.path.join(REPO, "ratio_roll_grid.csv"), index=False)
     print(f"\n   grid written to {os.path.join(REPO, 'ratio_roll_grid.csv')}")
 

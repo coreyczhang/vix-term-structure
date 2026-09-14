@@ -102,13 +102,54 @@ roll dominates. An earlier calculation counted ratio changes alone and understat
 | shock beta, updated daily | 48.2 | +0.98 | +0.93 | +0.81 | +0.41 |
 | shock beta, updated monthly | 46.5 | +1.02 | +0.97 | +0.86 | +0.48 |
 
-We find that a bigger hedge costs more to carry: the monthly roll is 1 + k units instead of 2. Turnover
-nearly doubles from k = 1 to k = 2.7. At 50bp the ranking reverses, k = 1 giving 0.33 against 0.18
-for k = 2.7 despite being worse gross.
+A bigger hedge trades more in units, because the monthly roll is 1 + k rather than 2, and turnover
+nearly doubles from k = 1 to k = 2.7. That reads as a penalty on larger hedges and is not one.
+Cost is charged on notional and the book is also 1 + k, so cost per unit of capital is identical at
+every ratio, at 1.84% a year at 15bp. What falls with k is the premium earned. At 50bp the Sharpe
+ranking still reverses, k = 1 giving 0.33 against 0.18 for k = 2.7 despite being worse gross,
+because a larger hedge cuts volatility as well as return.
 
 At realistic ETP spreads, single-digit to low-teens basis points for VXX and VXZ, the shock-beta
 version wins comfortably. At 50bp it does not and the optimal ratio falls as costs rise, and any
 recommendation must state the cost assumption.
+
+### The price of crash protection
+
+The decision the cost work actually informs. Each ratio pairs an annual return with a crash beta,
+both net of 15bp, on fixed ratios over the full sample.
+
+| k | turnover units/yr | turnover per unit of book | gross annual | cost at 15bp | net annual | crash beta |
+|---|---|---|---|---|---|---|
+| 1.00 | 24.5 | 12.3 | +14.5% | 1.84% | +12.7% | +0.67 |
+| 1.50 | 30.6 | 12.3 | +12.1% | 1.84% | +10.2% | +0.25 |
+| 2.00 | 36.8 | 12.3 | +10.4% | 1.84% | +8.6% | -0.03 |
+| 2.15 | 38.6 | 12.3 | +10.0% | 1.84% | +8.2% | -0.10 |
+| 2.70 | 45.4 | 12.3 | +8.9% | 1.84% | +7.0% | -0.29 |
+| 3.00 | 49.0 | 12.3 | +8.4% | 1.84% | +6.5% | -0.38 |
+| 4.00 | 61.3 | 12.3 | +7.1% | 1.84% | +5.3% | -0.59 |
+| 5.25 | 76.6 | 12.3 | +6.1% | 1.84% | +4.3% | -0.75 |
+
+Measured against k = 1.0, the exchange is flat:
+
+| to k | annual return given up | crash beta removed | rate |
+|---|---|---|---|
+| 1.50 | 2.5% | 0.42 | 5.9% |
+| 2.00 | 4.1% | 0.70 | 5.9% |
+| 2.70 | 5.7% | 0.96 | 5.9% |
+| 4.00 | 7.4% | 1.25 | 5.9% |
+| 5.25 | 8.4% | 1.42 | 5.9% |
+
+**Crash protection costs 5.9 points of annual return per unit of crash beta, at every ratio
+tested.** The rate does not improve with scale and does not deteriorate. There is no sweet spot,
+no diminishing return and nothing to optimise, which means the ratio is not a solved quantity but
+a purchase decision at a posted price.
+
+Two consequences follow. A search for the optimal ratio on net return will always return the
+smallest hedge, because the exchange is linear and return is the only axis it sees. And the 5.25
+against 2.15 disagreement prices exactly: it is 3.9 points of annual return for 0.65 of crash
+beta, the same 5.9% rate, so the two numbers are not right and wrong but different purchases.
+
+The flat rate is a property of this sample and this pair of instruments. It is not a theorem.
 
 ## Borrow on the short leg
 
