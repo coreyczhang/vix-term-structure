@@ -77,7 +77,6 @@ column is about 0.04 bps a window.
 - Add `realized_vol_120s`, same event grid and construction as the existing rungs.
 - `realized_vol_600s` is optional and adds +0.0036.
 - No further rungs.
-- Ship it with the price-definition fix in `HFT_REPORT.md`.
 
 ## Caveats
 
