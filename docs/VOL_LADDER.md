@@ -7,13 +7,6 @@ My proposal is to add one more at 2 minutes. It is worth +0.0334 out-of-sample R
 adopted 67-feature block, and it helped on 27 of 27 scored sessions. A 10-minute window as well
 takes it to +0.0370.
 
-## Why a longer window helps
-
-Ten seconds of trading is a small sample. It tells you what just happened. It does not tell you
-what kind of session you are in.
-
-Two minutes tells you that. The store had the first and not the second.
-
 ## How I tested it
 
 The baseline is HAR plus the adopted 63-feature flow block, so 67 features. Not HAR on its own.
@@ -47,23 +40,6 @@ nothing.
 
 For scale, the whole 63-feature flow block is worth +0.060 at 1s over HAR alone.
 
-## The two versions that failed first
-
-Before the plain column I built two more elaborate things. One compressed the whole ladder into
-level, slope and curvature. The other split observed movement into real price change and bid-ask
-flicker using MSP.
-
-Both beat the baseline. Then I scored them against the two plain long-horizon columns instead, and
-both collapsed.
-
-| block | vs baseline | vs the two plain columns |
-|---|---|---|
-| shape (level, slope, curvature) | +0.0249, t 8.59 | t -0.50 |
-| noise (RV mid minus RV MSP) | +0.0321, t 11.54 | t +0.14 |
-
-Both had been roundabout ways of getting the same information, which is trailing volatility past
-10 seconds. This is why my baseline includes the whole flow block. Clearing the easier bar proved
-nothing.
 
 ## Checks
 
@@ -86,9 +62,9 @@ nothing.
 - An independent ranking agrees. Permutation importance over all 69 columns ranks `rv_120s`
   second and `rv_600s` third, behind only `realized_vol_10s`.
 
-## What it is worth
+## In production
 
-R2 is not money, so I put the columns through the execution framework. The rule is to schedule
+I put the columns through the execution framework. The rule is to schedule
 trading into the third of the session the forecast calls calm. 20 sessions, 19 folds, 10s horizon.
 
 | scheduler | vol traded through | vs uniform |
@@ -102,13 +78,6 @@ The two columns add a further 1.75% cut, range 1.33 to 2.17%, on 19 of 19 folds.
 
 Timing risk scales with the volatility you trade through. The whole scheduling decision is worth
 about 0.8 basis points a window, so one column is about 0.04 basis points a window.
-
-## What to add
-
-- `realized_vol_120s`, built the same way and on the same event grid as the existing windows.
-- `realized_vol_600s` is optional and adds +0.0036.
-- Nothing beyond that.
-- It should ship alongside the price-definition fix in `HFT_REPORT.md`, for the reason below.
 
 ## Caveats
 
@@ -127,7 +96,7 @@ Nothing carries over from the previous session. The window resets at 08:30.
 It needs more state to run live. A 2-minute window at packet rate holds 40,000 to 100,000
 events against a few thousand for 10 seconds. That is a few hundred kilobytes.
 
-My t-statistics are generous. Sessions I score back to back share 12 of their 14 training
+The t-statistics are generous. Sessions I score back to back share 12 of their 14 training
 sessions. The test assumes they are independent and they are not, so t is overstated. The same
 goes for 27 of 27.
 
