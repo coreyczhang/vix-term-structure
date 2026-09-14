@@ -20,7 +20,7 @@ worth +0.0334 out-of-sample R2 over the adopted 67-feature block, and a 10-minut
 
 ## Results
 
-| block | 1s | 5s | 10s | 30s | joint | t | sessions up |
+| block | 1s | 5s | 10s | 30s | joint | t | sessions positive |
 |---|---|---|---|---|---|---|---|
 | baseline R2 | 0.2391 | 0.3785 | 0.6006 | 0.7308 | | | |
 | 2min + 10min | +0.0142 | +0.0302 | +0.0386 | +0.0652 | **+0.0370** | 10.84 | **27/27** |
