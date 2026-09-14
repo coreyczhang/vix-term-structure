@@ -1,7 +1,5 @@
 # Vol ladder
 
-**A trailing 2-minute window improved the forecast on 27 of 27 scored sessions.**
-
 The store's HAR ladder stops at `realized_vol_10s`. My proposal is to add the 2-minute rung. It is
 worth +0.0334 out-of-sample R2 over the adopted 67-feature block, and a 10-minute rung takes it to
 +0.0370.
