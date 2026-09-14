@@ -129,7 +129,7 @@ two behave differently. The front contract sits near expiry and has to fall towa
 level, so it decays fast, while the later leg sits further out and barely moves. The spread keeps
 that difference.
 
-Free Cboe settlement data covering 2013 to 2026 supports the comparison.
+The comparison below runs on free Cboe settlement data covering 2013 to 2026.
 
 | trade | Sharpe | worst day | beta to S&P | crash beta |
 |---|---|---|---|---|
@@ -140,7 +140,7 @@ The spread does not earn more per unit of risk, and a paired bootstrap on the di
 +0.01 with p of 0.94. What it buys is 13% of the crash exposure at the same return, and that is
 the durable result. It is a safer way to hold short volatility rather than a free Sharpe.
 
-The VIX options surface answers the remaining question. Selling the upside call skew looks
+The VIX options surface covers what the spread leaves open. Selling the upside call skew looks
 attractive and nets negative once a spike arrives, so the useful side is buying it. Long VIX calls
 are a tail hedge with a known maximum cost, which is the crash floor the calendar spread lacks.
 
@@ -175,23 +175,23 @@ direction without checking magnitude.
 
 ## Order book feature research
 
-The brief for this phase asked for a feature rather than a strategy, which sent the work back to
-the order book.
+The brief for this phase asked for a feature rather than a strategy, so the work went back to the
+order book.
 
 The premise was that the lab's volatility features are all levels. HAR hands the model a ladder of
 trailing volatility windows as levels, and nothing describes the shape of that ladder. A rising
 shape means calm now and building, while a falling shape means a burst decaying, and those imply
 opposite execution decisions at the same level of volatility.
 
-Two constructions test the premise. The first reduces the ladder to level, slope and curvature.
-The second splits observed movement into real price change and bid-ask flicker, using the in-house
-MSP fair value.
+Two things came out of that. The first reduces the ladder to level, slope and curvature. The
+second splits observed movement into real price change and bid-ask flicker, using the in-house MSP
+fair value.
 
 Both looked strong against the baseline, with the shape block gaining +0.025 and the noise block
 +0.032.
 
-Scored instead against two raw long-horizon volatility columns from the same ladder, both
-collapsed. The shape block gained nothing with a t of -0.50, and the noise block gained nothing
+Both then collapsed when the benchmark changed to two raw long-horizon volatility columns from the
+same ladder. The shape block gained nothing with a t of -0.50, and the noise block gained nothing
 with a t of +0.14. Each had been an indirect route to the same information, and that information
 is trailing volatility measured beyond 10 seconds.
 
@@ -216,9 +216,9 @@ in, and the store carried the first without the second.
 For scale, the whole curated 63-feature flow block is worth +0.060 at the 1-second horizon over
 HAR, and two extra rungs add +0.0142 at 1 second on top of that block.
 
-Three robustness settings, being two subsample densities and two opening filters, agree to within
-0.001. The time-of-day control stayed null at every setting, which rules out the framework simply
-rewarding extra columns.
+Three robustness settings agree to within 0.001, covering two subsample densities and two opening
+filters. The time-of-day control stayed null at every setting, which rules out the framework
+simply rewarding extra columns.
 
 A second dataset of 430 sessions of 1-second data replicates the conclusion from the opposite
 direction, since its baseline ladder already ran to 30 minutes. Against that baseline the shape
