@@ -7,7 +7,7 @@ My proposal is to add one more at 2 minutes. It is worth +0.0334 out-of-sample R
 adopted 67-feature block, and it helped on 27 of 27 scored sessions. A 10-minute window as well
 takes it to +0.0370.
 
-## How I tested it
+## Setup and testing
 
 The baseline is HAR plus the adopted 63-feature flow block, so 67 features. Not HAR on its own.
 Anything that beats HAR but loses to HAR plus flow is already covered by something in production.
@@ -34,9 +34,8 @@ The model is the same on both arms, so the gain is the features and not the mode
 
 The `joint` column is the average of the four horizons.
 
-Two things to read off it. The gain grows the further ahead you forecast, which is what a longer
-window should do. And the bottom row is a control of four columns that should do nothing, and does
-nothing.
+The gain grows the further ahead you forecast, which is what a longer
+window should do. And the bottom row is a control of four columns that should do nothing.
 
 For scale, the whole 63-feature flow block is worth +0.060 at 1s over HAR alone.
 
