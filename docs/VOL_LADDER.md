@@ -1,19 +1,12 @@
-# The volatility ladder stops too early
+# Vol ladder
 
-A standalone note on one finding. The full order-book research is in `HFT_REPORT.md`.
-
-## The ask
-
-The store's HAR ladder runs `realized_vol_10ms`, `100ms`, `1s`, `10s` and stops. Add a trailing
+The store's HAR ladder runs `realized_vol_10ms`, `100ms`, `1s`, `10s` and stops. My proposal is to add a trailing
 2-minute window.
 
-Over the full adopted block that is worth **+0.0334 out-of-sample R2**, positive on **27 of 27**
-scored sessions. Adding a 10-minute rung as well takes it to +0.0370, so the 2-minute rung carries
-90% of it. In practice this is one column.
+Over the full adopted block that is worth **+0.0334 out-of-sample R2**, confirmed on **27 of 27**
+scored sessions. Adding a 10-minute rung as well takes it to +0.0370. In practice this is one column.
 
-## What it was tested against
-
-The bar matters more than the result, so it is worth stating first.
+## What
 
 **Baseline is HAR plus the adopted 63-feature flow block, 67 features in total.** Not HAR alone.
 Anything that beats HAR but not HAR plus flow is already proxied by something in production, and
