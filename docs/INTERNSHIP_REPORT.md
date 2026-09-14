@@ -32,12 +32,12 @@ exposure, and it requires no view on direction at all.
 The second is pricing. Protection against large moves sells at a price, and that price embeds a
 forecast. Whoever forecasts better than the price captures the difference.
 
-The first question lives at the scale of seconds and the second at the scale of months, but both
-come down to the same measurement.
+The first need lives at the scale of seconds and the second at the scale of months, but both come
+down to the same measurement.
 
 ## Terms
 
-| term | definitions |
+| term | definition |
 |---|---|
 | ES | the E-mini S&P 500 futures contract, the most heavily traded equity index future |
 | order book | the list of resting buy and sell orders at every price, updating thousands of times a second |
@@ -100,17 +100,17 @@ features at once does worse than a curated block.
 
 ## Execution timing
 
-The forecast has one clear commercial use, which is to trade in the windows the model calls calm.
+The forecast has one clear commercial use. Trade in the windows the model calls calm.
 
 Doing that cuts the volatility traded through by about 29%, with a range across sessions of 23 to
 34%. In basis points that comes to roughly 0.8 bps of timing risk per window.
 
 The result holds only for small parent orders, under about 0.5% of daily volume. Above that,
-concentrating the order into fewer windows moves the price against the trader and eats the gain,
-which a fill simulator running on the real ten-level book confirms.
+concentrating the order into fewer windows moves the price against the trader and eats the gain.
+A fill simulator running on the real ten-level book confirms that.
 
-This is risk reduction rather than alpha. The trade happens either way, and the forecast only
-improves when it happens.
+This is risk reduction rather than alpha. The trade happens either way, and the forecast improves
+only the timing.
 
 ## The VIX term structure
 
@@ -118,7 +118,7 @@ VIX futures price in more movement than actually arrives, by about 6.2 volatilit
 average, and the gap holds on 91% of days. This is the same effect that makes insurance profitable
 to sell, since buyers pay above fair value for protection.
 
-Selling volatility therefore pays on average, and the problem is the crash. Directly shorting the
+Selling volatility therefore pays on average. The problem is the crash. Directly shorting the
 front contract takes the full equity crash, and on 5 February 2018 the front contract rose 113% in
 one day, so an unlevered short lost more than its notional. A strategy with a good average and a
 fatal tail is not a strategy.
@@ -138,7 +138,7 @@ The comparison below runs on free Cboe settlement data covering 2013 to 2026.
 
 The spread does not earn more per unit of risk, and a paired bootstrap on the difference gives
 +0.01 with p of 0.94. What it buys is 13% of the crash exposure at the same return, and that is
-the durable result. It is a safer way to hold short volatility rather than a free Sharpe.
+the durable result. It is a safer way to hold short volatility, not a free Sharpe.
 
 The VIX options surface covers what the spread leaves open. Selling the upside call skew looks
 attractive and nets negative once a spike arrives, so the useful side is buying it. Long VIX calls
@@ -146,7 +146,7 @@ are a tail hedge with a known maximum cost, which is the crash floor the calenda
 
 ## The hedge ratio
 
-The spread needs a sizing rule, namely how much of the long leg to hold per unit of the short leg.
+The spread needs a sizing rule. How much of the long leg goes against one unit of the short leg.
 
 The shock betas give it directly. Each leg has a measured sensitivity to VIX moves, and dividing
 one by the other gives the ratio that cancels the shock. On VXX against VXZ that comes to about
@@ -169,9 +169,9 @@ construction, since the denominator drifts toward zero and the ratio explodes. I
 uncapped against 2.8 for a direct regression of one leg on the other. Return is not measurably
 different between them, with p of 0.30, so the case rests on stability rather than return.
 
-Borrow on the short leg costs 0.06 of Sharpe at 2% a year, and no ranking flips below 19.7%. An
-earlier version of this note called borrow the largest open question, which was reasoning from
-direction without checking magnitude.
+Borrow on the short leg costs 0.06 of Sharpe at 2% a year, and no ranking flips below 19.7% a
+year. An earlier version of this note called borrow the largest open question. That was reasoning
+from direction without checking magnitude.
 
 ## Order book feature research
 
@@ -183,9 +183,9 @@ trailing volatility windows as levels, and nothing describes the shape of that l
 shape means calm now and building, while a falling shape means a burst decaying, and those imply
 opposite execution decisions at the same level of volatility.
 
-Two things came out of that. The first reduces the ladder to level, slope and curvature. The
-second splits observed movement into real price change and bid-ask flicker, using the in-house MSP
-fair value.
+That premise produced two candidates. The first reduces the ladder to level, slope and curvature.
+The second splits observed movement into real price change and bid-ask flicker, using the in-house
+MSP fair value.
 
 Both looked strong against the baseline, with the shape block gaining +0.025 and the noise block
 +0.032.
@@ -230,8 +230,8 @@ four. The forecasting results are therefore not a restatement of the intraday se
 ### Where the ladder stops
 
 Two minutes was the better of two rungs on a log grid chosen by convention, which is not the same
-as showing it is the right answer. Six further extensions of the same ladder test that, each
-scored over HAR plus flow plus the two rungs rather than over the bare baseline.
+as showing it is the right answer. Six further extensions of the same ladder put that to the
+test, each scored over HAR plus flow plus the two rungs rather than over the bare baseline.
 
 | block | what it adds | gain | t | positive |
 |---|---|---|---|---|
@@ -268,9 +268,9 @@ Using one as a feature produces an 88.7% out-of-sample direction hit rate, which
 walk-forward and a cross-validation. The genuine direction result also sits near 88%, so the fake
 and the real are indistinguishable from the headline number alone.
 
-No feature list in this repo uses one, and the check covered every list. The same families appear in
-the maintained store, which has 524 columns, but that store was not recounted, so the figure above
-applies to the local extract only.
+No feature list in this repo uses one, and the check covered every list. The same families appear
+in the maintained store, which has 524 columns, but that store was not recounted, so the figure
+above applies to the local extract only.
 
 **A handful of rows just after the open carry a book that is not a market.** The spread reaches
 around 400 ticks against a normal 1 tick, and because realized variance sums squared returns, one
@@ -293,7 +293,7 @@ above.
 
 ## Negative results
 
-Recording these is most of the value of a research log, because each one stops the next person
+Recording these is most of the value of a research log, because each one stops the next person from
 spending a week on it.
 
 | idea | why it died |
