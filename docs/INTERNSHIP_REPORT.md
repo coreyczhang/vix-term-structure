@@ -251,9 +251,11 @@ plain linear model settles it. The linear forecast of 30-second movement improve
 rebuild a long window out of short ones and a linear model cannot. The column matters more the
 simpler the model, not less.
 
-The second is what a deployed forecaster actually needs. A tree over 69 columns cannot run in the
-path where these decisions get made. Ranking the 69 by importance on training data alone and
-refitting on the top few gives the answer.
+The second is what a deployed forecaster actually needs. These 69 columns are this project's own
+selection, being four volatility windows and a curated block of 63 order-flow columns drawn from
+the store, plus the two new rungs. They are not the desk's production inputs, which this work has
+never seen. A tree over 69 columns cannot run in the path where these decisions get made, so
+ranking them by importance on training data alone and refitting on the top few gives the answer.
 
 | model | columns | share of the 69-column forecast |
 |---|---|---|

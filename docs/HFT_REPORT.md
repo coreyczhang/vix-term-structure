@@ -198,8 +198,10 @@ are `realized_vol_10s`, `rv_120s`, `rv_600s`, `slope_ask`, `realized_vol_1s`, `s
 confirms the ladder result by a method independent of the incremental-R2 tests above.
 
 **Sixteen columns match 69.** The gap is -0.0008 at p of 0.0859, the only arm that fails to
-separate from the champion. Eight columns hold 99% and six hold 98%. Whatever the store carries,
-a deployed forecaster does not need 69 inputs.
+separate from the champion. Eight columns hold 99% and six hold 98%. This is a statement about
+the block adopted in this repo, which is HAR plus the curated 63 plus the two rungs, and not about
+any production model. It says a forecaster built here needs 16 of the store's columns rather than
+67, and it says nothing about what the desk runs.
 
 **The rung is not a tree artefact.** A long trailing window is a smooth level, and trees split on
 levels, so the gain could in principle have been an artefact of how a tree partitions rather than
