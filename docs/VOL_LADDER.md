@@ -1,173 +1,107 @@
 # Vol ladder
 
-**Adding one column improved the forecast on all 27 sessions I scored.** Not most of them. All of
-them.
+**A trailing 2-minute window improved the forecast on 27 of 27 scored sessions.**
 
-The store's HAR ladder runs `realized_vol_10ms`, `100ms`, `1s`, `10s` and stops. My proposal is to
-add a trailing 2-minute window. It is worth **+0.0334 out-of-sample R2** over the full adopted
-block. Adding a 10-minute rung as well takes it to +0.0370. In practice this is one column.
+The store's HAR ladder stops at `realized_vol_10s`. My proposal is to add the 2-minute rung. It is
+worth +0.0334 out-of-sample R2 over the adopted 67-feature block, and a 10-minute rung takes it to
++0.0370.
 
-## What I tested it against
+## Setup
 
-The baseline is HAR plus the adopted 63-feature flow block, so 67 features. Not HAR on its own.
-Something that beats HAR but loses to HAR plus flow is already covered by something in production,
-and testing against the weaker baseline would have given me a bigger number that meant less.
-
-Same model on both sides. HistGradientBoostingRegressor, 200 iterations, learning rate 0.05, 31
-leaves. That way the gain is the features and not the model.
-
-41 sessions from the maintained store, `ES-2026-04` and `ES-2026-05`, ESM6. I train on a rolling
-14 sessions and score the next 2, which gives 27 scored sessions at 50,000 rows each.
-
-Three things I had to get right.
-
-Trailing windows are bounded by event index, not timestamp. 18.8% of timestamps are tied, so a
-timestamp window pulls in same-nanosecond events from later in the stream. I checked the index
-version against a brute-force sum and they agree to 3e-16.
-
-The ladder and the target are built on the full event path before subsampling, so the row cap
-never cuts a window short.
-
-The forward target is rebuilt from the raw mid path rather than read from the store's `fwd_*`
-columns. Given how much of the store turned out to be forward-looking, I did not want to depend on
-them.
-
-For filters I drop rows within 5 seconds of the open, cap spread at 4 ticks, and cap receive
-minus event latency at 1 second. Each one is for a problem I measured, written up in `HFT_REPORT.md`.
+| item | value |
+|---|---|
+| store | `ES-2026-04`, `ES-2026-05`, ESM6, 41 sessions |
+| split | rolling 14-session train, step 2, 27 scored |
+| rows | 50,000 a session, out of 5.8-9.0M |
+| baseline | HAR + adopted 63-feature flow block = 67 features |
+| model | HistGradientBoostingRegressor, 200 iter, lr 0.05, 31 leaves, fixed both arms |
+| target | forward log RV at 1s, 5s, 10s, 30s, rebuilt from the raw mid path |
+| windows | bounded by event index, not timestamp. 18.8% of timestamps are tied |
+| filters | 5s after open dropped, spread <= 4 ticks, recv-event latency <= 1s |
 
 ## Results
 
 | block | 1s | 5s | 10s | 30s | joint | t | sessions up |
 |---|---|---|---|---|---|---|---|
 | baseline R2 | 0.2391 | 0.3785 | 0.6006 | 0.7308 | | | |
-| **2min and 10min** | +0.0142 | +0.0302 | +0.0386 | +0.0652 | **+0.0370** | 10.84 | **27/27** |
+| 2min + 10min | +0.0142 | +0.0302 | +0.0386 | +0.0652 | **+0.0370** | 10.84 | **27/27** |
 | 2min alone | | | | | +0.0334 | 10.78 | **27/27** |
 | 10min alone | | | | | +0.0270 | 8.81 | |
-| time of day, my control | -0.0017 | -0.0022 | -0.0006 | +0.0002 | -0.0011 | -0.16 | 20/27 |
+| time of day (control) | -0.0017 | -0.0022 | -0.0006 | +0.0002 | -0.0011 | -0.16 | 20/27 |
 
-The gain gets bigger the further ahead you forecast, from +0.0142 at 1 second to +0.0652 at 30
-seconds. That is what a longer trailing window should do.
+For scale, the adopted flow block is worth +0.060 at 1s over HAR alone.
 
-For scale, the whole 63-feature flow block is worth +0.060 at 1 second over HAR. Two rungs on top
-of it add +0.0142.
+## Checks
 
-## Why it works
+| question | result | verdict |
+|---|---|---|
+| Does the framework reward column count? | control adds 4 columns, t = -0.16, 20/27 | no |
+| Leakage? | windows backward and index-bounded, target from raw mid path, agrees with brute force to 3e-16 | clean |
+| Sensitive to measurement choices? | 2 densities x 2 opening filters agree within 0.001. 5s to 5min filter moves +0.0370 to +0.0381 | no |
+| Holds on other data? | 430 sessions of 1s data, baseline ladder already to 30min, shape worth +0.0007 | same conclusion |
+| Tree artefact? | ridge on HAR 0.3463 to 0.6625, +0.3162, 27/27. Tree +0.0907 same sessions | no |
+| Better rung missed? | 6 further extensions over HAR+flow+2 rungs, best +0.0036, none survives Holm | no |
+| Independent confirmation? | permutation importance over 69 columns ranks `rv_120s` 2nd, `rv_600s` 3rd | yes |
 
-Ten seconds of trading is a small sample and it only tells you what just happened. It does not
-tell you what kind of session you are in. Two minutes tells you that. The store had the first and
-not the second.
+The six extensions are jump/continuous split, downside/upside split, realized quarticity, event
+intensity, and rungs at 30s, 60s, 300s and 1800s.
 
-You can see the mechanism in the linear test below. A tree can partly fake a long window by
-combining short ones, so its gain is small. A linear model cannot, so its gain is four times
-bigger.
+## Substitution
 
-## Checks I ran
+| block | vs baseline | vs the two raw rungs |
+|---|---|---|
+| shape (level, slope, curvature) | +0.0249, t 8.59 | t -0.50 |
+| noise (RV mid minus RV MSP) | +0.0321, t 11.54 | t +0.14 |
 
-**Is it just adding columns?** My time-of-day control adds four columns and gets t of -0.16 on 20
-of 27 sessions. So no.
+Both were indirect routes to trailing volatility past 10 seconds, which is why the baseline
+includes the whole flow block.
 
-**Is it leakage?** The windows only look backward and are index-bounded, and the target comes from
-the raw mid path. This one mattered, because 143 of 311 columns in a comparable extract look
-forward and three families are named as though they do not.
+## Execution value
 
-**Does it depend on how I measured it?** Two subsample densities and two opening filters agree to
-within 0.001. Stretching the opening filter from 5 seconds to 5 minutes moves it from +0.0370 to
-+0.0381.
+Scheduling into the forecast-calm third of the session, 20 sessions, 19 folds, 10s horizon.
 
-**Does it hold on other data?** I ran the same question on 430 sessions of 1-second data, where the
-baseline ladder already goes out to 30 minutes. Against that baseline the shape reduction is worth
-+0.0007. Two datasets with opposite baselines, one answer.
+| scheduler | vol traded through | vs uniform |
+|---|---|---|
+| uniform | 2.769e-04 | |
+| HAR | 1.767e-04 | -35.5% |
+| HAR + flow | 1.742e-04 | -36.6% |
+| HAR + flow + 2 rungs | 1.711e-04 | -37.8% |
 
-**Is it a tree artefact?** Adding the two rungs to a plain ridge on HAR takes 30-second R2 from
-0.3463 to 0.6625, so +0.3162 on 27 of 27. The tree gains +0.0907 on the same sessions.
+The rungs add a further -1.75%, range -1.33 to -2.17%, on 19 of 19 folds. Timing risk scales with
+vol traded through, and the whole scheduling decision is worth ~0.8 bps a window, so one column is
+~0.04 bps a window.
 
-**Is there a better rung I missed?** I tested six more extensions of the same ladder against HAR
-plus flow plus the two rungs. Jump and continuous split, downside and upside split, realized
-quarticity, event intensity, and extra rungs at 30s, 60s, 300s and 1800s. Best is +0.0036 and none
-survives Holm.
+## Implementation
 
-**Does anything else point the same way?** Ranking all 69 columns by permutation importance on
-training data puts `rv_120s` and `rv_600s` second and third, behind only `realized_vol_10s`.
+Add `realized_vol_120s`, same event grid and construction as the existing rungs.
+`realized_vol_600s` is optional and adds +0.0036. No further rungs.
 
-## Two things that did not work
+## Caveats
 
-I built both of these before the plain column and both beat the baseline.
+| caveat | number |
+|---|---|
+| A longer window holds a bad opening print for 120s of rows against 10s, and the first 120s is 1.28% of session rows against ~0.1% for the first 10s | ~12x more rows contaminated if built on the raw mid path rather than the filtered one used here |
+| Window is partial for the first 120s of each session | 1.2-1.3% of rows, 1.3-2.2% of session variance. 600s is ~4.6% of rows |
+| No carry across the session boundary | window resets at 08:30 |
+| Live state | 40,000-100,000 events against a few thousand for 10s, so a few hundred KB |
+| Scored sessions share 12 of 14 training sessions | gains not independent, t overstated, 27/27 not 27 independent trials |
+| Ridge on HAR is a weak baseline against a 30s target | part of +0.3162 measures the baseline, not the column |
 
-A reduction of the ladder to level, slope and curvature gained +0.0249. A split of observed
-variance into real movement and bid-ask flicker using MSP gained +0.0321 at t of 11.54.
+The column should ship with the price-definition fix in `HFT_REPORT.md`.
 
-Then I scored them against the two raw rungs instead of against the baseline. The shape block got
-t of -0.50 and the noise block t of +0.14. Both were roundabout ways of getting the same thing,
-which is trailing volatility past 10 seconds.
+## Limits
 
-That is why my baseline includes the whole flow block. Clearing the easier bar proved nothing.
+27 scored sessions, two months of one year, ESM6 only, never across a contract roll, and untested
+outside the period that produced it. The store holds April and May, so this unblocks when June
+lands. Results hold at 20,000 rows a session as well as 50,000. Holm is applied within each script
+rather than across every block tested.
 
-## What it is worth
-
-In execution terms rather than R2. Scheduling into the forecast-calm third of the session cuts the
-volatility traded through by 36.6% with the existing block and 37.8% with the two rungs. So the
-rungs add a further **1.75% cut, range 1.33 to 2.17%, on 19 of 19 folds**.
-
-Timing risk scales with the volatility you trade through, so that is 1.75% off the timing-risk
-part of implementation shortfall. The whole scheduling decision is worth roughly 0.8 basis points
-a window, so one column is on the order of 0.04 basis points a window.
-
-## What to add
-
-`realized_vol_120s`, trailing realized volatility over 120 seconds, on the same event grid and
-built the same way as the existing rungs.
-
-`realized_vol_600s` is optional and adds +0.0036 on top. Nothing beyond that.
-
-## Things to watch out for
-
-**A longer window holds a bad print for longer.** This is the one I would worry about. A
-dislocated print at 08:30:00.001 stays inside `realized_vol_10s` for 10 seconds of rows and inside
-`realized_vol_120s` for 120 seconds. On 2026-04-01 the first 120 seconds are 1.28% of session rows
-against about 0.1% for the first 10, so the new column would spread that contamination over
-roughly twelve times as many rows. Everything above is computed on a path with the first 5 seconds
-already dropped. Built on the raw mid path, the new column would be dirtier than the ones it
-joins. It should ship alongside the price fix in `HFT_REPORT.md`.
-
-**The window is not full at the start of a session.** `trailing_rv` returns a partial window once
-there are two events, so between 08:30 and 08:32 `rv_120s` is a growing window rather than a
-2-minute one. That is 1.2 to 1.3% of rows and 1.3 to 2.2% of session variance on the sessions I
-checked. For 600 seconds it is about 4.6% of rows.
-
-**Nothing carries over from the previous session.** The window resets at the boundary. A real
-2-minute window at 08:30 would reach back into the pre-open. Someone should decide that on
-purpose rather than inherit it from my code.
-
-**It needs more state live.** A 2-minute window at packet rate holds roughly 40,000 to 100,000
-events against a few thousand for 10 seconds. That is a few hundred kilobytes, so not a problem,
-but it is twelve times the buffer.
-
-**My t-statistics are too generous.** Sessions I score back to back share 12 of their 14 training
-sessions, so the 27 gains are not independent. The test treats them as if they are, which makes t
-look bigger than it should, and 27 of 27 is not 27 independent coin flips either. At t of 10.84
-the result survives any sensible correction, but read the p values as generous.
-
-**The linear number flatters the column.** Ridge on HAR alone only gets to 0.3463 at 30 seconds,
-and that baseline is bad on purpose, since every HAR window is 10 seconds or shorter and the
-target is 30 seconds out. Some of the +0.3162 is measuring how weak that baseline is. It still
-rules out a tree artefact. I would not quote the size on its own.
-
-## What I cannot say yet
-
-27 scored sessions across two months of one year, ESM6 only, and never across a contract roll. It
-holds up under every way I measured it and it has never been tested outside the period it came
-from. The store only has April and May, so this unblocks as soon as June lands.
-
-I score 50,000 rows a session out of 5.8 to 9.0 million. It holds at 20,000 too, so density is not
-driving it. Holm correction is applied inside each script, not across every block I tested all
-summer.
-
-## Rerunning it
+## Rerun
 
 ```
-uv run python scripts/vol_shape_shared.py            # the headline test
-uv run python scripts/vol_ladder_next.py             # the six further extensions
-uv run python scripts/vol_deployable.py              # the linear check and top-k arms
-uv run python scripts/exec_value_wide.py             # the execution translation
-uv run python scripts/vol_shape_1s.py --replicate    # the 430-session replication
+uv run python scripts/vol_shape_shared.py            # headline
+uv run python scripts/vol_ladder_next.py             # six extensions
+uv run python scripts/vol_deployable.py              # linear check, top-k
+uv run python scripts/exec_value_wide.py             # execution value
+uv run python scripts/vol_shape_1s.py --replicate    # 430-session replication
 ```
