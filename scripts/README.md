@@ -47,6 +47,8 @@ The newer lane, and the one with the data-quality findings. See `docs/HFT_REPORT
 |---|---|
 | `vol_shape_shared.py` | Extending the RV ladder, the curve's shape, and an MSP noise split, on the clean shared store |
 | `vol_ladder_next.py` | What else the ladder cannot express, scored over the two wide rungs rather than the bare baseline. Jump split, semivariance, HAR-Q, event intensity, four extra rungs (**all null**, and the extra rungs being null is what fixes two minutes as the answer) |
+| `vol_deployable.py` | How much of the forecast survives a model simple enough to run in the hot path, and does the 2-minute rung survive a linear model (**16 columns match 69, and the rung survives**) |
+| `exec_value_wide.py` | What the two rungs are worth in execution terms rather than R2 (**a further 1.75% off the volatility traded through, 19 of 19 folds**) |
 | `vol_shape_1s.py` | The same question on 430 usable sessions of 1-second data, as an independent check |
 | `vol_term_structure_es.py` | The first version, on 14 sessions of a contaminated local extract. Kept because the density and filter checks in it are what found the contamination |
 | `fast_band_es.py` | Do the store's untested sub-10ms columns add anything (**not measurable**, and `--ladder` shows why) |

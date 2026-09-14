@@ -175,6 +175,65 @@ rate, `rungs` at 24 of 27 and `intensity` at 23 of 27 are far from noise (Fisher
 3e-7). These blocks do carry information. The magnitudes say `rv_120s` and `rv_600s` have already
 absorbed nearly all of it. The pre-registered test was the paired t, and the paired t is null.
 
+### Deployability and model independence
+
+Every result above comes from a 200-iteration gradient-boosted tree on 69 columns. That model
+cannot run in a hot path, and holding it fixed across arms left two questions open.
+`vol_deployable.py` scores eight arms on the same 41 sessions and the same walk-forward split.
+
+| arm | cols | 1s | 5s | 10s | 30s | share of champion at 30s |
+|---|---|---|---|---|---|---|
+| ridge on HAR | 4 | 0.0901 | 0.2080 | 0.3168 | 0.3463 | 43% |
+| ridge on HAR + wide | 6 | 0.1375 | 0.3113 | 0.5210 | 0.6625 | 83% |
+| ridge on all | 69 | 0.1562 | 0.3366 | 0.5606 | 0.7059 | 89% |
+| tree on HAR | 4 | 0.1828 | 0.3545 | 0.5625 | 0.6866 | 86% |
+| tree on HAR + wide | 6 | 0.2021 | 0.3929 | 0.6216 | 0.7773 | 98% |
+| tree on all | 69 | 0.2549 | 0.4106 | 0.6409 | 0.7970 | 100% |
+| tree on top 8 | 8 | 0.2068 | 0.4013 | 0.6350 | 0.7927 | 99% |
+| tree on top 16 | 16 | 0.2224 | 0.4049 | 0.6389 | 0.7963 | 100% |
+
+Top-k ranking comes from permutation importance on the first training fold only. The top eight
+are `realized_vol_10s`, `rv_120s`, `rv_600s`, `slope_ask`, `realized_vol_1s`, `slope_bid`,
+`n_bbo_changes_1s` and `realized_vol_10ms`. The two new rungs rank second and third of 69, which
+confirms the ladder result by a method independent of the incremental-R2 tests above.
+
+**Sixteen columns match 69.** The gap is -0.0008 at p of 0.0859, the only arm that fails to
+separate from the champion. Eight columns hold 99% and six hold 98%. Whatever the store carries,
+a deployed forecaster does not need 69 inputs.
+
+**The rung is not a tree artefact.** A long trailing window is a smooth level, and trees split on
+levels, so the gain could in principle have been an artefact of how a tree partitions rather than
+information any forecaster would use. Adding the two rungs to a ridge on HAR moves 30-second R2
+from 0.3463 to 0.6625, a gain of +0.3162 on 27 of 27 sessions. The tree gains +0.0907 on the same
+27. The linear gain is the larger one, because a tree can partly reconstruct a long window through
+interactions among short ones and a linear model cannot. The result is model independent, and it
+matters more the simpler the model.
+
+### Economic value of the rungs
+
+`exec_value_wide.py` puts the rungs through the execution-timing construction on the maintained
+store, with the opening, spread and latency filters applied. Twenty sessions, 19 folds, 10-second
+horizon, calmest third selected.
+
+| scheduler | realized vol traded through | against uniform |
+|---|---|---|
+| uniform | 2.769e-04 | |
+| calmest third by HAR | 1.767e-04 | -35.5% [-38.1%, -33.0%] |
+| calmest third by HAR + flow | 1.742e-04 | -36.6% [-39.1%, -34.2%] |
+| calmest third by HAR + flow + wide | 1.711e-04 | -37.8% [-40.0%, -35.5%] |
+
+The two rungs cut the volatility traded through by a further **1.75% [1.33%, 2.17%] on 19 of 19
+folds**. Timing risk scales with the volatility traded through, so that is 1.75% off the
+timing-risk component of implementation shortfall. Against the roughly 0.8 bps a window the full
+uniform-to-calm step is worth, the marginal column is worth on the order of 0.04 bps a window.
+Small, and it comes from one column that costs nothing to carry.
+
+One correction falls out of this. `execution_value.py` defaults to the local extract, so the
+published 29% figure was computed on data contaminated on 10 of its 14 sessions. The same
+construction on the maintained store gives 36.6% for the same arm. Days, filters and store all
+differ, so the two are not a like-for-like pair, and the direction of the published result is
+unaffected.
+
 ### Robustness
 
 A 2.5-fold change in subsample density moves the result by 0.0001 (+0.0370 to +0.0371). Extending

@@ -237,6 +237,47 @@ predict differently in most published work. A volatility reading taken off few o
 carries more measurement error, and telling a model how noisy its own input is normally helps.
 None of the three survives contact with the 2-minute column.
 
+### What the column is worth, and what it takes to run
+
+Two questions stayed open until the end. Neither changes the finding. Both change how usable it
+is.
+
+The first is whether the gain is an artefact of the model. Every result above comes from a
+gradient-boosted tree, and a tree splits on levels, so a long trailing window is exactly the kind
+of input a tree can exploit in ways a simpler model cannot. Putting the same two rungs into a
+plain linear model settles it. The linear forecast of 30-second movement improves from 0.3463 to
+0.6625 on the share-of-movement scale, a gain of +0.3162 on all 27 sessions. The tree gains
++0.0907 on the same sessions. The linear gain is the larger one, because a tree can partly
+rebuild a long window out of short ones and a linear model cannot. The column matters more the
+simpler the model, not less.
+
+The second is what a deployed forecaster actually needs. A tree over 69 columns cannot run in the
+path where these decisions get made. Ranking the 69 by importance on training data alone and
+refitting on the top few gives the answer.
+
+| model | columns | share of the 69-column forecast |
+|---|---|---|
+| tree on all | 69 | 100% |
+| tree on the top 16 | 16 | 100% |
+| tree on the top 8 | 8 | 99% |
+| tree on HAR plus the two rungs | 6 | 98% |
+| linear on all | 69 | 89% |
+| linear on HAR plus the two rungs | 6 | 83% |
+
+Sixteen columns match 69 and the difference does not separate from zero. Six columns reach 98%.
+The two new rungs rank second and third of the 69 by importance, behind only the store's longest
+existing window, which confirms the ladder result by a route independent of every test above.
+
+Finally, the column priced in execution terms rather than in explained movement. Scheduling into
+the calmest third of the session cuts the volatility traded through by 36.6% using the existing
+features. Adding the two rungs takes that to 37.8%. The marginal contribution is a further 1.75%
+cut, with a range of 1.33 to 2.17%, on 19 of 19 folds. Timing risk scales with volatility traded
+through, so that is 1.75% off the timing-risk part of the cost of executing. Set against the
+roughly 0.8 basis points a window the whole scheduling decision is worth, the single column is
+worth on the order of 0.04 basis points a window.
+
+That is a small number attached to a column that costs nothing to carry.
+
 ## Data quality
 
 An audit of the feature store, run before extending it, turned up two problems.
@@ -320,26 +361,32 @@ than any of those five is simply not in the sample, and nothing here says what h
 
 ## Open work
 
-**Test the new feature out of period.** Train on April and May, then score on June onward. This is
-the one gap that matters, and it needs sessions added to the store.
+Two items from the earlier version are now closed and appear above. The 2-minute column has an
+execution value of a further 1.75% cut in volatility traded through, and the forecast has a
+deployable form at 16 columns rather than 69.
 
-**Translate the feature into basis points.** Run it through the execution-timing framework, where
-a better volatility forecast should improve the 29% figure.
+Four remain, and three of them are blocked on something outside this work.
 
-**Re-run the published intraday results with the opening rows filtered.** The comparative
-conclusions should hold, because every test puts two arms on identical rows. That is reasoning
-rather than a measurement.
+**Test the new feature out of period.** Still the gap that matters. The maintained store holds
+April and May only, so there is nothing later to score on. This unblocks the moment June sessions
+are added.
 
-**Test a size filter on the book instead of a spread filter.** The underlying problem is an empty
-book, so resting size at the best bid and offer targets the cause more directly.
-
-**Reconcile the hedge-ratio level with the desk.** This work computes 5.25 on a 252-day window
-against the desk's 2.15, a factor of two in position size. The cause is most likely a difference
-in the window or in the instrument proxy, and it should be settled before either number sizes a
-position.
+**Reconcile the hedge-ratio level with the desk.** The disagreement narrows to one number. Both
+sides measure the short leg the same way, at a sensitivity of about 1.0 against a move in the
+front contract. The difference is the long leg, where this work measures 0.19 and the desk's 2.15
+implies about 0.47. That points at the two sides holding different maturities rather than at any
+difference in method. The desk can settle it by quoting its current long-leg sensitivity.
 
 **Size the tail hedge.** The report recommends long VIX calls as the crash floor the spread lacks
-and never prices the combination. Doing so needs a keyed options pull.
+and never prices the combination. That needs a keyed options pull.
+
+**Test a size filter on the book instead of a spread filter.** The store carries resting size at
+the best bid and offer, so this is runnable. It was not reached.
+
+One further item is now known to be impossible rather than merely undone. Extending the VIX
+sample past 2013 would address the thinnest part of the evidence, and the Cboe settlement archive
+itself begins in 2013. Contracts expiring in 2006, 2008, 2010, 2011 and 2012 all return nothing.
+A longer sample needs a paid vendor.
 
 ## Appendix. Terms used above
 
