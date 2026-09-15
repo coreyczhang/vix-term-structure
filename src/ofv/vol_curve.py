@@ -8,8 +8,11 @@ columns, so the horizon ladder is not limited to the four rungs the store happen
 
 The reduction is the same one a yield curve gets, and the same one PC1 and PC2 give on the VIX
 futures curve in the term-structure half of this repo. Level is what HAR already uses. Slope is
-the part HAR does not see: a steep curve is calm now but building, an inverted one is a burst
-decaying, and those are opposite execution decisions at the same level of volatility.
+the part HAR does not see. Under constant volatility RV scales as the square root of the horizon,
+so the slope of log-RV against log-horizon sits at 0.5. Above 0.5 the long windows hold
+proportionally more movement than the short ones, meaning the market was busier a while ago than
+it is now. Below 0.5 means the reverse. Those are opposite execution decisions at the same level
+of volatility.
 
 The noise decomposition uses a second price path. Realized variance of the mid is inflated at
 packet frequency by bid-ask bounce, and MSP is a denoised fair value that sits inside the

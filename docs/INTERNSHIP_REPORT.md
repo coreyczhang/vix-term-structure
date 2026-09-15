@@ -160,9 +160,10 @@ The brief for this phase asked for a feature rather than a strategy, so the work
 order book.
 
 The premise was that the lab's volatility features are all levels. HAR hands the model a ladder of
-trailing volatility windows as levels. Nothing describes the shape of that ladder. A rising shape
-means calm now and building, while a falling shape means a burst decaying. Those two imply
-opposite execution decisions at the same level of volatility.
+trailing volatility windows as levels. Nothing describes the shape of that ladder. A steep ladder
+means the long windows hold proportionally more movement than the short ones, so the market was
+busier a while ago than it is now. A flat ladder means the opposite, with something happening
+right now. Those two imply opposite execution decisions at the same level of volatility.
 
 That premise produced two candidates. The first reduces the ladder to level, slope and curvature.
 The second splits observed movement into real price change and bid-ask flicker using the in-house
