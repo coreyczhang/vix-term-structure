@@ -156,20 +156,70 @@ h=100. It rises with horizon on ES and NQ and peaks near h=20 on RTY.
 The pattern holds across all three. The column adds almost nothing at short horizons and reaches
 +0.0017 to +0.0019 by h=200 on ES and RTY.
 
-### Why these numbers sit below the +0.0334
+### How long an event horizon actually is
 
-Two reasons, both about the setup rather than the column.
+The horizons above are counted in events rather than seconds, which is the convention the existing
+feature runs use. Measured on one ESM6 session of 9.8 million book rows, that convention spans very
+little clock time.
 
-**The grid.** About 97% of raw capture rows carry an unchanged midpoint, so one event forward is
-almost always a zero move and there is little to predict at short horizons. The feature-store
-result ran on filtered rows where each observation carries a real price, over wall-clock windows.
+| h events | median | 10th pct | 90th pct |
+|---|---|---|---|
+| 1 | 0.000s | 0.000s | 0.010s |
+| 10 | 0.011s | 0.000s | 0.164s |
+| 100 | 0.275s | 0.041s | 2.078s |
+| 200 | 0.581s | 0.141s | 4.475s |
+| 1000 | 3.129s | 1.146s | 24.549s |
 
-**The model.** `rv_120s` correlates +0.71 to +0.79 with `rv_10s`. Inside least squares that
-overlap amounts to substitution. A tree is free to bend and can use both.
+The longest horizon in the grid sits at a median of 0.58 seconds, and the whole grid from h=1 to
+h=200 falls under one second.
 
-Both readings hold and they answer different questions. The column belongs to a volatility
-forecast over seconds of wall clock. It contributes little to a directional signal on the raw
-event grid.
+The horizon sweep earlier in this note already located where the column works. The gain is -0.0142
+at one second and turns positive from about five seconds up. **So the event grid sits entirely
+inside the range where the column was already shown to be useless**, two orders of magnitude below
+where it starts to help. The small numbers above measure a 2-minute window asked about the next
+half second.
+
+Event horizons also vary in length with activity. At h=100 the span runs from 0.04 seconds to 2.1
+seconds, a 51-fold range. I checked whether that conflates market pace with volatility and it
+mostly does not. Correlation between seconds elapsed and the move over those events is +0.07 at
+h=100 and +0.13 at h=200.
+
+**Which unit is right depends on the feature.** A trailing volatility window is a clock-time
+object, and execution decisions happen in clock time, so seconds suit it. Book imbalance and depth
+update per message and decay per message, so events suit them. Both conventions are correct for
+what they were built for.
+
+### On whether the column is simply a substitute
+
+Inside a linear model at sub-second horizons the column correlates +0.71 to +0.79 with `rv_10s`,
+and that overlap amounts to substitution. The numbers above reflect it.
+
+**The +0.0334 is measured over a baseline that already contains `realized_vol_10s`.** The 67
+features are the four HAR rungs plus 63 flow columns, and the 10-second rung is among them. A
+substitute would have been absorbed by that baseline rather than adding +0.0652 at the 30-second
+horizon on 27 of 27 sessions. A correlation of 0.79 leaves 38% of the variance unshared, and the
+incremental test measures whether that share carries anything. Past five seconds it does.
+
+So the answer depends on the horizon being forecast.
+
+| forecast target | does the column help |
+|---|---|
+| movement over 5 to 300 seconds | yes, +0.0334 over the full adopted block |
+| sub-second magnitude | barely, close to a substitute for `rv_10s` |
+| sub-second direction | no, and by construction |
+
+A desk forecasting sub-second direction should leave this column alone. That is worth saying
+plainly rather than arguing around.
+
+### Why the numbers here sit below the +0.0334
+
+Horizon mismatch is the main reason and it is covered above. Two smaller ones compound it.
+
+About 97% of raw capture rows carry an unchanged midpoint, so one event forward is almost always a
+zero move and there is little to predict at short horizons.
+
+And least squares cannot use the part of the column that does not overlap `rv_10s`, while a tree
+is free to bend and can.
 
 ### Coverage
 
