@@ -107,64 +107,75 @@ part company at the long end.
 VX was run alongside. Everything is harder there, with R2 an order of magnitude lower, and the
 short ladder turns negative past 30 seconds while a single 2-minute column stays positive.
 
-## All four contracts, with a linear model
+## Small midpoint moves, on the contracts we trade
 
-Everything above uses a gradient-boosted tree on a volatility target. The desk's other feature work
-uses ordinary least squares on a signed forward price change, measured in events rather than
-seconds. I reran the ladder that way so the numbers sit beside those findings. The data is the
-order-book capture, which carries ES, NQ, RTY and YM on matching dates. 24 sessions each, regular
-hours only, 40,000 rows a session.
+The sections above forecast realized volatility over a wall-clock window. The question this
+section answers is narrower and closer to what the desk acts on. Can a single column predict how
+far the midpoint moves over the next few events, on each of the four contracts.
 
-Two results come out. The first governs how to read the second.
+The data is the order-book capture, read in its raw form. Horizons are counted in events, at 1, 3,
+5, 10, 20, 50, 100 and 200, matching the existing feature runs. The model is ordinary least
+squares. Two targets appear, and the distinction decides how to read everything below.
 
-### The column predicts size rather than direction
+    signed    log(mid at i+h) - log(mid at i).   Which way the price goes.
+    absolute  the same quantity without its sign. How far the price goes.
 
-Against a signed price change the ladder is flat on all four contracts. Every univariate
-correlation sits inside plus or minus 0.01 and every R2 lands at zero.
+### Against a signed move the ladder returns zero
 
-This follows from the construction. A trailing volatility measure treats an up move and a down
-move alike, so it carries size alone.
+Every rung reports R2 of 0.0000 on every contract and every horizon.
 
-The desk's book features predict direction. This one predicts size. They belong on different
-targets and they complement each other.
+This follows from the construction. A trailing volatility column squares its price changes, so it
+returns the same value whether the last two minutes were a steady climb or a steady fall. A
+sign-blind number set against a signed target gives zero on any data with any model.
 
-### Against size, one column nearly matches the whole ladder
+The book features in the existing runs predict direction. This one predicts size. They belong on
+different targets. For scale, `bid_depth_concession_bps_3` reaches R2 0.027 at h=1 on the target
+this one scores zero on.
 
-Absolute forward price change in basis points, out-of-sample R2.
+### Against an absolute move, one column on its own
 
-| contract | arm | h=5 | h=20 | h=100 | h=1000 |
-|---|---|---|---|---|---|
-| ES | ladder | +0.1177 | +0.2302 | +0.4484 | +0.5775 |
-| ES | rv120 alone | +0.1034 | +0.2243 | +0.4465 | +0.5758 |
-| NQ | ladder | +0.5559 | +0.6324 | +0.6100 | +0.5923 |
-| NQ | rv120 alone | +0.5545 | +0.6301 | +0.6061 | +0.5885 |
-| RTY | ladder | +0.3528 | +0.5717 | +0.6148 | +0.6151 |
-| RTY | rv120 alone | +0.3509 | +0.5695 | +0.6118 | +0.6127 |
-| YM | ladder | +0.3979 | +0.5981 | +0.6151 | +0.6134 |
-| YM | rv120 alone | +0.3944 | +0.5950 | +0.6107 | +0.6095 |
+R2 for `rv_120s` alone, with no other feature present.
 
-A single column reaches 97 to 99% of the four-rung ladder on every contract at every horizon past
-h=5. ES at h=5 sits at 88%.
+| contract | h=1 | h=5 | h=10 | h=20 | h=50 | h=100 | h=200 |
+|---|---|---|---|---|---|---|---|
+| ES | 0.0012 | 0.0038 | 0.0041 | 0.0045 | 0.0049 | 0.0057 | 0.0064 |
+| NQ | 0.0025 | 0.0061 | 0.0078 | 0.0079 | 0.0104 | 0.0115 | 0.0109 |
+| RTY | 0.0008 | 0.0023 | 0.0026 | 0.0029 | 0.0025 | 0.0024 | 0.0019 |
 
-### The marginal contribution shrinks in a linear model
+One column carries roughly 16% of the four-rung ladder on RTY, 20% on ES and 48% on NQ, taken at
+h=100. It rises with horizon on ES and NQ and peaks near h=20 on RTY.
 
-| contract | h=5 | h=20 | h=100 | h=1000 |
-|---|---|---|---|---|
-| ES | +0.0004 | +0.0006 | +0.0005 | +0.0006 |
-| NQ | +0.0016 | +0.0019 | +0.0015 | +0.0013 |
-| RTY | +0.0014 | +0.0019 | +0.0015 | +0.0016 |
-| YM | +0.0002 | +0.0007 | +0.0006 | +0.0005 |
+### What it adds on top of the ladder
 
-That sits an order of magnitude below the +0.0334 measured on the store. The difference deserves
-an explanation.
+| contract | h=1 | h=5 | h=10 | h=20 | h=50 | h=100 | h=200 |
+|---|---|---|---|---|---|---|---|
+| ES | +0.0000 | +0.0000 | +0.0000 | +0.0000 | +0.0003 | +0.0009 | +0.0017 |
+| NQ | +0.0002 | +0.0003 | +0.0003 | +0.0003 | +0.0004 | +0.0003 | +0.0002 |
+| RTY | +0.0000 | +0.0000 | +0.0001 | +0.0003 | +0.0010 | +0.0014 | +0.0019 |
 
-The column overlaps the ladder it joins. Correlation with `rv_10s` runs +0.709 on RTY to +0.789 on
-ES. Inside a linear model that overlap amounts to substitution, which holds the marginal down. The
-earlier gain came from a tree on a different target, where the relationship is free to bend.
+The pattern holds across all three. The column adds almost nothing at short horizons and reaches
++0.0017 to +0.0019 by h=200 on ES and RTY.
 
-Both readings hold and they answer different questions. A desk already running four rungs inside
-a linear model gains little from a fifth. A desk running one column instead of four, or running a
-nonlinear model, gets nearly everything from it.
+### Why these numbers sit below the +0.0334
+
+Two reasons, both about the setup rather than the column.
+
+**The grid.** About 97% of raw capture rows carry an unchanged midpoint, so one event forward is
+almost always a zero move and there is little to predict at short horizons. The feature-store
+result ran on filtered rows where each observation carries a real price, over wall-clock windows.
+
+**The model.** `rv_120s` correlates +0.71 to +0.79 with `rv_10s`. Inside least squares that
+overlap amounts to substitution. A tree is free to bend and can use both.
+
+Both readings hold and they answer different questions. The column belongs to a volatility
+forecast over seconds of wall clock. It contributes little to a directional signal on the raw
+event grid.
+
+### Coverage
+
+ES, NQ and RTY, 5 to 6 sessions each from the staged copies. YM sits on the capture and is not
+staged locally, so it remains to run. The script reads the capture directly and takes the path as
+an argument, so the fourth contract is one command.
 
 ## Caveats
 
