@@ -1,23 +1,70 @@
 """The volatility ladder scored in the `in_sample_stats.csv` format used by the kb2 feature runs.
 
-The existing runs under `blackpearl/kb2/hft_features_<CONTRACT>.zip` report one row per feature per
-horizon with columns `feature,horizon,r2,corr,n_obs,abs_corr`, at h in {1,3,5,10,20,50,100,200}
-events. This produces the same rows for the HAR ladder plus the proposed 2-minute rung, so the
-numbers slot into that table rather than sitting in their own convention.
+WHAT THIS ANSWERS
+-----------------
+The kb2 feature runs under `blackpearl/kb2/hft_features_<CONTRACT>.zip` report one row per
+feature per horizon with columns `feature,horizon,r2,corr,n_obs,abs_corr`, at h in
+{1,3,5,10,20,50,100,200} events. This produces the same rows for the HAR ladder plus the proposed
+2-minute rung, so the numbers slot into that table instead of sitting in a convention of their own.
 
+THE THREE TARGETS, AND WHY THEY DIFFER
+--------------------------------------
+Everything here turns on which question is being asked. Three targets appear across this work and
+they are not interchangeable.
+
+  A. forward realized volatility, used in the feature-store result (+0.0334)
+
+         collect every mid change in (t, t+H] for H in seconds
+         square each, sum them, take the root, take the log
+
+     Asks HOW FAR the price will wander. Squaring discards sign by construction.
+     Horizons are wall clock. Scored with a gradient-boosted tree against the training mean.
+
+  B. signed forward mid change, which the kb2 runs score        <- `signed_*` below
+
+         log(mid at row i+h) - log(mid at row i)
+
+     Asks WHICH WAY the price will go. Sign is the entire content.
+     Horizons are counted in events. Scored with least squares.
+
+  C. absolute forward mid change, added here                     <- `abs_*` below
+
+         |log(mid at row i+h) - log(mid at row i)|
+
+     Asks HOW FAR, on target B's grid and horizons. This is the closest thing to question A
+     that can be asked inside the kb2 convention, and it is the fair test for a volatility
+     feature.
+
+WHY THE LADDER SCORES ZERO ON TARGET B
+--------------------------------------
+`rv_120s` is built by squaring price changes, and squaring destroys sign. The feature returns the
+same value whether the last two minutes were a steady climb or a steady fall. Correlating a
+sign-blind number against a signed target gives zero on any data, with any model. That is
+arithmetic rather than a weak result, and no amount of extra data changes it.
+
+The book features in the kb2 runs predict direction. This one predicts size. They belong on
+different targets and they complement each other.
+
+WHY IT WEAKENS EVEN ON TARGET C
+-------------------------------
+Two reasons, both about the setup rather than the feature.
+
+  The grid. About 97% of raw packet rows carry an unchanged mid, so one event forward is almost
+  always a zero move and there is little to predict at short h. The feature-store result ran on
+  filtered rows where each observation carries a real price.
+
+  The model. `rv_120s` correlates roughly +0.71 to +0.79 with `rv_10s`. Inside least squares that
+  overlap amounts to substitution. A tree can use the two differently because the fit is free to
+  bend.
+
+DATA
+----
 Reads raw kb2 directly, so it runs unchanged against
-`/public/onepipeline/02_intermediate/blackpearl/kb2/` by pointing `--base` at it.
-
-Two target sets, because the existing features and this one answer different questions.
-
-    signed    forward mid change at h events, which is what the existing runs score
-    abs       its absolute value, which is what a volatility measure can address
-
-A trailing volatility column is symmetric in sign, so the signed rows are expected near zero. They
-are reported anyway, since leaving them out would hide the comparison that matters.
+`/public/onepipeline/02_intermediate/blackpearl/kb2/` by pointing `--base` at it. Book updates
+only (`record_type == 1`), two-sided quotes only, ordered by `recv_dt`.
 
     uv run python scripts/ladder_in_sample_stats.py --contract ESM6
-    uv run python scripts/ladder_in_sample_stats.py --contract ESM6 --base /public/onepipeline/02_intermediate/blackpearl/kb2
+    uv run python scripts/ladder_in_sample_stats.py --contract NQM6 --base /public/onepipeline/02_intermediate/blackpearl/kb2
 """
 from __future__ import annotations
 
@@ -105,6 +152,16 @@ def main():
     feats = [f"rv_{h:g}s" for h in LADDER]
     har = feats[:-1]
     print(f"\n{args.contract}: {len(files)} files, {len(df):,} pooled rows\n")
+    print("Targets, which are not interchangeable:")
+    print("  signed  log(mid at i+h) - log(mid at i).  Which way the price goes.")
+    print("          This is what the kb2 feature runs score.")
+    print("  abs     the absolute value of the same thing.  How far the price goes.")
+    print("          Added here, because a volatility feature cannot address a signed target.")
+    print("")
+    print("  Every rv_* column squares its price changes, so it is blind to sign and returns")
+    print("  zero against the signed target on any data with any model. The abs rows are the")
+    print("  fair test. The feature-store result (+0.0334) used a third target, forward realized")
+    print("  volatility at wall-clock horizons, scored with a tree on filtered rows.\n")
 
     rows = []
     for kind in ("signed", "abs"):
