@@ -75,6 +75,65 @@ The two columns add a further 1.75% cut, range 1.33 to 2.17%, on 19 of 19 folds.
 Timing risk scales with the volatility you trade through. The whole scheduling decision is worth
 roughly 0.8 basis points a window, which puts one column at a few hundredths of a basis point.
 
+## All four contracts, in the hft-features format
+
+The results above use a gradient-boosted tree on a forward realized-volatility target at
+wall-clock horizons. `hft-features` uses OLS on a signed forward log return at event horizons,
+scored as R2 against zero. I reran the ladder in that convention so the numbers sit beside the
+existing feature findings, on kb2 capture under `tdesauty\kb2_clean`, which carries ES, NQ, RTY
+and YM on matching dates. 24 sessions each, RTH only, 40,000 rows a session.
+
+Two things come out, and the first one has to be said before any table is read.
+
+### A volatility column predicts size, not direction
+
+On the signed return, the house target, the ladder does nothing. Every univariate correlation is
+inside plus or minus 0.01 and every R2 is zero or slightly negative, on all four contracts. That
+is by construction rather than a failure. A trailing volatility measure is symmetric in sign, so
+it cannot carry directional information.
+
+The book features in `hft-features` predict direction. This one predicts magnitude. They are
+complements, not competitors, and they should not be compared on the same target.
+
+### On magnitude, one column is close to the whole ladder
+
+Absolute forward log return, in basis points. OOS R2 against zero.
+
+| contract | arm | h=5 | h=20 | h=100 | h=1000 |
+|---|---|---|---|---|---|
+| ES | har | +0.1177 | +0.2302 | +0.4484 | +0.5775 |
+| ES | rv120 alone | +0.1034 | +0.2243 | +0.4465 | +0.5758 |
+| NQ | har | +0.5559 | +0.6324 | +0.6100 | +0.5923 |
+| NQ | rv120 alone | +0.5545 | +0.6301 | +0.6061 | +0.5885 |
+| RTY | har | +0.3528 | +0.5717 | +0.6148 | +0.6151 |
+| RTY | rv120 alone | +0.3509 | +0.5695 | +0.6118 | +0.6127 |
+| YM | har | +0.3979 | +0.5981 | +0.6151 | +0.6134 |
+| YM | rv120 alone | +0.3944 | +0.5950 | +0.6107 | +0.6095 |
+
+A single column reaches 97 to 99% of the four-rung ladder on every contract at every horizon past
+h=5, and 88% on ES at h=5.
+
+### The marginal contribution is small in this convention
+
+| contract | h=5 | h=20 | h=100 | h=1000 |
+|---|---|---|---|---|
+| ES | +0.0004 | +0.0006 | +0.0005 | +0.0006 |
+| NQ | +0.0016 | +0.0019 | +0.0015 | +0.0013 |
+| RTY | +0.0014 | +0.0019 | +0.0015 | +0.0016 |
+| YM | +0.0002 | +0.0007 | +0.0006 | +0.0005 |
+
+That is an order of magnitude below the +0.0334 measured on the feature store, and the difference
+needs explaining rather than glossing.
+
+The column is not orthogonal to the ladder it joins. Correlation with `rv_10s` runs +0.709 on RTY
+to +0.789 on ES. In a linear model that overlap is close to substitution, so the marginal is
+small. The feature-store gain came from a tree on a different target, where the relationship is
+not constrained to be linear.
+
+Both readings are true and they answer different questions. If you already run the four-rung
+ladder inside a linear model, the 2-minute column adds little. If you run one column instead of
+four, or a nonlinear model, it carries nearly everything.
+
 ## Caveats
 
 A longer window holds a bad print for longer. A dislocated print at the open sits in the 10-second
