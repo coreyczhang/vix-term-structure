@@ -75,6 +75,36 @@ The two columns add a further 1.75% cut, range 1.33 to 2.17%, on 19 of 19 folds.
 Timing risk scales with the volatility you trade through. The whole scheduling decision is worth
 roughly 0.8 basis points a window, which puts one column at a few hundredths of a basis point.
 
+## Across forecast horizons
+
+The feature-store test stopped at 30 seconds and the gain was still growing, which leaves open
+whether it keeps growing or turns over. `har_horizons_multi.py` runs it to 300 seconds on 1-second
+BBO, 205 ES sessions, 185 scored.
+
+| horizon | har | har + rungs | gain | sessions up |
+|---|---|---|---|---|
+| 1s | 0.5054 | 0.4911 | -0.0142 | 38/185 |
+| 5s | 0.2542 | 0.3108 | +0.0567 | 185/185 |
+| 10s | 0.2528 | 0.3665 | +0.1137 | 184/185 |
+| 30s | 0.4211 | 0.6650 | +0.2439 | 183/185 |
+| 60s | 0.4991 | 0.7697 | +0.2706 | 185/185 |
+| 120s | 0.4953 | 0.7928 | +0.2974 | 185/185 |
+| 300s | 0.4764 | 0.7930 | +0.3166 | 185/185 |
+
+It does not turn over on forward volatility. It keeps climbing to 300 seconds.
+
+The 1-second row is negative and it is new. The rungs hurt there, on 38 of 185 sessions. That does
+not contradict the +0.0142 measured on the feature store, because the store's ladder starts at 10
+milliseconds while this one starts at 1 second. On 1-second data the shortest rung is the
+1-second target, so a long window can only dilute it. The column is not useful below about 5
+seconds.
+
+On a midpoint-move target rather than a volatility target the gain peaks near 120 seconds and
+falls at 300, so the two targets behave differently at the long end.
+
+VX was run alongside. Everything is harder there, with R2 an order of magnitude lower, and the
+short ladder goes outright negative past 30 seconds while a single 2-minute column stays positive.
+
 ## All four contracts, in the hft-features format
 
 The results above use a gradient-boosted tree on a forward realized-volatility target at

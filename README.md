@@ -177,7 +177,6 @@ names them.
 
 | doc | what it covers |
 |---|---|
-| [docs/INTERNSHIP_REPORT.md](docs/INTERNSHIP_REPORT.md) | the full write-up of the internship, all findings and what was ruled out |
 | [docs/SUMMARY.md](docs/SUMMARY.md) | one page: every finding, what is deployable, what was ruled out |
 | [docs/GLOSSARY.md](docs/GLOSSARY.md) | every term used here, in plain language |
 | [FINDINGS.md](FINDINGS.md) | the intraday results, numbered by question |

@@ -105,11 +105,31 @@ it was measured and untested out of period. The hedge-ratio work is the ETP prox
 indicative rather than exact for a futures book. R2 is not basis points anywhere; the execution
 translation exists only for the original forecaster.
 
+## Open work
+
+**Test the ladder feature out of period.** The maintained store holds April and May only, so there
+is nothing later to score on. This unblocks the moment June sessions are added. It is the gap that
+matters.
+
+**Reconcile the hedge-ratio level with the desk.** Both sides measure the short leg at about 1.0
+against a move in the front contract. The difference is the long leg, where this work measures
+0.191 and the desk's 2.15 implies about 0.47. That points at different maturities rather than
+different method, and the desk can settle it by quoting its current long-leg sensitivity.
+
+**Size the tail hedge.** Long VIX calls are recommended as the crash floor the spread lacks and
+the combination is never priced. That needs a keyed options pull.
+
+**Test a size filter on the book instead of a spread filter.** The store carries resting size at
+the best bid and offer, so this is runnable. It was not reached.
+
+One item is now known to be impossible rather than undone. Extending the VIX sample past 2013
+would address the thinnest part of the evidence, and the Cboe settlement archive itself begins in
+2013. Contracts expiring in 2006, 2008, 2010, 2011 and 2012 all return nothing.
+
 ## Where to read more
 
 | doc | covers |
 |---|---|
-| INTERNSHIP_REPORT.md | the full write-up, start to finish |
 | FINDINGS.md | the intraday results, numbered by question |
 | TERM_STRUCTURE.md | the curve trade |
 | VOL_LADDER.md | the one-column finding on its own, with every check against it |
