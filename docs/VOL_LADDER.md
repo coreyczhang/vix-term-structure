@@ -210,56 +210,36 @@ The short rungs already predict spikes well on their own, at 0.76 to 0.83, and t
 they add 0.086 to 0.125, about twice as much. The pattern holds on both targets.
 
 
-## How deep the trees go, and what each level tests
+## Tree depth and what each level tests
 
-Spike classifier on range at 120 seconds. Each split is one test on one column, and depth counts
-how far below the root it sits.
+Spike classifier on range at 120 seconds. A split is one test on one column, and depth counts how
+far below the root it sits.
 
 | | |
 |---|---|
-| trees in the fit | 100 |
+| trees | 100 |
 | splits per tree | 30 |
-| splits in total | 3,000 |
 | leaves per tree | 31 |
 | mean depth | 10.3 |
-| **deepest leaf** | **16** |
-| deepest split | 15 |
+| deepest leaf | 16 |
 
-**The trees are deep and lopsided rather than balanced.** Thirty splits arranged evenly would
-close out at depth 5. These reach 16. So most branches terminate early while a few keep
-subdividing, which is the shape a tree takes when part of the input space needs fine division and
-the rest does not.
+Thirty splits arranged evenly would close out at depth 5, and these reach 16, so the trees are
+deep and lopsided. Most branches end early while a few keep subdividing.
 
-Splits by column across the whole fit: rv_600s 37%, rv_120s 26%, rv_10s 14%, rv_1s 13%, rv_5s 10%.
-
-| depth | splits | what the tree tests at that level |
+| depth | splits | what the tree tests |
 |---|---|---|
-| 0 | 100 | **rv_120s 72%**, rv_10s 13%, rv_1s 8%, rv_5s 4%, rv_600s 3% |
-| 1 | 190 | **rv_600s 52%**, rv_120s 23%, rv_10s 10%, rv_5s 9%, rv_1s 6% |
-| 2 | 330 | rv_600s 46%, rv_120s 26%, rv_10s 13%, rv_1s 9%, rv_5s 7% |
-| 3 | 446 | rv_600s 42%, rv_120s 27%, rv_10s 13%, rv_1s 10%, rv_5s 7% |
-| 4 | 465 | rv_600s 43%, rv_120s 21%, rv_10s 15%, rv_1s 14%, rv_5s 7% |
-| 5 | 402 | rv_600s 36%, rv_120s 25%, rv_10s 14%, rv_1s 13%, rv_5s 11% |
-| 6 | 358 | rv_600s 32%, rv_120s 24%, rv_1s 19%, rv_10s 15%, rv_5s 11% |
-| 7 | 262 | rv_600s 32%, rv_120s 27%, rv_10s 15%, rv_1s 15%, rv_5s 10% |
-| 8 | 177 | rv_600s 32%, rv_120s 28%, rv_1s 17%, rv_10s 14%, rv_5s 10% |
-| 9 | 125 | rv_600s 26%, rv_120s 23%, rv_1s 21%, rv_5s 17%, rv_10s 14% |
-| 10 | 73 | rv_600s 26%, rv_5s 22%, rv_120s 22%, rv_10s 18%, rv_1s 12% |
-| 11 | 39 | rv_600s 38%, rv_5s 23%, rv_1s 15%, rv_120s 13%, rv_10s 10% |
-| 12 | 16 | rv_120s 44%, rv_5s 19%, rv_600s 19%, rv_1s 12%, rv_10s 6% |
-| 13 | 9 | rv_120s 44%, rv_600s 33%, rv_5s 11%, rv_10s 11% |
-| 14 | 6 | rv_10s 33%, rv_5s 33%, rv_120s 33% |
-| 15 | 2 | rv_10s 50%, rv_600s 50% |
+| 0 (root) | 100 | **rv_120s 72%**, rv_10s 13%, rv_1s 8%, rv_5s 4%, rv_600s 3% |
+| 1 to 2 | 520 | **rv_600s 48%**, rv_120s 25%, rv_10s 12%, rv_1s 8%, rv_5s 8% |
+| 3 to 5 | 1313 | rv_600s 41%, rv_120s 24%, rv_10s 14%, rv_1s 12%, rv_5s 8% |
+| 6 to 8 | 797 | rv_600s 32%, rv_120s 26%, rv_1s 17%, rv_10s 15%, rv_5s 10% |
+| 9 and below | 270 | rv_600s 27%, rv_120s 23%, rv_5s 19%, rv_1s 16%, rv_10s 15% |
 
-Half the splits sit at depth 4 or shallower, and the bottom four levels hold 33 of 3,000 between
-them, so the deep tail is thin and the percentages there rest on a handful of splits.
+**The levels organise by feature.** Nearly three splits in four at the root test the two-minute
+rung, where the ten-minute rung is almost absent at 3%. One level down that reverses: the
+ten-minute rung takes 48% and stays dominant to the bottom. The short rungs are largely absent
+until depth three and never exceed a fifth of splits at any level.
 
-**The levels organise by feature.** At the root, nearly three splits in four test the two-minute
-rung, and the ten-minute rung is almost absent at 3%. That reverses immediately: the ten-minute
-rung takes the majority at depth 1 and stays dominant through depth 11. The short rungs are
-largely absent before depth three, and even at depth six they account for only a fifth of splits.
-
-The long rungs establish the regime, and the short rungs refine within a regime already selected.
+The long rungs establish the regime and the short rungs refine within one already selected.
 
 The regressor on range shows the same layering more weakly, with the two-minute rung taking 37%
 of root splits rather than 72%.
