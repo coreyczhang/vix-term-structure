@@ -4,7 +4,8 @@ Corey Zhang. Summer 2026.
 
 Three lines of work. Order-book feature research, data quality in the shared store, and the VIX
 term structure with its hedge ratio. Each section states what I did, how I did it, why I chose
-that route, and what the firm gets from it.
+that route, and what the firm gets from it. Section 5 revisits the first of those, because
+changing how the test was set up changed the answer.
 
 ---
 
@@ -279,7 +280,124 @@ on older data leaves the book less hedged than its number implies.
 
 ---
 
-# 5. What I ruled out
+# 5. Three changes to how the ladder is tested
+
+The section above tests one new column against one target with one model. Three things about that
+setup were worth changing, and changing them moved the answer.
+
+## What I did
+
+**Changed the target.** Instead of predicting realized volatility over the next window, predict
+its range: the highest midpoint minus the lowest.
+
+**Changed the question.** Instead of predicting the number, predict whether the window lands in
+the top tail or the bottom tail.
+
+**Opened the model.** Instead of reporting which columns mattered, report where in the tree each
+column is used.
+
+## How I did it
+
+250 ES sessions, 185 scored, regular hours, one-second data. Walk-forward, so a session is never
+scored by a model that trained on it. Same model class on both arms, so a difference comes from
+the columns rather than from tuning.
+
+The arms are the ladder as the store stops today against the same ladder plus the 2-minute and
+10-minute rungs.
+
+Two construction choices carry the tail result. The cut is one standard deviation above and below
+the mean, taken in logs, because both targets are bounded below and skewed, so one sigma below the
+mean on the raw scale is a negative number and labels nothing. And the cut is computed on the
+training sessions and carried forward unchanged, so no window is labelled using its own
+distribution. That is what makes it a forecast rather than a description.
+
+## Why I did it
+
+**Range, because it is what a desk is exposed to.** Realized volatility adds up every wiggle
+inside a window. Range asks only how far apart the extremes finished. A price that runs ten ticks
+up and ten ticks back scores high on one and near zero on the other. An order working in the
+market is filled somewhere between the extremes, and a bracket is set against them, so range is
+the quantity that decides what an execution actually costs.
+
+**Tails, because that is where the decision is.** Nobody changes what they do because the next
+two minutes will be averagely busy. They change it when it will be unusually busy or unusually
+quiet. A regression spends most of its capacity fitting the dense middle, which is the part
+nobody acts on.
+
+**Tree structure, because importance rankings do not say how a column is used.** A ranking says a
+column matters. It does not distinguish a column that sets the regime at the top of the tree from
+one that makes small corrections at the bottom. Those are different arguments for keeping it.
+
+## Results
+
+Range, out-of-sample R2 over the three-rung ladder:
+
+| horizon | ladder | ladder + rungs | gain | sessions up |
+|---|---|---|---|---|
+| 60s | 0.3603 | 0.4974 | +0.1371 | 184/185 |
+| 300s | 0.3333 | 0.4863 | **+0.1529** | 183/185 |
+
+Tails, area under the ROC curve, where 0.50 is a coin flip:
+
+| target | tail | ladder | ladder + rungs | gain |
+|---|---|---|---|---|
+| range | spike | 0.766 | 0.814 | +0.048 |
+| range | calm | 0.706 | 0.789 | +0.083 |
+| realized vol | spike | 0.814 | 0.842 | +0.028 |
+| realized vol | calm | 0.771 | 0.891 | **+0.121** |
+
+**Spikes are already well predicted without the long rungs. The calm tail is not.** The long
+rungs add four times as much on the quiet side as on the busy side, and that holds on both
+targets, so it is a property of which tail is asked about rather than of how the target is
+defined. Knowing the next two minutes will be quiet is the call that decides whether to work an
+order now or wait.
+
+Tree structure, spike classifier on range at 120 seconds:
+
+| depth | what the tree asks about |
+|---|---|
+| 0 | **rv_120s 72%**, rv_10s 13% |
+| 1 | **rv_600s 52%**, rv_120s 23% |
+| 2 | rv_600s 46%, rv_120s 26% |
+| 6 | rv_600s 32%, rv_120s 24%, rv_1s 19% |
+
+**The levels organise themselves by feature.** The 2-minute rung takes nearly three quarters of
+the splits at the root. The 10-minute rung takes the next two levels. The short rungs barely
+appear until depth three.
+
+So the long rungs are not adding a little extra signal alongside the short ones. They set the
+regime, and the short rungs refine inside a regime already chosen.
+
+## The qualification, which belongs next to the result
+
+The same run reports a gain of +0.51 on realized volatility, and I am not quoting that number.
+Seconds with no quote are forward filled and contribute a zero return, so forward realized
+volatility partly measures how many seconds carried a quote at all, and a 10-minute trailing
+window predicts that almost mechanically. Range does not have the problem, because repeating a
+price moves neither extreme.
+
+That is an argument for the change rather than against it. The target I was asked to switch to is
+the one that cannot be gamed by the gaps in the data.
+
+Two things this does not cover. The classifier has never been shown a calendar, so scheduled
+events such as an FOMC announcement are untested, and that was the case that motivated the
+question. And the calm-tail result is the larger gain with the obvious use, measured so far only
+on ES at one-second resolution.
+
+## What the firm gets
+
+A better reason to carry the two columns than the original test gave. A regime split at the root
+of the tree is the part that cannot be recovered from the fast columns, which is a structural
+argument rather than a marginal one.
+
+A target that resists the data's own gaps, and one that maps onto what an execution costs.
+
+And the more useful half of the problem identified. The ladder is already good at spotting
+trouble. What it is weak at, and what the long rungs fix, is recognising quiet.
+
+---
+
+# 6. What I ruled out
 
 Recording these is most of the value of a research log. Each one stops the next person spending a
 week on it.
@@ -301,7 +419,7 @@ week on it.
 
 ---
 
-# 6. Practices worth keeping
+# 7. Practices worth keeping
 
 **Test against the simplest thing that could explain the result.** Two ideas of mine beat the
 baseline at +0.0249 and +0.0321 and both went to zero against two plain columns from the same
@@ -321,7 +439,7 @@ minutes.
 
 ---
 
-# 7. Limits
+# 8. Limits
 
 The order-book result covers 27 scored sessions across two months of one year on a single
 contract, and it has been tested only inside the period that produced it. The store holds April
