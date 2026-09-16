@@ -145,46 +145,6 @@ One column carries roughly 16% of the four-rung ladder on RTY, 20% on ES and 48%
 Added on top of the ladder it contributes +0.0000 at short horizons, reaching +0.0017 on ES and
 +0.0019 on RTY by h=200.
 
-The second row of labels on the chart is the point of the next section. Every horizon in this grid
-spans less than a second.
-
-### Why those numbers are small
-
-Event horizons span very little clock time. Measured on one ESM6 session of 9.8 million rows:
-
-| h events | median | 10th pct | 90th pct |
-|---|---|---|---|
-| 10 | 0.011s | 0.000s | 0.164s |
-| 100 | 0.275s | 0.041s | 2.078s |
-| 200 | 0.581s | 0.141s | 4.475s |
-
-**The longest horizon in this grid is a median of 0.58 seconds, and the whole grid falls under one
-second.** The horizon sweep above shows the column is negative at 1 second and turns positive from
-about 5. So the grid sits entirely inside the range where the column was already shown to be
-useless. These numbers measure a 2-minute window asked about the next half second.
-
-Two smaller reasons compound it. About 97% of raw capture rows carry an unchanged midpoint, so one
-event forward is almost always a zero move. And least squares cannot use the part of the column
-that fails to overlap `rv_10s`, while a tree can.
-
-### On whether the column is a substitute
-
-At sub-second horizons it correlates +0.71 to +0.79 with `rv_10s`, and least squares treats that
-overlap as substitution.
-
-The +0.0334 is measured over a baseline that already contains `realized_vol_10s`. A substitute
-would have been absorbed there rather than adding +0.0652 at 30 seconds on 27 of 27 sessions. A
-correlation of 0.79 leaves 38% of the variance unshared, and the incremental test measures whether
-that share carries anything. Past five seconds it does.
-
-| forecast target | does the column help |
-|---|---|
-| movement over 5 to 300 seconds | yes, +0.0334 over the full adopted block |
-| sub-second size | barely, close to a substitute |
-| sub-second direction | no, by construction |
-
-A desk forecasting sub-second direction should leave this column alone.
-
 ## Caveats
 
 **A longer window holds a bad print for longer.** A dislocated price at the open sits in the
