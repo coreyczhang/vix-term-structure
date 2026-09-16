@@ -57,6 +57,34 @@ Two reasons, both about the setup rather than the feature.
   overlap amounts to substitution. A tree can use the two differently because the fit is free to
   bend.
 
+METHOD
+------
+Univariate rows report the Pearson correlation and its square, which is what an in-sample
+single-regressor R2 equals. The two `signal_*` rows fit least squares with an intercept over the
+named columns and report the in-sample R2, matching how the existing runs score their combined
+signal. Nothing here is out of sample, because the file being matched is not either.
+
+ASSUMPTIONS, AND WHERE THEY BITE
+--------------------------------
+  Book updates only (`record_type == 1`). Trades are excluded, so the grid is quote revisions.
+
+  Two-sided quotes only. Rows with a zero on either side are dropped, which removes the worst of
+  the opening dislocation without a time filter.
+
+  Ordered by `recv_dt`, the receive clock. `exch_dt` would order differently on a handful of rows
+  and the choice is not tested here.
+
+  Full session rather than regular hours. Overnight is quiet, which lowers every R2 in the table
+  relative to a regular-hours run.
+
+  Horizons are counted in rows. A row is one book update, so h=200 spans a median of 0.58 seconds
+  and ranges from 0.14 to 4.5 seconds depending on activity. The horizon is therefore not a fixed
+  length of time, and the whole grid sits below one second. A 2-minute trailing window asked about
+  the next half second is being tested well outside its range.
+
+  Pooling across sessions before fitting. Session effects are not removed, so a single busy day
+  carries more weight than a quiet one.
+
 DATA
 ----
 Reads raw kb2 directly, so it runs unchanged against

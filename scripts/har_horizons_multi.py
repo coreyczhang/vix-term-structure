@@ -1,28 +1,83 @@
-"""The extended HAR ladder across forecast horizons, and on more than one contract.
+"""How the extended volatility ladder behaves as the forecast horizon grows.
 
-Two questions, both asked by the desk.
+WHAT THIS ANSWERS
+-----------------
+The feature-store test scored 1s, 5s, 10s and 30s and the gain grew at every step, which leaves
+open whether it keeps growing or turns over somewhere further out. This runs the same comparison
+to 300 seconds.
 
-First, how the 2-minute rung performs as the forecast horizon moves. The feature-store work
-scored 1s, 5s, 10s and 30s and the gain grew monotonically across them, which leaves open whether
-it keeps growing or turns over somewhere past 30 seconds. This runs out to 300.
+It also asks a second question. Can a single trailing window predict how far the midpoint moves,
+rather than how much total volatility arrives. Those are different quantities and the script
+scores both.
 
-Second, whether a single trailing window predicts small midpoint moves on its own, on the
-contracts the desk trades. Two constraints shape what is answerable. One-second BBO exists for ES
-and VX only, so NQ and RTY cannot be tested at this resolution at all, and their archives are
-1-minute. And the target here is not the forward realized volatility used earlier. It is the
-absolute change in the midpoint over the horizon, in ticks, which is the quantity the question
-actually names.
+THE TWO TARGETS
+---------------
+  rvfwd   forward realized volatility over the next H seconds, as a log.
+          Add up every squared mid return inside the window and take the root.
+          Measures TOTAL DISTANCE TRAVELLED. A price that rises ten ticks and falls ten ticks
+          scores high here.
 
-Arms, so the "only that feature" case is isolated:
+  move    absolute change in the midpoint over the next H seconds, in ticks.
+          Measures NET DISPLACEMENT. The same path scores zero here.
 
-    har         rv at 1s, 5s, 10s, which is the ladder as it stops today
-    har_wide    that plus rv_120s and rv_600s
-    wide_only   rv_120s and rv_600s with no HAR at all
-    rv120_only  a single column
+Both discard direction, so both are answerable by a volatility column. A signed target is not,
+because squaring erases sign, and that case is covered in `ladder_in_sample_stats.py`.
 
-Everything is trailing and index-bounded. Targets are built on the full 1-second path before
-subsampling, and the last `horizon` seconds of each session are dropped so no target reaches past
-the close.
+THE ARMS
+--------
+  har         rv at 1s, 5s, 10s, which is the ladder as the store stops today
+  har_wide    that plus rv_120s and rv_600s
+  wide_only   the two long rungs with no HAR at all
+  rv120_only  a single column, which is the "using only that feature" case
+
+WHY THE DESIGN IS SHAPED THIS WAY
+---------------------------------
+Model class is held fixed across arms, so a difference is attributable to the columns rather than
+to tuning. Nothing here is the best achievable forecast, and that is deliberate.
+
+The ladder and both targets are built on the full 1-second path before any subsampling. Realized
+volatility over a thinned sample of a window is not realized volatility over that window, and it
+understates by an amount that scales with sampling density. Building first keeps the row cap from
+changing the estimator.
+
+Trailing windows are bounded by event index rather than timestamp, matching the feature-store
+work. On a clean 1-second grid the two agree, and keeping the convention means the numbers sit
+beside those results without a caveat.
+
+Walk-forward by session. Training rows never come from a session that is later scored.
+
+ASSUMPTIONS, AND WHERE THEY BITE
+--------------------------------
+  The grid is exactly one row a second, so a window of H seconds is exactly H rows. Gaps in the
+  feed would break that. The data carries no gaps inside regular hours on the sessions used.
+
+  Mid is the midpoint of the top of book. When one side is thin that midpoint is not a price, and
+  the opening dislocation documented in HFT_REPORT.md is the case that matters. Regular hours only
+  is the partial defence here, and it is weaker than the 5-second opening filter used on the
+  feature store.
+
+  The last H seconds of each session are dropped, so no target reaches past the close.
+
+  Sessions are treated as independent when the per-arm means are compared. Consecutive scored
+  sessions share most of their training window, so any t computed downstream runs high.
+
+  VX at 1-second resolution carries an unchanged midpoint on about 97% of seconds, so its R2 is
+  low everywhere and the arms separate less than they appear to.
+
+WHAT IT FOUND
+-------------
+On forward realized volatility the gain keeps climbing to 300 seconds and does not turn over. At
+the 1-second horizon it goes negative, because on 1-second data the shortest rung is itself the
+1-second target and a long window dilutes it. The column earns its place from about 5 seconds up.
+
+On the midpoint-move target the gain peaks near 120 seconds and falls at 300, so the two targets
+part company at the long end.
+
+DATA
+----
+One-second BBO. ES and VX only. NQ and RTY have no 1-second archive, and EST/NQT/RLT/YMT are BTIC
+contracts at roughly 1,650 trades a day rather than outrights. The four-contract question is
+answered in `ladder_in_sample_stats.py` against the kb2 capture instead.
 
     uv run python scripts/har_horizons_multi.py --inst ES
     uv run python scripts/har_horizons_multi.py --inst VX --sessions 150
