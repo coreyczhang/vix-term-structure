@@ -186,7 +186,7 @@ def wrap(src: str, title: str, current: str, heading: str, lede: str) -> str:
 <footer class="sitefoot">
   <div class="sitefoot-in">
     <p>Out-of-sample results on real market data. Research prototypes, not live strategies.</p>
-    <p><a href="{CODE}">Method and full results</a> (internal)</p>
+    <p><a href="{CODE}">Code and method</a></p>
   </div>
 </footer>
 </body>
