@@ -151,7 +151,7 @@ Reproduce with `scripts/plot_ladder_alone.py`.
 
 Solid lines are the one column alone. Dashed lines are all four existing rungs together.
 
-Read the level before the ratio. **Nothing on this chart exceeds 3.5% of variation explained**, and
+Read the level before the ratio, and
 the one column alone sits between 0.2% and 1.1% at h=200. NQ is the strongest throughout. ES rises
 slowly and is still rising at h=200. RTY peaks around h=20 and falls away.
 
@@ -233,37 +233,6 @@ The long rungs establish the regime, and the short rungs refine within a regime 
 
 The regressor on range shows the same layering more weakly, with the two-minute rung taking 37%
 of root splits rather than 72%.
-
-## Scheduled announcements
-
-Thirteen of the fourteen FOMC decision days since January 2025 are in the archive. For each, the
-model trains on the preceding non-FOMC sessions only, then is scored second by second through the
-statement at 13:00 Chicago. Reproduce with `scripts/fomc_spike_test.py`.
-
-| | |
-|---|---|
-| Realized spike rate, 13:00 to 13:30 on FOMC days | **43.0%** |
-| Same clock window on non-FOMC days | 8.1% |
-| Model probability going in, 12:30 to 13:00 | **4.5%** |
-| Shortfall | **+38.5 points** |
-
-An announcement window is five times more likely to spike than the same half hour on an ordinary
-day, and the model walks into it assigning 4.5%, below the 9.1% it assigns on control days at the
-same clock time. Across meetings the shortfall runs from +0.07 to +0.98, and on 17 September 2025
-every second of the window was in the busy tail.
-
-**The failure is one of anticipation rather than of ranking.** Inside the window the model still
-scores 0.831 AUC, because trailing volatility catches up once the move is under way.
-
-## Conclusions
-
-- The long rungs set the regime at the root of the tree rather than adding marginal signal, so the
-  case for carrying them is structural.
-- Range is the better target. It resists the gaps in the data and corresponds to what an execution
-  costs.
-- The gap is in recognising quiet, not trouble. The ladder already identifies volatile windows.
-- Scheduled events are outside what these columns can reach. A calendar is the next feature to
-  add, and it competes with nothing already in the store.
 
 ## Caveats
 
