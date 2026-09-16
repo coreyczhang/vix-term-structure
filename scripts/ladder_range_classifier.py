@@ -1,22 +1,28 @@
 """Three changes to the vol ladder test: range target, tail classifier, tree structure.
 
-WHAT THIS ANSWERS
------------------
-  1. RANGE AS THE TARGET. Predict the high-low range of the next H seconds, max mid minus min
-     mid, rather than forward realized volatility. Range is what a trader is exposed to when
-     working an order, and it is the quantity a stop or a bracket is set against. Realized
-     volatility sums every wiggle inside the window; range only cares how far apart the two
-     extremes were. A path that oscillates scores high on realized volatility and low on range.
+THE THREE QUESTIONS, AND THE ANSWERS
+------------------------------------
+  1. Does the ladder work on the RANGE of the window, the highest mid minus the lowest, rather
+     than on realized volatility?
 
-  2. A CLASSIFIER, NOT A REGRESSOR. Instead of predicting the number, predict whether the next
-     window lands in the top tail or the bottom tail. That is the decision an execution desk
-     actually makes: step out, or size up. It also stops a regression spending its capacity on
-     the dense middle of the distribution, which is where the money is not.
+     Yes, and range is the cleaner of the two measurements. The long rungs add 0.10 to 0.15 R2
+     over the short ladder, on 183 of 185 scored sessions, and the gain still grows at five
+     minutes. Realized volatility on the same run shows +0.51, which should not be quoted: see
+     the forward-fill note under ASSUMPTIONS.
 
-  3. TREE STRUCTURE. How deep the trees go, how often they split, and which feature does the
-     splitting at each depth. The question behind it is whether the levels of the tree organise
-     themselves by feature, so the top of the tree sets a regime from one column and the lower
-     levels refine it with others.
+  2. Does a CLASSIFIER on the one-sigma tails beat predicting the number?
+
+     It answers a more useful question. Spikes are already well called by the short rungs at 0.77
+     to 0.81 AUC, and the long rungs add only 0.03 to 0.05 there. On the calm tail they add 0.08
+     to 0.12. Knowing the next window will be quiet is the call the ladder is currently worst at.
+
+  3. How deep do the TREES go, and do the levels organise by feature?
+
+     They do. On the spike classifier at 120 seconds, rv_120s takes 72% of the splits at the root,
+     rv_600s takes the next two levels, and the short rungs barely appear before depth three.
+     100 trees, mean depth 10.3, 30 splits per tree. So the long rungs set the regime and the
+     short rungs refine inside it, which is a structural argument for carrying them rather than a
+     marginal one.
 
 THE TWO TARGETS
 ---------------
@@ -24,26 +30,27 @@ THE TWO TARGETS
           summed and rooted. TOTAL DISTANCE TRAVELLED.
 
   range   max(mid) - min(mid) over (t, t+H], in ticks. HOW FAR APART THE EXTREMES WERE.
-          This is the new one.
 
-Both ignore direction, so both are answerable by a volatility column.
+A path that runs ten ticks up and ten ticks back scores high on the first and near zero on the
+second. Both ignore direction, so both are answerable by a volatility column; a signed target is
+not, and that case is covered in `ladder_in_sample_stats.py`.
 
 THE TAILS
 ---------
-Range and realized volatility are both bounded below and heavily right-skewed, so mean minus one
-standard deviation on the raw scale is often a negative number and labels nothing. Both are
-therefore taken in logs, where a one-sigma cut is meaningful.
+    spike   log target above  training mean + 1 SD
+    calm    log target below  training mean - 1 SD
 
-    spike   log target above  train mean + 1 SD
-    calm    log target below  train mean - 1 SD
+Both targets are bounded below and heavily right-skewed, so one standard deviation below the mean
+on the raw scale is a negative number and labels nothing. Taking logs first makes the cut mean
+what it should.
 
-The cut is computed on TRAINING SESSIONS ONLY and then applied unchanged to the scored sessions,
-so a scored row is never labelled using its own distribution. The realized base rate is reported
-next to every score, because a rare-event classifier that never fires still looks accurate.
+The cut is computed on TRAINING SESSIONS ONLY and carried forward unchanged, so no window is
+labelled using its own distribution. That is what makes this a forecast rather than a description,
+and it is why the realized base rates run 12% to 34% rather than the 16% a normal would give.
 
-Scored with ROC AUC and with average precision. AUC answers whether the ranking is right.
-Average precision is the one that matters when the positive class is a sixth of the data, and it
-is reported against the base rate rather than against 0.5.
+Scored with ROC AUC, where 0.50 is a coin flip, and with average precision, which is the one that
+matters when the positive class is a sixth of the data. Average precision is read against the base
+rate printed beside it, not against 0.5.
 
 WHY THE DESIGN IS SHAPED THIS WAY
 ---------------------------------
@@ -51,33 +58,35 @@ Model class is held fixed across arms, so a difference is attributable to the co
 to tuning. Walk-forward by session: training rows never come from a session that is later scored.
 
 Arms are the ladder as the store stops today (1s, 5s, 10s) against that plus the two long rungs
-(120s, 600s), which is the same comparison the rest of this work runs, so the new target and the
-new model can be read beside the old numbers.
+(120s, 600s), the same comparison the rest of this work runs, so these numbers sit beside the
+existing ones.
 
 ASSUMPTIONS, AND WHERE THEY BITE
 --------------------------------
+  Seconds with no quote are forward filled. A filled second contributes a zero return, so forward
+  realized volatility partly measures how many seconds carried a quote at all, and a ten-minute
+  trailing window predicts that almost mechanically. THIS IS WHY THE +0.51 ON rvfwd IS NOT A
+  RESULT. Range is immune, because repeating a price moves neither extreme.
+
   The raw file is not a clean one-second grid: a session carries about 42,000 duplicate
-  timestamps. Those all sit outside regular hours. Inside the 08:30 to 15:00 window the file
-  runs at exactly 1.00 rows per second, 23,388 rows across 23,400 seconds, so a row offset there
-  really is a second. The resample to a strict clock is kept anyway, because it makes the
-  horizon a wall-clock quantity by construction rather than by a property of the file that could
-  change. It is a safety net, not a correction.
+  timestamps. Those all sit outside regular hours. Inside the 08:30 to 15:00 window the file runs
+  at exactly 1.00 rows per second, so a row offset there really is a second. The resample is kept
+  anyway, to make the horizon a wall-clock quantity by construction. It is a safety net, not a
+  correction.
 
-  Seconds with no quote are forward filled. A filled second contributes a zero return, so
-  realized volatility is biased down across quiet stretches, and range is unaffected because a
-  repeated price moves neither extreme. This is why the two targets are not scored against each
-  other directly.
-
-  Regular hours only, 08:30 to 15:00 Chicago. The opening dislocation documented in
-  HFT_REPORT.md is worst outside that window.
+  Regular hours only. The opening dislocation documented in HFT_REPORT.md is worst outside that
+  window.
 
   The last H seconds of each session are dropped, so no target reaches past the close.
 
-  Sessions are treated as independent in the per-arm means. Consecutive scored sessions share
-  most of their training window, so any t computed downstream runs high.
+  Sessions are treated as independent in the per-arm means. Consecutive scored sessions share most
+  of their training window, so any t computed downstream runs high.
 
-  The tails are defined per training window, so the threshold moves as volatility regimes move.
-  A fixed threshold across the whole sample would label 2020 as one long spike and say nothing.
+  The tails are defined per training window, so the threshold moves with the volatility regime. A
+  fixed threshold across the whole sample would label 2020 as one long spike and say nothing.
+
+  The classifier has never been shown a calendar. Scheduled events such as an FOMC announcement
+  are untested, and that is the case that motivated the tail question.
 
     uv run python scripts/ladder_range_classifier.py
     uv run python scripts/ladder_range_classifier.py --sessions 120 --horizons 30,120
