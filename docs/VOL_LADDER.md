@@ -198,12 +198,17 @@ that almost mechanically. Range is immune, since repeating a price moves neither
 A classifier on whether the next window lands in the top or the bottom tail, in place of a
 regressor on the value.
 
+Both tails are forecast, as two separate binary problems fitted side by side.
+
+    spike   forward target above  training mean + 1 SD
+    calm    forward target below  training mean - 1 SD
+
 Both targets are bounded below and heavily skewed, so one standard deviation below the mean on
 the raw scale is negative and labels nothing. Both are taken in logs, where a one sigma cut means
 what it should. The cut is computed on the training sessions and applied unchanged to the scored
-ones, so no row is labelled using its own distribution.
-
-Average precision is read against the base rate beside it, which is what a constant guess scores.
+ones, so no row is labelled using its own distribution. The base rate is the share of scored rows
+that fell in the tail, and it sits away from the 16% a normal would give because the cut is
+carried forward from a different window rather than refitted.
 
 | target | tail | horizon | base rate | ladder | ladder + rungs | gain |
 |---|---|---|---|---|---|---|
@@ -211,13 +216,20 @@ Average precision is read against the base rate beside it, which is what a const
 | range | spike | 120s | 14.0% | 0.766 | 0.814 | +0.048 |
 | range | calm | 60s | 21.1% | 0.705 | 0.791 | +0.085 |
 | range | calm | 120s | 24.2% | 0.706 | 0.789 | +0.083 |
+| realized vol | spike | 60s | 11.8% | 0.799 | 0.826 | +0.027 |
+| realized vol | spike | 120s | 13.3% | 0.814 | 0.842 | +0.028 |
+| realized vol | calm | 60s | 28.8% | 0.764 | 0.869 | +0.105 |
 | realized vol | calm | 120s | 34.1% | 0.771 | 0.891 | **+0.121** |
 
-Figures are area under the ROC curve, where 0.50 is a coin flip.
+Figures are area under the ROC curve, where 0.50 is a coin flip. Both tails of both targets are
+shown, because the gain differs by a factor of four between them and a selection would read as a
+result.
 
-Spikes are already well predicted by the short rungs alone, at 0.77 to 0.78, and the long rungs
-add little. **The long rungs earn their place on the calm tail, not the busy one**, adding 0.08 to
-0.12 and lifting average precision from 0.31 to 0.37 on range at a minute.
+Spikes are already well predicted by the short rungs alone, at 0.77 to 0.81, and the long rungs
+add 0.03 to 0.05 on top. **The long rungs earn their place on the calm tail, not the busy one**,
+where they add 0.08 to 0.12 and lift average precision from 0.31 to 0.37 on range at a minute.
+The split holds on both targets, so it is a property of which tail is being asked about rather
+than of how the target is defined.
 
 That is the more useful half. Whether the next two minutes will be quiet decides whether to work
 an order now or wait, and it is the call the current ladder is worst at.
