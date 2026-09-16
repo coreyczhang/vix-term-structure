@@ -73,6 +73,17 @@ and **half the drawdown**. That is the real win: the same premium, with most of 
 > two are 0.51 and 0.50 and are not statistically distinguishable. The crash reduction does survive
 > and is larger than a quarter. See the update at the top of this file.
 
+![Calendar spread against a naked short front, 2013 to 2026](spread_equity.svg)
+
+Left panel is growth of a unit of capital on a log scale, so equal slopes mean equal compound
+rates. The naked short goes non-positive on 5 February 2018, having lost more than its capital in
+a day, and the curve stops there because ruin is the finding rather than a drawdown to plot. The
+spread lost 15.0% that day and finishes at 2.10x. Right panel is each book against the S&P on its
+worst 5% of days, where the slope is the crash exposure.
+
+The two panels are the argument the table cannot make, because the whole point is the shape of the
+path rather than its endpoint. Reproduce with `scripts/plot_spread_equity.py`.
+
 ## Net of costs
 The futures spread trades two legs and rolls every month. Vol-targeted to 12% it is about 0.59 gross
 but about **0.43 net**, and the drag is rebalancing two legs every day. The same idea runs in **liquid

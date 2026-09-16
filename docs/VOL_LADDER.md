@@ -92,6 +92,7 @@ a basis point.
 ## Across forecast horizons
 
 Same target as the Results section, extended to 300 seconds. 205 ES sessions, 185 scored.
+Reproduce with `scripts/har_horizons_multi.py --inst ES`.
 
 | horizon | ladder | ladder + rungs | gain | sessions up |
 |---|---|---|---|---|
@@ -122,6 +123,7 @@ that fact decides how to read the next section.
 Target changes here. Mid change rather than realized volatility, and horizons in events rather
 than seconds, matching the convention the desk's other feature work uses. Data is the order-book
 capture read in raw form, scored with least squares.
+Reproduce with `scripts/ladder_in_sample_stats.py --contract ESM6`.
 
 ### Against a signed move the ladder returns zero
 
@@ -138,6 +140,8 @@ scores zero on.
 ### Against an absolute move, one column alone
 
 ![R2 of rv_120s alone, by horizon and contract](ladder_alone.svg)
+
+Reproduce with `scripts/plot_ladder_alone.py`.
 
 | contract | h=1 | h=10 | h=50 | h=100 | h=200 |
 |---|---|---|---|---|---|
@@ -165,7 +169,9 @@ that runs ten ticks up and ten ticks back scores high on the first and near zero
 Range is also the quantity an execution desk is actually exposed to, because a working order is
 filled somewhere between the extremes and a bracket is set against them.
 
-250 ES sessions, 185 scored, regular hours, one-second clock.
+250 ES sessions, 185 scored, regular hours, one-second clock. Everything in this section and
+the two below it comes from `scripts/ladder_range_classifier.py`, which runs all three of the
+changes in one pass.
 
 | horizon | ladder | ladder + rungs | gain | sessions up |
 |---|---|---|---|---|
@@ -276,6 +282,13 @@ weak starting point rather than the column.
 
 ## Limits
 
+- **The spike classifier is not conditioned on events.** The motivation for asking about spikes
+  was scheduled events such as an FOMC announcement, and the classifier here learns spikes
+  generically from the ladder alone. It has never been shown a calendar. Joining an FOMC schedule
+  and scoring announcement windows separately is a small job and a different test, and it has not
+  been done.
+- **The calm-tail result is the untested half in production.** It is the larger gain and the one
+  with an obvious use, and it has only been measured on ES at one-second resolution.
 - 27 scored sessions, two months of one year, ESM6 only, and a single contract with no roll.
 - Tested only inside the period that produced it. The store holds April and May, so this unblocks
   when June lands.
