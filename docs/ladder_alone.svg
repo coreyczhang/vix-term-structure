@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="400" viewBox="0 0 760 400" font-family="system-ui, sans-serif">
+<text x="74" y="24" font-size="15" font-weight="600" fill="#888">What the 2-minute column explains on its own</text>
+<line x1="74" y1="334.0" x2="632" y2="334.0" stroke="#888" stroke-opacity="0.18"/>
+<text x="66" y="338.0" font-size="11" fill="#888" text-anchor="end">0.000</text>
+<line x1="74" y1="285.7" x2="632" y2="285.7" stroke="#888" stroke-opacity="0.18"/>
+<text x="66" y="289.7" font-size="11" fill="#888" text-anchor="end">0.002</text>
+<line x1="74" y1="237.3" x2="632" y2="237.3" stroke="#888" stroke-opacity="0.18"/>
+<text x="66" y="241.3" font-size="11" fill="#888" text-anchor="end">0.004</text>
+<line x1="74" y1="189.0" x2="632" y2="189.0" stroke="#888" stroke-opacity="0.18"/>
+<text x="66" y="193.0" font-size="11" fill="#888" text-anchor="end">0.006</text>
+<line x1="74" y1="140.7" x2="632" y2="140.7" stroke="#888" stroke-opacity="0.18"/>
+<text x="66" y="144.7" font-size="11" fill="#888" text-anchor="end">0.008</text>
+<line x1="74" y1="92.3" x2="632" y2="92.3" stroke="#888" stroke-opacity="0.18"/>
+<text x="66" y="96.3" font-size="11" fill="#888" text-anchor="end">0.010</text>
+<line x1="74" y1="44.0" x2="632" y2="44.0" stroke="#888" stroke-opacity="0.18"/>
+<text x="66" y="48.0" font-size="11" fill="#888" text-anchor="end">0.012</text>
+<line x1="74.0" y1="44" x2="74.0" y2="334" stroke="#888" stroke-opacity="0.10"/>
+<text x="74.0" y="352" font-size="11" fill="#888" text-anchor="middle">1</text>
+<text x="74.0" y="367" font-size="10" fill="#888" fill-opacity="0.75" text-anchor="middle">0.00s</text>
+<line x1="189.7" y1="44" x2="189.7" y2="334" stroke="#888" stroke-opacity="0.10"/>
+<text x="189.7" y="352" font-size="11" fill="#888" text-anchor="middle">3</text>
+<text x="189.7" y="367" font-size="10" fill="#888" fill-opacity="0.75" text-anchor="middle">0.01s</text>
+<line x1="243.5" y1="44" x2="243.5" y2="334" stroke="#888" stroke-opacity="0.10"/>
+<text x="243.5" y="352" font-size="11" fill="#888" text-anchor="middle">5</text>
+<text x="243.5" y="367" font-size="10" fill="#888" fill-opacity="0.75" text-anchor="middle">0.01s</text>
+<line x1="316.5" y1="44" x2="316.5" y2="334" stroke="#888" stroke-opacity="0.10"/>
+<text x="316.5" y="352" font-size="11" fill="#888" text-anchor="middle">10</text>
+<text x="316.5" y="367" font-size="10" fill="#888" fill-opacity="0.75" text-anchor="middle">0.01s</text>
+<line x1="389.5" y1="44" x2="389.5" y2="334" stroke="#888" stroke-opacity="0.10"/>
+<text x="389.5" y="352" font-size="11" fill="#888" text-anchor="middle">20</text>
+<text x="389.5" y="367" font-size="10" fill="#888" fill-opacity="0.75" text-anchor="middle">0.06s</text>
+<line x1="486.0" y1="44" x2="486.0" y2="334" stroke="#888" stroke-opacity="0.10"/>
+<text x="486.0" y="352" font-size="11" fill="#888" text-anchor="middle">50</text>
+<text x="486.0" y="367" font-size="10" fill="#888" fill-opacity="0.75" text-anchor="middle">0.14s</text>
+<line x1="559.0" y1="44" x2="559.0" y2="334" stroke="#888" stroke-opacity="0.10"/>
+<text x="559.0" y="352" font-size="11" fill="#888" text-anchor="middle">100</text>
+<text x="559.0" y="367" font-size="10" fill="#888" fill-opacity="0.75" text-anchor="middle">0.28s</text>
+<line x1="632.0" y1="44" x2="632.0" y2="334" stroke="#888" stroke-opacity="0.10"/>
+<text x="632.0" y="352" font-size="11" fill="#888" text-anchor="middle">200</text>
+<text x="632.0" y="367" font-size="10" fill="#888" fill-opacity="0.75" text-anchor="middle">0.58s</text>
+<polyline points="74.0,273.6 189.7,198.7 243.5,186.6 316.5,145.5 389.5,143.1 486.0,82.7 559.0,56.1 632.0,70.6" fill="none" stroke="#2f6fb5" stroke-width="2.2"/>
+<circle cx="74.0" cy="273.6" r="3" fill="#2f6fb5"/>
+<circle cx="189.7" cy="198.7" r="3" fill="#2f6fb5"/>
+<circle cx="243.5" cy="186.6" r="3" fill="#2f6fb5"/>
+<circle cx="316.5" cy="145.5" r="3" fill="#2f6fb5"/>
+<circle cx="389.5" cy="143.1" r="3" fill="#2f6fb5"/>
+<circle cx="486.0" cy="82.7" r="3" fill="#2f6fb5"/>
+<circle cx="559.0" cy="56.1" r="3" fill="#2f6fb5"/>
+<circle cx="632.0" cy="70.6" r="3" fill="#2f6fb5"/>
+<text x="642.0" y="74.6" font-size="13" font-weight="600" fill="#2f6fb5">NQ</text>
+<polyline points="74.0,305.0 189.7,263.9 243.5,242.2 316.5,234.9 389.5,225.2 486.0,215.6 559.0,196.2 632.0,179.3" fill="none" stroke="#b5532f" stroke-width="2.2"/>
+<circle cx="74.0" cy="305.0" r="3" fill="#b5532f"/>
+<circle cx="189.7" cy="263.9" r="3" fill="#b5532f"/>
+<circle cx="243.5" cy="242.2" r="3" fill="#b5532f"/>
+<circle cx="316.5" cy="234.9" r="3" fill="#b5532f"/>
+<circle cx="389.5" cy="225.2" r="3" fill="#b5532f"/>
+<circle cx="486.0" cy="215.6" r="3" fill="#b5532f"/>
+<circle cx="559.0" cy="196.2" r="3" fill="#b5532f"/>
+<circle cx="632.0" cy="179.3" r="3" fill="#b5532f"/>
+<text x="642.0" y="183.3" font-size="13" font-weight="600" fill="#b5532f">ES</text>
+<polyline points="74.0,314.7 189.7,295.3 243.5,278.4 316.5,271.2 389.5,263.9 486.0,273.6 559.0,276.0 632.0,288.1" fill="none" stroke="#3f8f5f" stroke-width="2.2"/>
+<circle cx="74.0" cy="314.7" r="3" fill="#3f8f5f"/>
+<circle cx="189.7" cy="295.3" r="3" fill="#3f8f5f"/>
+<circle cx="243.5" cy="278.4" r="3" fill="#3f8f5f"/>
+<circle cx="316.5" cy="271.2" r="3" fill="#3f8f5f"/>
+<circle cx="389.5" cy="263.9" r="3" fill="#3f8f5f"/>
+<circle cx="486.0" cy="273.6" r="3" fill="#3f8f5f"/>
+<circle cx="559.0" cy="276.0" r="3" fill="#3f8f5f"/>
+<circle cx="632.0" cy="288.1" r="3" fill="#3f8f5f"/>
+<text x="642.0" y="292.1" font-size="13" font-weight="600" fill="#3f8f5f">RTY</text>
+<text x="353" y="392" font-size="12" fill="#888" text-anchor="middle">horizon in events, with the median clock time it spans</text>
+<text x="18" y="189" font-size="12" fill="#888" text-anchor="middle" transform="rotate(-90 18 189)">R2, absolute mid move</text>
+</svg>

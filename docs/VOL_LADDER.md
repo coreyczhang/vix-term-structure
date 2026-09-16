@@ -130,16 +130,23 @@ scores zero on.
 
 ### Against an absolute move, one column alone
 
+![R2 of rv_120s alone, by horizon and contract](ladder_alone.svg)
+
 | contract | h=1 | h=10 | h=50 | h=100 | h=200 |
 |---|---|---|---|---|---|
 | ES | 0.0012 | 0.0041 | 0.0049 | 0.0057 | 0.0064 |
 | NQ | 0.0025 | 0.0078 | 0.0104 | 0.0115 | 0.0109 |
 | RTY | 0.0008 | 0.0026 | 0.0025 | 0.0024 | 0.0019 |
 
-One column carries roughly 16% of the four-rung ladder on RTY, 20% on ES and 48% on NQ at h=100.
+NQ is the strongest throughout and keeps rising to h=100. ES rises more slowly and is still
+rising at h=200. RTY peaks around h=20 and falls away.
 
+One column carries roughly 16% of the four-rung ladder on RTY, 20% on ES and 48% on NQ at h=100.
 Added on top of the ladder it contributes +0.0000 at short horizons, reaching +0.0017 on ES and
 +0.0019 on RTY by h=200.
+
+The second row of labels on the chart is the point of the next section. Every horizon in this grid
+spans less than a second.
 
 ### Why those numbers are small
 
