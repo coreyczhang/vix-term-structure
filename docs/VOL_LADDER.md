@@ -145,8 +145,11 @@ scores zero on.
 | NQ | 0.0025 | 0.0078 | 0.0104 | 0.0115 | 0.0109 |
 | RTY | 0.0008 | 0.0026 | 0.0025 | 0.0024 | 0.0019 |
 
-NQ is the strongest throughout and keeps rising to h=100. ES rises more slowly and is still
-rising at h=200. RTY peaks around h=20 and falls away.
+Solid lines are the one column alone. Dashed lines are all four existing rungs together.
+
+Read the level before the ratio. **Nothing on this chart exceeds 3.5% of variation explained**, and
+the one column alone sits between 0.2% and 1.1% at h=200. NQ is the strongest throughout. ES rises
+slowly and is still rising at h=200. RTY peaks around h=20 and falls away.
 
 One column carries roughly 16% of the four-rung ladder on RTY, 20% on ES and 48% on NQ at h=100.
 Added on top of the ladder it contributes +0.0000 at short horizons, reaching +0.0017 on ES and
