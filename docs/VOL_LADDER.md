@@ -46,8 +46,8 @@ Target is forward realized volatility. Horizons in seconds.
 | block | 1s | 5s | 10s | 30s | joint | t | sessions up |
 |---|---|---|---|---|---|---|---|
 | baseline R2 | 0.2391 | 0.3785 | 0.6006 | 0.7308 | | | |
-| 2min + 10min | +0.0142 | +0.0302 | +0.0386 | +0.0652 | **+0.0370** | 10.84 | **27/27** |
-| 2min alone | | | | | +0.0334 | 10.78 | **27/27** |
+| 2min + 10min | +0.0142 | +0.0302 | +0.0386 | +0.0652 | +0.0370 | 10.84 | 27/27 |
+| 2min alone | | | | | +0.0334 | 10.78 | 27/27 |
 | 10min alone | | | | | +0.0270 | 8.81 | |
 | time of day, control | -0.0017 | -0.0022 | -0.0006 | +0.0002 | -0.0011 | -0.16 | 20/27 |
 
@@ -60,21 +60,15 @@ For scale, the whole 63-feature flow block is worth +0.060 at 1s over the ladder
 
 ## Checks
 
-- **Column count earns nothing on its own.** The control adds four columns for t of -0.16.
-- **No forward information.** Windows look strictly backward and are bounded by event index. The
-  target comes from the raw mid path rather than the store. Agrees with a brute-force sum to
-  3e-16.
-- **Measurement choices leave it alone.** Two subsample densities by two opening filters agree
-  within 0.001. Stretching the opening filter from 5s to 5min moves +0.0370 to +0.0381.
-- **A second dataset agrees.** 430 sessions of 1-second data reach the same conclusion from a
-  ladder that already runs to 30 minutes.
-- **It survives a linear model.** Ridge on the ladder takes 30s R2 from 0.3463 to 0.6625, so
-  +0.3162 on 27 of 27, against +0.0907 for the tree. A tree can partly rebuild a long window from
-  short ones. A linear model has no such route and needs the column more.
-- **The search is finished.** Six further extensions of the same ladder return a best of +0.0036
-  and none survives the correction for testing six things at once.
-- **An independent ranking agrees.** Permutation importance over all 69 columns places `rv_120s`
-  second and `rv_600s` third.
+| check | result |
+|---|---|
+| Column count alone | Earns nothing. Four control columns give t of -0.16. |
+| Forward information | None. Windows are strictly backward and bounded by event index, and the target is rebuilt from the raw mid path. Agrees with a brute-force sum to 3e-16. |
+| Measurement choices | Leave it alone. Two subsample densities by two opening filters agree within 0.001. Stretching the opening filter from 5s to 5min moves +0.0370 to +0.0381. |
+| A second dataset | Agrees. 430 sessions of 1-second data reach the same conclusion from a ladder already running to 30 minutes. |
+| A linear model | Needs the column more. Ridge takes 30s R2 from 0.3463 to 0.6625, against +0.0907 for the tree, because a tree can partly rebuild a long window from short ones and a linear model cannot. |
+| Further extensions | Exhausted. Six more return a best of +0.0036, none surviving the correction for six tests. |
+| An independent ranking | Agrees. Permutation importance over 69 columns places `rv_120s` second and `rv_600s` third. |
 
 ## In production
 
@@ -87,9 +81,8 @@ Schedule trading into the third of the session the forecast calls calm. 20 sessi
 | ladder + flow | 1.742e-04 | -36.6% |
 | ladder + flow + 2 columns | 1.711e-04 | -37.8% |
 
-The columns add a further 1.75%, range 1.33 to 2.17%, on 19 of 19 folds. The whole scheduling
-decision is worth roughly 0.8 basis points a window, which puts one column at a few hundredths of
-a basis point.
+The columns add a further 1.75%, range 1.33 to 2.17%, on 19 of 19 folds. Scheduling as a whole is
+worth roughly 0.8 basis points a window, so one column is worth a few hundredths of one.
 
 ## Across forecast horizons
 
@@ -98,7 +91,7 @@ Reproduce with `scripts/har_horizons_multi.py --inst ES`.
 
 | horizon | ladder | ladder + rungs | gain | sessions up |
 |---|---|---|---|---|
-| 1s | 0.5054 | 0.4911 | **-0.0142** | 38/185 |
+| 1s | 0.5054 | 0.4911 | -0.0142 | 38/185 |
 | 5s | 0.2542 | 0.3108 | +0.0567 | 185/185 |
 | 10s | 0.2528 | 0.3665 | +0.1137 | 184/185 |
 | 30s | 0.4211 | 0.6650 | +0.2439 | 183/185 |
@@ -107,16 +100,14 @@ Reproduce with `scripts/har_horizons_multi.py --inst ES`.
 | 300s | 0.4764 | 0.7930 | +0.3166 | 185/185 |
 
 Baseline here is three volatility rungs rather than the 67-feature block, because the 1-second
-archive carries no flow columns. These gains are therefore not on the same scale as the ones
-above, and the finding is the shape rather than the level. The gain keeps climbing to 300 seconds.
+archive carries no flow columns, so these gains are not on the same scale as the ones above. The
+finding is the shape: the gain keeps climbing to 300 seconds.
 
-The 1-second row costs something, and the cause is the sampling rate rather than the feature. One
-row per second allows at most one price change per second, and 56.5% of seconds carry none, so the
-1-second target reduces to whether the price ticks at all. Knowing whether the last second moved
-answers that about as well as anything can. On the store one
-second holds thousands of updates, so the same target is a real volatility measurement and a
-longer window does contribute. **The column earns its place from about 5 seconds upward**, and
-that fact decides how to read the next section.
+The 1-second row is a property of the sampling rate rather than of the feature. One row per second
+allows at most one price change, and 56.5% of seconds carry none, so the target reduces to whether
+the price ticks at all, which the last second answers as well as anything can. On the store a
+second holds thousands of updates and the same target is a real volatility measurement. The column
+earns its place from about 5 seconds upward.
 
 ## Midpoint moves on the contracts we trade
 
@@ -170,16 +161,16 @@ scored, regular hours, one-second clock. Reproduce with `scripts/ladder_range_cl
 | 30s | 0.3526 | 0.4817 | +0.1291 | 185/185 |
 | 60s | 0.3603 | 0.4974 | +0.1371 | 184/185 |
 | 120s | 0.3524 | 0.4979 | +0.1455 | 184/185 |
-| 300s | 0.3333 | 0.4863 | **+0.1529** | 183/185 |
+| 300s | 0.3333 | 0.4863 | +0.1529 | 183/185 |
 
 Baseline is the three short rungs. The sample and row cap differ from the horizons table above,
 so the levels are not comparable across the two, though the shape is.
 
-**The two long rungs explain a further 0.10 to 0.15 of the variation in range, on all but one or
-two sessions.** The gain still grows at five minutes.
+The two long rungs explain a further 0.10 to 0.15 of the variation in range, on all but one or
+two sessions, and the gain still grows at five minutes.
 
-Realized volatility on the same run reaches +0.51. That figure should not be quoted: seconds
-carrying no quote are forward filled and contribute a zero return, so it partly measures how many
+Realized volatility on the same run reaches +0.51, which should not be quoted. Seconds carrying no
+quote are forward filled and contribute a zero return, so that target partly measures how many
 seconds carried a quote at all, which a ten-minute window predicts almost mechanically. Range is
 unaffected, because repeating a price moves neither extreme.
 
@@ -190,9 +181,9 @@ Two binary classifiers, one per tail, fitted side by side.
     spike   forward target above the training distribution's 84.13th percentile
     calm    forward target below the training distribution's 15.87th percentile
 
-Those percentiles are where one standard deviation falls under a normal, so this is the one-sigma
-cut, defined so skew cannot distort it. The cut is estimated on the training sessions and carried
-forward unchanged, so no window is labelled using its own distribution.
+Those percentiles are where one standard deviation falls under a normal. The cut is estimated on
+the training sessions and carried forward unchanged, so no window is labelled using its own
+distribution.
 
 | target | tail | horizon | base rate | ladder | ladder + rungs | gain |
 |---|---|---|---|---|---|---|
@@ -203,10 +194,10 @@ forward unchanged, so no window is labelled using its own distribution.
 | realized vol | spike | 60s | 17.5% | 0.826 | 0.871 | +0.045 |
 | realized vol | spike | 120s | 18.1% | 0.817 | 0.862 | +0.045 |
 | realized vol | calm | 60s | 26.2% | 0.771 | 0.875 | +0.104 |
-| realized vol | calm | 120s | 30.3% | 0.766 | 0.891 | **+0.125** |
+| realized vol | calm | 120s | 30.3% | 0.766 | 0.891 | +0.125 |
 
 The short rungs already predict spikes well on their own, at 0.76 to 0.83, and the long rungs add
-0.045 there. **The long rungs earn their place on the calm tail rather than the busy one**, where
+0.045 there. The long rungs earn their place on the calm tail rather than the busy one, where
 they add 0.086 to 0.125, about twice as much. The pattern holds on both targets.
 
 
@@ -223,18 +214,18 @@ far below the root it sits.
 | mean depth | 10.3 |
 | deepest leaf | 16 |
 
-Thirty splits arranged evenly would close out at depth 5, and these reach 16, so the trees are
-deep and lopsided. Most branches end early while a few keep subdividing.
+Thirty splits arranged evenly would close out at depth 5, and these reach 16, so most branches end
+early while a few keep subdividing.
 
 | depth | splits | what the tree tests |
 |---|---|---|
-| 0 (root) | 100 | **rv_120s 72%**, rv_10s 13%, rv_1s 8%, rv_5s 4%, rv_600s 3% |
-| 1 to 2 | 520 | **rv_600s 48%**, rv_120s 25%, rv_10s 12%, rv_1s 8%, rv_5s 8% |
+| 0 (root) | 100 | rv_120s 72%, rv_10s 13%, rv_1s 8%, rv_5s 4%, rv_600s 3% |
+| 1 to 2 | 520 | rv_600s 48%, rv_120s 25%, rv_10s 12%, rv_1s 8%, rv_5s 8% |
 | 3 to 5 | 1313 | rv_600s 41%, rv_120s 24%, rv_10s 14%, rv_1s 12%, rv_5s 8% |
 | 6 to 8 | 797 | rv_600s 32%, rv_120s 26%, rv_1s 17%, rv_10s 15%, rv_5s 10% |
 | 9 and below | 270 | rv_600s 27%, rv_120s 23%, rv_5s 19%, rv_1s 16%, rv_10s 15% |
 
-**The levels organise by feature.** Nearly three splits in four at the root test the two-minute
+The levels organise by feature. Nearly three splits in four at the root test the two-minute
 rung, where the ten-minute rung is almost absent at 3%. One level down that reverses: the
 ten-minute rung takes 48% and stays dominant to the bottom. The short rungs are largely absent
 until depth three and never exceed a fifth of splits at any level.
@@ -246,31 +237,29 @@ of root splits rather than 72%.
 
 ## Caveats
 
-**A longer window holds a bad print for longer.** A dislocated price at the open sits in the
-10-second column for 10 seconds of rows and in the 2-minute column for 120. The first 120 seconds
-are 1.28% of session rows against about 0.1% for the first 10, so the new column spreads that
-contamination over roughly twelve times as many rows. Everything above runs on a path with the
-first 5 seconds dropped. **The column should ship alongside the price-definition fix.**
+A longer window holds a bad print for longer. A dislocated price at the open sits in the 10-second
+column for 10 seconds of rows and in the 2-minute column for 120. The first 120 seconds are 1.28%
+of session rows against about 0.1% for the first 10, so the new column spreads that contamination
+over roughly twelve times as many rows. Everything above runs with the first 5 seconds dropped,
+and the column should ship alongside the price-definition fix.
 
-**The window is still filling at the start of a session.** Between 08:30 and 08:32 it covers a
-growing stretch rather than a full 2 minutes, affecting 1.2 to 1.3% of rows and 1.3 to 2.2% of
-session variance.
+The window is still filling at the start of a session, covering a growing stretch between 08:30
+and 08:32 rather than a full 2 minutes. That affects 1.2 to 1.3% of rows and 1.3 to 2.2% of
+session variance. It resets each day with no carry from the session before.
 
-**Each session starts fresh.** The window resets at 08:30 with no carry from the day before.
+Live computation needs more state. A 2-minute window at packet rate holds 40,000 to 100,000 events
+against a few thousand for 10 seconds, which comes to a few hundred kilobytes.
 
-**Live computation needs more state.** A 2-minute window at packet rate holds 40,000 to 100,000
-events against a few thousand for 10 seconds, which comes to a few hundred kilobytes.
+The t-statistics are generous. Sessions scored back to back share 12 of their 14 training sessions
+and the test treats them as independent, so both t and the 27 of 27 count run high.
 
-**The t-statistics are generous.** Sessions scored back to back share 12 of their 14 training
-sessions. The test treats them as independent, so both t and the 27 of 27 count run high.
-
-**The linear number flatters the column.** Ridge on the ladder alone reaches only 0.3463 at 30
-seconds, because every rung there covers 10 seconds or less. Part of the +0.3162 measures that
-weak starting point rather than the column.
+The linear number flatters the column. Ridge on the ladder alone reaches only 0.3463 at 30 seconds,
+because every rung there covers 10 seconds or less, so part of the +0.3162 measures that weak
+starting point rather than the column.
 
 ## Limits
 
-- **Correction, 16 September 2026.** The tails were first cut at the mean plus or minus one
+- Correction, 16 September 2026. The tails were first cut at the mean plus or minus one
   standard deviation of the log target. Range can be exactly zero, and on a log scale that becomes
   a large negative outlier, which inflates the standard deviation and pushes the upper cut past the
   data. The base rate of 0.4% at ten seconds reported earlier was an artefact of this rather than a
@@ -278,10 +267,10 @@ weak starting point rather than the column.
   one sigma defined so that skew cannot distort it, and the table above carries the corrected
   figures. The direction of the finding is unchanged, but the calm tail leads the spike tail by
   about two to one rather than the four to one first reported.
-- **The FOMC test covers 13 meetings on one instrument.** Training windows for consecutive meetings
+- The FOMC test covers 13 meetings on one instrument. Training windows for consecutive meetings
   overlap, so the rows are not independent, and the statement time is hardcoded at 13:00 Chicago
   rather than read from a source.
-- **The calm-tail result is the untested half in production.** It is the larger gain and the one
+- The calm-tail result is the untested half in production. It is the larger gain and the one
   with an obvious use, and it has only been measured on ES at one-second resolution.
 - 27 scored sessions, two months of one year, ESM6 only, and a single contract with no roll.
 - Tested only inside the period that produced it. The store holds April and May, so this unblocks
