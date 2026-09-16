@@ -49,7 +49,7 @@ Target is forward realized volatility. Horizons in seconds.
 | 10min alone | | | | | +0.0270 | 8.81 | |
 | time of day, control | -0.0017 | -0.0022 | -0.0006 | +0.0002 | -0.0011 | -0.16 | 20/27 |
 
-The `joint` column averages the four horizons.
+Baseline is the 67 features above. The `joint` column averages the four horizons.
 
 The gain grows the further ahead you forecast, which is what a longer window should do. The bottom
 row is four columns that should do nothing, and it lands at zero.
@@ -103,14 +103,21 @@ Same target as the Results section, extended to 300 seconds. 205 ES sessions, 18
 | 120s | 0.4953 | 0.7928 | +0.2974 | 185/185 |
 | 300s | 0.4764 | 0.7930 | +0.3166 | 185/185 |
 
+Baseline here is three volatility rungs rather than the 67-feature block, because the 1-second
+archive carries no flow columns. So these gains are not on the same scale as the ones above. The
+shape is the finding, not the level.
+
 The gain keeps climbing to 300 seconds.
 
-The 1-second row costs something. On this dataset the shortest rung is itself 1 second, which is
-also the target, so a longer window dilutes it. The store's ladder starts at 10 milliseconds and
-avoids that. **The column earns its place from about 5 seconds upward**, and that fact decides how
-to read the next section.
+The 1-second row costs something, and the reason is the sampling rate rather than the feature.
+One row per second means one price change per second at most, and 56.5% of seconds carry none. So
+the 1-second target is close to a yes-or-no question about whether the price ticks at all, and
+knowing whether the last second moved answers that about as well as anything can. On the store one
+second holds thousands of updates, so the same target is a real volatility measurement and a
+longer window does contribute. **The column earns its place from about 5 seconds upward**, and
+that fact decides how to read the next section.
 
-## Midpoint moves on the four contracts
+## Midpoint moves on the contracts we trade
 
 Target changes here. Mid change rather than realized volatility, and horizons in events rather
 than seconds, matching the convention the desk's other feature work uses. Data is the order-book
