@@ -110,12 +110,17 @@ SHELL_CSS = """
   main>.wrap{padding-top:34px}
   main .wrap>h1{display:none}
 
-  /* Section headings in the house style: uppercase, accent, no rule underneath. */
-  main h2{font-family:var(--display);font-size:clamp(16px,2.3vw,21px);font-weight:600;
+  /* Section headings in the house style: uppercase, accent, no rule underneath. Scoped to
+     section-level headings, so a heading that labels a control panel keeps the page own style. */
+  main section>h2{font-family:var(--display);font-size:clamp(16px,2.3vw,21px);font-weight:600;
     text-transform:uppercase;letter-spacing:.01em;color:var(--accent);
     margin:0 0 15px;padding:0;border:0}
   main section{margin-top:40px}
   main p{font-size:15px;line-height:1.72}
+  /* One plain sentence under a section heading, saying what the section establishes before the
+     reader decides whether to read the detail under it. */
+  main .lead{font-size:16.5px;line-height:1.62;color:var(--ink);font-weight:500;
+    margin:0 0 17px;max-width:66ch}
   main li{font-size:15px;line-height:1.72}
 
   .sitefoot{border-top:1px solid var(--line);background:var(--surface);margin-top:34px}

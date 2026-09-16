@@ -252,8 +252,12 @@ var DATA={"dates":["20100608","20100609","20100610","20100611","20100613","20100
       ctx.fillText('$'+yv.toFixed(2), padL-8, yy);
     }
     // year ticks
+    // Label only as many years as fit the width, and draw a gridline for the ones labelled.
     ctx.textAlign='center'; ctx.textBaseline='top';
+    var span=yearIdx.length>1 ? (X(yearIdx[yearIdx.length-1][0])-X(yearIdx[0][0]))/(yearIdx.length-1) : 999;
+    var lblStep=Math.max(1, Math.ceil(42/Math.max(span,1)));
     for(var k=0;k<yearIdx.length;k++){
+      if(k%lblStep) continue;
       var xi=X(yearIdx[k][0]);
       ctx.strokeStyle=cvar('--line'); ctx.beginPath(); ctx.moveTo(xi,padT); ctx.lineTo(xi,H-padB); ctx.stroke();
       ctx.fillStyle=cvar('--ink-3'); ctx.fillText(yearIdx[k][1], xi, H-padB+5);
