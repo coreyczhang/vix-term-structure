@@ -18,9 +18,6 @@ comparable across them.
 | absolute mid change | how far from here the price ends up | net displacement, sign removed |
 | signed mid change | where the price ends up | net displacement, sign kept |
 
-A price that rises ten ticks then falls ten ticks has high realized volatility and zero mid
-change. Same path, opposite answers.
-
 Horizons come in two units. Wall-clock seconds, which suit a measurement built from a time window.
 And events, which the desk's other feature work uses because book imbalance updates per message.
 
