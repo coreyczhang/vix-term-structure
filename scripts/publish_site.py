@@ -33,20 +33,38 @@ NAV = [
     ("review.html", "Research note"),
 ]
 
-# (source fragment, repo standalone copy, filename in the public site, <title>, nav key)
+# The hero band is shell-owned, so the title and the line under it live here rather than in the
+# fragment. Keeping them together is what stops the five pages opening in five different ways.
+# (fragment, repo copy, live filename, <title>, nav key, hero heading, hero lede)
 PAGES = [
     ("summary.html", "summary_standalone.html", "index.html",
-     "Hull Tactical Research | Forecasting and trading volatility", "index.html"),
+     "Hull Tactical Research | Forecasting and trading volatility", "index.html",
+     "Forecasting and trading volatility",
+     "How wide the range of outcomes is in the S&amp;P 500, from the order book at seconds out to "
+     "the VIX term structure at months."),
     ("summary.html", "summary_standalone.html", "summary.html",
-     "Hull Tactical Research | Forecasting and trading volatility", "index.html"),
+     "Hull Tactical Research | Forecasting and trading volatility", "index.html",
+     "Forecasting and trading volatility",
+     "How wide the range of outcomes is in the S&amp;P 500, from the order book at seconds out to "
+     "the VIX term structure at months."),
     ("sizing.html", "sizing_standalone.html", "sizing.html",
-     "Position sizing with a volatility forecast | Hull Tactical Research", "sizing.html"),
+     "Position sizing with a volatility forecast | Hull Tactical Research", "sizing.html",
+     "Position sizing", "One signal, sized two ways at the same average risk."),
     ("forecaster.html", "forecaster_standalone.html", "forecaster.html",
-     "Busy-window volatility forecaster | Hull Tactical Research", "forecaster.html"),
+     "Busy-window volatility forecaster | Hull Tactical Research", "forecaster.html",
+     "Busy-window forecaster",
+     "The estimated chance that the next ten seconds is busy, read from the order flow as it "
+     "stands."),
     ("term_structure.html", "term_structure_standalone.html", "term_structure.html",
-     "The VIX term structure trade | Hull Tactical Research", "term_structure.html"),
+     "The VIX term structure trade | Hull Tactical Research", "term_structure.html",
+     "The VIX term structure trade",
+     "Short the front of the VIX curve and hold a later month against it. Drag the hedge to watch "
+     "the crash come out."),
     ("review.html", "review_standalone.html", "review.html",
-     "The VIX calendar spread | Hull Tactical Research", "review.html"),
+     "The VIX calendar spread | Hull Tactical Research", "review.html",
+     "The VIX calendar spread",
+     "Premium, crash exposure and where to set the hedge ratio. Front against second month VIX "
+     "futures, 2013 to 2026, out of sample."),
 ]
 
 # Shell styles only. Everything inside .wrap belongs to the page fragment. The fragment's own
@@ -56,7 +74,11 @@ SHELL_CSS = """
   :root{
     --bg:#edf0f1;--surface:#ffffff;--line:#d7dde1;
     --ink:#012643;--ink-2:#5a5a5a;--ink-3:#8a9096;--accent:#009cde;
-    --sans:"Gotham Book","Gotham","Montserrat","Helvetica Neue",Arial,system-ui,sans-serif;
+    /* Montserrat for headings and Roboto for text, matching hulltacticalfunds.com. Both fall
+       back to the system stack, so the pages hold their shape if the webfont never arrives. */
+    --display:"Montserrat","Helvetica Neue",Arial,system-ui,sans-serif;
+    --sans:"Roboto","Helvetica Neue",Arial,system-ui,sans-serif;
+    --mono:"Roboto","Helvetica Neue",Arial,system-ui,sans-serif;
   }
   *{box-sizing:border-box}
   html{-webkit-text-size-adjust:100%}
@@ -78,7 +100,23 @@ SHELL_CSS = """
   .sitenav a:hover{color:var(--ink)}
   .sitenav a.on{color:var(--ink);border-bottom-color:var(--accent)}
 
-  main>.wrap{padding-top:28px}
+  /* margin:0 because a page fragment may style bare <section>, and the hero is one. */
+  .hero{margin:0;background:linear-gradient(155deg,#012643 0%,#023a63 60%,#02507f 100%);color:#fff}
+  .hero-in{max-width:1000px;margin:0 auto;padding:46px 22px 42px}
+  .hero h1{font-family:var(--display);font-size:clamp(25px,4.1vw,42px);font-weight:600;
+    text-transform:uppercase;letter-spacing:.005em;line-height:1.14;margin:0;color:#fff}
+  .hero p{margin:15px 0 0;max-width:66ch;font-size:15.5px;line-height:1.65;color:#c8dcea}
+
+  main>.wrap{padding-top:34px}
+  main .wrap>h1{display:none}
+
+  /* Section headings in the house style: uppercase, accent, no rule underneath. */
+  main h2{font-family:var(--display);font-size:clamp(16px,2.3vw,21px);font-weight:600;
+    text-transform:uppercase;letter-spacing:.01em;color:var(--accent);
+    margin:0 0 15px;padding:0;border:0}
+  main section{margin-top:40px}
+  main p{font-size:15px;line-height:1.72}
+  main li{font-size:15px;line-height:1.72}
 
   .sitefoot{border-top:1px solid var(--line);background:var(--surface);margin-top:34px}
   .sitefoot-in{max-width:1000px;margin:0 auto;padding:20px 22px 28px;display:flex;flex-wrap:wrap;
@@ -104,7 +142,7 @@ def shell_nav(current: str) -> str:
     return items
 
 
-def wrap(src: str, title: str, current: str) -> str:
+def wrap(src: str, title: str, current: str, heading: str, lede: str) -> str:
     body = open(os.path.join(WEB, src), encoding="utf-8").read()
     return f"""<!doctype html>
 <html lang="en">
@@ -112,6 +150,9 @@ def wrap(src: str, title: str, current: str) -> str:
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&family=Roboto:wght@400;500;700&display=swap">
 <style>{SHELL_CSS}</style>
 </head>
 <body>
@@ -125,6 +166,13 @@ def wrap(src: str, title: str, current: str) -> str:
     </nav>
   </div>
 </header>
+
+<section class="hero">
+  <div class="hero-in">
+    <h1>{heading}</h1>
+    <p>{lede}</p>
+  </div>
+</section>
 
 <main>
 {body}
@@ -147,8 +195,8 @@ def main():
     ap.add_argument("--no-push", action="store_true")
     args = ap.parse_args()
 
-    for src, standalone, target, title, current in PAGES:
-        doc = wrap(src, title, current)
+    for src, standalone, target, title, current, heading, lede in PAGES:
+        doc = wrap(src, title, current, heading, lede)
         open(os.path.join(WEB, standalone), "w", encoding="utf-8").write(doc)          # repo copy
         open(os.path.join(args.pages_repo, target), "w", encoding="utf-8").write(doc)  # live site
         print("built", target)
