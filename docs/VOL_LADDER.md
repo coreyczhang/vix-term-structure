@@ -7,17 +7,7 @@ four rungs and the longest covers 10 seconds.
 My proposal is to add a fifth rung at 2 minutes. It is worth +0.0334 out-of-sample R2 over the
 67-feature block I built, and it helped on 27 of 27 scored sessions.
 
-## Reading the tables
-
-| term | what it means |
-|---|---|
-| R2 | the share of the variation in the thing being predicted that the model accounts for. Zero is no better than always guessing the average. One would be perfect. |
-| gain | what a column adds on top of a baseline that already holds the other columns. |
-| sessions up | how many trading days out of the total the gain was positive on. This matters more than the average, because a single extreme day can carry a mean. |
-| AUC | for a yes-or-no forecast, the chance the model ranks a real case above a non-case. 0.50 is a coin flip. |
-| base rate | how often the thing being predicted actually happened. A forecast has to beat this to be worth anything. |
-
-Every number below is out of sample: the model is scored on days it never trained on.
+Every result below is out of sample: the model is scored on sessions it never trained on.
 
 ## What is being predicted
 
@@ -117,15 +107,13 @@ Reproduce with `scripts/har_horizons_multi.py --inst ES`.
 | 300s | 0.4764 | 0.7930 | +0.3166 | 185/185 |
 
 Baseline here is three volatility rungs rather than the 67-feature block, because the 1-second
-archive carries no flow columns. So these gains are not on the same scale as the ones above. The
-shape is the finding, not the level.
+archive carries no flow columns. These gains are therefore not on the same scale as the ones
+above, and the finding is the shape rather than the level. The gain keeps climbing to 300 seconds.
 
-The gain keeps climbing to 300 seconds.
-
-The 1-second row costs something, and the reason is the sampling rate rather than the feature.
-One row per second means one price change per second at most, and 56.5% of seconds carry none. So
-the 1-second target is close to a yes-or-no question about whether the price ticks at all, and
-knowing whether the last second moved answers that about as well as anything can. On the store one
+The 1-second row costs something, and the cause is the sampling rate rather than the feature. One
+row per second allows at most one price change per second, and 56.5% of seconds carry none, so the
+1-second target reduces to whether the price ticks at all. Knowing whether the last second moved
+answers that about as well as anything can. On the store one
 second holds thousands of updates, so the same target is a real volatility measurement and a
 longer window does contribute. **The column earns its place from about 5 seconds upward**, and
 that fact decides how to read the next section.
@@ -187,12 +175,13 @@ setup were worth making, and each one moved the answer.
 
 ## Range instead of realized volatility
 
-The target is the range of the window: highest midpoint minus lowest. Realized volatility adds up
-every wiggle inside the window; range asks only how far apart the extremes finished. A price that
-runs ten ticks up and ten ticks back scores high on the first and near zero on the second.
+The target is the range of the window: highest midpoint minus lowest. Realized volatility
+accumulates every price change inside the window. Range measures only the distance between the
+extremes. A price that runs ten ticks up and ten ticks back scores high on the first and near
+zero on the second.
 
-Range is also what a desk is exposed to. An order working in the market fills somewhere between
-the extremes, and a bracket is set against them.
+Range is also the quantity a desk is exposed to. An order working in the market fills somewhere
+between the extremes, and a bracket is set against them.
 
 | horizon | ladder | ladder + rungs | gain | sessions up |
 |---|---|---|---|---|
@@ -202,37 +191,38 @@ the extremes, and a bracket is set against them.
 | 120s | 0.3524 | 0.4979 | +0.1455 | 184/185 |
 | 300s | 0.3333 | 0.4863 | **+0.1529** | 183/185 |
 
-Baseline is the three short rungs, same as the horizons table above. Different sample and a
-different row cap, so the levels are not comparable with that table. The shape is.
+Baseline is the three short rungs, as in the horizons table above. The sample and the row cap
+differ, so the levels are not comparable across the two tables, though the shape is.
 
-**The two long rungs are worth a tenth to a seventh of the variance on range, and they help in
-every session but one or two.** The gain still grows with the horizon and has not turned over by
-five minutes.
+**The two long rungs explain a further 0.10 to 0.15 of the variation in range, and they improve
+on the short ladder in all but one or two sessions.** The gain continues to grow with the horizon
+and has not turned over at five minutes.
 
-Realized volatility on the same run reaches +0.51. That number should not be quoted. Seconds
-with no quote are forward filled and contribute a zero return, so forward realized volatility
-partly measures how many seconds carried a quote at all, and a ten-minute trailing window predicts
-that almost mechanically. Range is immune, since repeating a price moves neither extreme.
-**Range is the cleaner measurement of the two.**
+Realized volatility on the same run reaches +0.51, and that figure should not be quoted. Seconds
+carrying no quote are forward filled and contribute a zero return, so forward realized volatility
+partly measures how many seconds carried a quote at all, which a ten-minute trailing window
+predicts almost mechanically. Range is unaffected, because repeating a price moves neither
+extreme. **Range is the cleaner measurement of the two.**
 
 ## Predicting the tails instead of the number
 
-Nobody changes what they do because the next two minutes will be averagely busy. They act when it
-will be unusually busy or unusually quiet. A regression spends most of its capacity on the dense
-middle of the distribution, which is the part nobody trades on.
+A forecast of ordinary activity does not change a decision. An unusually busy or unusually quiet
+window does. A regression spends most of its capacity fitting the dense middle of the
+distribution, which is the part no decision rests on.
 
-So both tails are forecast, as two separate yes-or-no problems fitted side by side.
+Both tails are therefore forecast, as two separate binary classifications fitted side by side.
 
     spike   forward target above  training mean + 1 SD
     calm    forward target below  training mean - 1 SD
 
 Both targets are bounded below and heavily skewed, so one standard deviation below the mean on
-the raw scale is a negative number and labels nothing. Both are taken in logs, where the cut means
-what it should.
+the raw scale falls below zero and labels nothing. Taking logs first puts the cut where it
+belongs.
 
-The cut is computed on the training sessions and carried forward unchanged, so no window is ever
+The cut is estimated on the training sessions and carried forward unchanged, so no window is
 labelled using its own distribution. That is what makes this a forecast rather than a description,
-and it is why the base rates run from 12% to 34% instead of the 16% a normal curve would give.
+and it is why the realized base rates run from 12% to 34% rather than the 16% a normal
+distribution would imply.
 
 | target | tail | horizon | base rate | ladder | ladder + rungs | gain |
 |---|---|---|---|---|---|---|
@@ -245,29 +235,31 @@ and it is why the base rates run from 12% to 34% instead of the 16% a normal cur
 | realized vol | calm | 60s | 28.8% | 0.764 | 0.869 | +0.105 |
 | realized vol | calm | 120s | 34.1% | 0.771 | 0.891 | **+0.121** |
 
-Both tails of both targets are shown, because the gain differs by a factor of four between them
-and any selection would read as a stronger result than the run supports.
+Both tails of both targets are reported. The gain differs between them by a factor of four, and
+any selection would overstate the result.
 
-Spikes are already well predicted by the short rungs alone, at 0.77 to 0.81, and the long rungs
-add only 0.03 to 0.05. **The long rungs earn their place on the calm tail, not the busy one**,
-adding 0.08 to 0.12. The split holds on both targets, so it follows from which tail is being asked
-about rather than from how the target is defined.
+The short rungs already predict spikes well on their own, at 0.77 to 0.81, and the long rungs add
+only 0.03 to 0.05 there. **The long rungs earn their place on the calm tail rather than the busy
+one**, where they add 0.08 to 0.12. The pattern holds on both targets, so it follows from which
+tail is being forecast rather than from how the target is defined.
 
-That is the more useful half. Whether the next two minutes will be quiet is what decides between
-working an order now and waiting, and it is the call the current ladder is worst at.
+The calm tail is also the more useful of the two. Whether the next two minutes will be quiet
+decides between working an order now and waiting, and it is the call the current ladder is worst
+at.
 
-Ignore the ten-second row. The spike base rate there is 0.4%, which leaves too few real cases to
-train on.
+The ten-second rows are not usable. The spike base rate there is 0.4%, which leaves too few cases
+to train on.
 
 ## How the trees are built
 
-An importance ranking says a column matters. It cannot separate a column that sets the regime at
-the top of the tree from one making small corrections near the leaves, and those are different
-arguments for carrying it. Reading where in the tree a column gets used does separate them.
+An importance ranking establishes that a column matters. It cannot distinguish a column that sets
+the regime near the root from one making small corrections near the leaves, and those are
+different arguments for carrying it. Recording where in the tree a column is used does distinguish
+them.
 
-A tree asks one question at each step, and depth counts how many questions deep it has gone. The
-table shows which column each question is about. Spike classifier on range at 120 seconds: 100
-trees, mean depth 10.3, 30 splits per tree, 3,000 splits in all.
+Spike classifier on range at 120 seconds: 100 trees, mean depth 10.3, 30 splits per tree, 3,000
+splits in total. Each split is one test on one column, and depth counts how far down the tree it
+sits.
 
 | depth | splits | what the tree asks about at that level |
 |---|---|---|
@@ -278,27 +270,27 @@ trees, mean depth 10.3, 30 splits per tree, 3,000 splits in all.
 | 6 | 358 | rv_600s 32%, rv_120s 24%, rv_1s 19% |
 | 9 | 125 | rv_600s 26%, rv_120s 23%, rv_1s 21% |
 
-**The levels do organise themselves by feature.** At the root the tree asks about the two-minute
-rung nearly three times in four. The next two levels hand over to the ten-minute rung. The short
-rungs barely appear before depth three, and even by depth six they hold only a fifth of the
-questions.
+**The levels do organise by feature.** At the root, nearly three splits in four test the
+two-minute rung. The next two levels are dominated by the ten-minute rung. The short rungs are
+largely absent before depth three, and even at depth six they account for only a fifth of splits.
 
-The long rungs are not adding a little extra signal alongside the short ones. They set the
-regime, and the short rungs refine inside a regime already chosen.
+The long rungs are not contributing marginal signal alongside the short ones. They establish the
+regime, and the short rungs refine within a regime already selected.
 
-The regressor on range shows the same layering more weakly, with the two-minute rung at 37% of
-root splits rather than 72%. Asking for the tail sharpens the structure.
+The regressor on range shows the same layering more weakly, with the two-minute rung taking 37%
+of root splits rather than 72%. Forecasting the tail sharpens the structure.
 
-## What the three changes add up to
+## Conclusions
 
-A stronger reason to carry the two long rungs than the original test gave. A regime split at the
-root cannot be rebuilt from the fast columns, so the argument is structural rather than marginal.
+The case for carrying the two long rungs is stronger than the original test showed. A regime split
+at the root cannot be reconstructed from the fast columns, which makes the argument structural
+rather than marginal.
 
-A target that resists the gaps in the data and maps onto what an execution costs rather than onto
-a statistical quantity.
+Range is the better target. It resists the gaps in the data, and it corresponds to what an
+execution costs rather than to a statistical quantity.
 
-And the more useful half of the problem identified. The ladder is already good at spotting
-trouble. What it is weak at, and what the long rungs fix, is recognising quiet.
+The remaining gap is in recognising quiet, not trouble. The existing ladder already identifies
+volatile windows; the long rungs contribute most where it is weakest.
 
 ## Caveats
 
