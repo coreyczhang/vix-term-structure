@@ -103,13 +103,11 @@
 
 <div class="wrap">
   <div class="pagehead">
-    <p class="eyebrow">Hull Tactical &middot; Research</p>
     <h1>Sizing a position with a volatility forecast</h1>
-    <p class="pagenote">One signal, sized two ways at the same average risk. Real S&amp;P 500 futures,
-      2010&ndash;2026.</p>
-    <p class="nav"><a href="index.html">&larr; Overview</a> &nbsp;&middot;&nbsp;
-      <a href="term_structure.html">VIX term structure</a> &nbsp;&middot;&nbsp;
-      <a href="forecaster.html">Volatility forecaster</a></p>
+    <p class="pagenote">One signal, sized two ways at the same average risk.</p>
+    <p class="meta"><span><b>S&amp;P 500 futures, 2010 to 2026</b></span><span>no lookahead</span><span>illustration, not a track record</span></p>
+    <p class="finding"><b>Sizing controls risk, it does not add return.</b> Both lines carry the same
+      average risk, so a gap between them is drawdown and not profit.</p>
   </div>
 
   <div class="board">
@@ -170,12 +168,7 @@
     </div>
   </div>
 
-  <p class="foot">
-    <code>position = signal &times; min(target vol &divide; forecast vol, cap)</code>. Both lines take
-    the same average risk; the sizing controls risk, it does not add return. Real S&amp;P 500 futures,
-    no lookahead. Illustration, not a live track record.
-    &nbsp;&middot;&nbsp; <a href="https://github.com/CoreyZhang76/vix-term-structure">Code &amp; methodology</a>
-  </p>
+  <p class="cap"><code>position = signal &times; min(target vol &divide; forecast vol, cap)</code></p>
 </div>
 
 <script>
@@ -308,11 +301,11 @@ var DATA={"dates":["20100608","20100609","20100610","20100611","20100613","20100
     function cell(cls,html){var d=document.createElement('div'); d.className=cls; d.innerHTML=html; g.appendChild(d);}
     cell('hd',''); cell('hd','Fixed size'); cell('hd acc',altName);
     cell('rl','Annual return'); cell('val',pct(f.ret)); cell('val acc',pct(v.ret));
-    // realized vol — target tag only for the vol-targeted mode
+    // realized vol, target tag only for the vol-targeted mode
     cell('rl','Realized volatility'); cell('val',pctAbs(f.vol));
     var volTag = st.mode==='cond' ? '' : ' <small>&asymp; '+st.tv+'% target</small>';
     cell('val acc',pctAbs(v.vol)+volTag);
-    // sharpe — flag when meaningfully higher
+    // sharpe, flag when meaningfully higher
     cell('rl','Sharpe ratio'); cell('val',f.sharpe.toFixed(2));
     var shTag = (v.sharpe>=f.sharpe+0.03) ? ' <small>higher</small>' : '';
     cell('val acc',v.sharpe.toFixed(2)+shTag);
@@ -335,7 +328,7 @@ var DATA={"dates":["20100608","20100609","20100610","20100611","20100613","20100
           (v.sharpe>=f.sharpe+0.03?' (higher).':'.')+ddTxt;
     } else {
       msg='<b>Vol held at '+pctAbs(v.vol)+'</b> (target '+st.tv+'%); fixed ran at '+pctAbs(f.vol)+'.'+
-          ddTxt+shTxt+' &mdash; risk control, not extra return.';
+          ddTxt+shTxt+'. Risk control, not extra return.';
     }
     document.getElementById('takeaway').innerHTML = msg;
   }

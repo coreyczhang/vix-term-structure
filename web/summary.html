@@ -43,14 +43,10 @@
 </style>
 
 <div class="wrap">
-  <p class="eyebrow">Hull Tactical &middot; Research</p>
   <h1>Forecasting and trading volatility</h1>
-  <p class="sub">How wide the range of outcomes is in the S&amp;P 500 &mdash; from the order book
-    (seconds) to the VIX term structure (months). All results are out-of-sample on real data.</p>
-  <p class="nav">Tools: <a href="term_structure.html">VIX term structure</a> &middot;
-    <a href="sizing.html">Position sizing</a> &middot;
-    <a href="forecaster.html">Volatility forecaster</a><br>
-    Research note: <a href="review.html">the VIX calendar spread</a></p>
+  <p class="sub">How wide the range of outcomes is in the S&amp;P 500, from the order book at
+    seconds out to the VIX term structure at months.</p>
+  <p class="meta"><span><b>Out of sample</b></span><span>real market data</span><span>2010 to 2026</span></p>
 
   <div class="tiles">
     <div class="tile"><div class="n">0.83&ndash;0.90</div>
@@ -69,16 +65,17 @@
       <li><b>Execution timing.</b> Trading in the calm windows cuts the volatility traded through by
         about 29%. Confirmed on the real order book, and a net saving for orders up to about 0.5% of
         daily volume.</li>
-      <li><b>VIX term structure.</b> The volatility risk premium is real and large (VIX futures run
-        6.2 points above later realized vol, 91% of days). A front/next calendar spread harvests it at
-        about an eighth of the crash risk of a naked short-vol trade (crash beta +0.48 against +3.68,
-        2013&ndash;2026). It does not earn more per unit of risk than that naked short: 0.51 &plusmn;0.58
-        against 0.50 &plusmn;0.57, paired bootstrap p&nbsp;=&nbsp;0.94. The win is structural &mdash;
-        trade the shape, shed the crash &mdash; not a free Sharpe.</li>
-      <li><b>Micro to macro.</b> The two scales connect: the intraday forecaster's calm/busy call
-        works as a risk filter for the term-structure trade &mdash; it flags when to step out of short
-        volatility, cutting the naked short's drawdown from &minus;89% to &minus;62%. It flags the
-        risky regime; it does not predict the curve's direction.</li>
+      <li><b>VIX term structure.</b> The volatility risk premium is real and large, with VIX futures
+        running 6.2 points above later realized volatility on 91% of days. A front against next
+        calendar spread harvests it at about an eighth of the crash risk of a naked short, a crash
+        beta of +0.48 against +3.68 over 2013 to 2026. It does not earn more per unit of risk than
+        that naked short: 0.51 &plusmn;0.58 against 0.50 &plusmn;0.57, paired bootstrap
+        p&nbsp;=&nbsp;0.94. The win is structural rather than a free Sharpe, because it trades the
+        shape and sheds the crash.</li>
+      <li><b>Micro to macro.</b> The two scales connect. The intraday forecaster's calm or busy
+        call works as a risk filter for the term-structure trade, flagging when to step out of short
+        volatility and cutting the naked short's drawdown from &minus;89% to &minus;62%. It flags the
+        risky regime without predicting the curve's direction.</li>
     </ul>
   </section>
 
@@ -101,10 +98,4 @@
     </ul>
   </section>
 
-  <p class="foot">
-    Tools: <a href="term_structure.html">VIX term structure</a> &middot;
-    <a href="sizing.html">position sizing</a> &middot;
-    <a href="forecaster.html">volatility forecaster</a>. Methodology and full results:
-    <a href="https://github.com/CoreyZhang76/vix-term-structure">code &amp; findings</a>.
-  </p>
 </div>

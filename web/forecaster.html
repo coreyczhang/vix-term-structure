@@ -127,13 +127,12 @@
 </header>
 <div class="wrap">
   <div class="pagehead">
-    <p class="eyebrow" style="margin:0 0 6px">Hull Tactical &middot; Research</p>
-    <h1>Short-horizon volatility &mdash; busy-window forecaster</h1>
-    <p class="pagenote">The estimated chance the next 10 seconds is busy (top third by volatility),
-      from the current order flow. 14-day research model, out-of-sample AUC 0.89.</p>
-    <p class="nav"><a href="index.html">&larr; Overview</a> &nbsp;&middot;&nbsp;
-      <a href="term_structure.html">VIX term structure</a> &nbsp;&middot;&nbsp;
-      <a href="sizing.html">Position sizing</a></p>
+    <h1>Busy-window forecaster</h1>
+    <p class="pagenote">The estimated chance that the next 10 seconds is busy, meaning the top third
+      by volatility, read from the order flow as it stands.</p>
+    <p class="meta"><span><b>ES, 14-day research model</b></span><span>out-of-sample AUC 0.89</span><span>base rate 33%</span></p>
+    <p class="finding"><b>Calm reads below 30%, busy above 55%.</b> Trading the calm windows cuts the
+      volatility traded through by about 29%, which is an execution saving rather than a signal.</p>
   </div>
 
   <div class="board">
@@ -190,11 +189,6 @@
     </div>
   </div>
 
-  <div class="foot">
-    <span>base rate 33% &middot; verdict bands calm &lt;30% &middot; busy &gt;55%</span>
-    <span><a href="https://github.com/CoreyZhang76/vix-term-structure"
-      style="color:var(--accent);text-decoration:none;font-weight:600">Code &amp; methodology</a></span>
-  </div>
 </div>
 <div class="tip" id="tip"></div>
 
@@ -317,7 +311,7 @@
     pAll=rows.map(r=>{let z=MODEL.intercept;MODEL.feats.forEach((f,k)=>{z+=f.coef*((r[k+1]-f.mean)/f.std);});return 1/(1+Math.exp(-z));});
     busyAll=rows.map(r=>r[r.length-1]);tAll=rows.map(r=>r[0]);rIdx=0;if(playing)stop();
     [...document.querySelectorAll("#dayseg button")].forEach((b,j)=>b.setAttribute("aria-pressed",j===i));
-    $("#rdate").textContent=`streaming ${REPLAY.days[i].date} — ${Math.round(REPLAY.days[i].busy_rate*100)}% of windows were busy`;
+    $("#rdate").textContent=`streaming ${REPLAY.days[i].date}, ${Math.round(REPLAY.days[i].busy_rate*100)}% of windows were busy`;
     stripUpdate(0);}
   function buildDaySeg(){const seg=$("#dayseg");
     seg.innerHTML=REPLAY.days.map((d,i)=>`<button data-d="${i}"${i===0?' aria-pressed="true"':''}>${d.date.slice(5)}</button>`).join("");

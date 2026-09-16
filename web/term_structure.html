@@ -101,13 +101,13 @@
 </style>
 
 <div class="wrap">
-  <p class="eyebrow">Hull Tactical &middot; Research</p>
   <h1>The VIX term structure trade</h1>
   <p class="sub">Short the front of the VIX curve and hold a later month against it. Drag the hedge
     to watch the crash come out.</p>
-  <p class="nav"><a href="summary.html">&larr; Overview</a> &nbsp;&middot;&nbsp;
-    <a href="sizing.html">Position sizing</a> &nbsp;&middot;&nbsp;
-    <a href="forecaster.html">Volatility forecaster</a></p>
+  <p class="meta"><span><b>VX futures, 2013 to 2026</b></span><span>net of 15bp turnover</span><span>out of sample</span></p>
+  <p class="finding">Per unit of risk the spread matches a naked short front, 0.51 against 0.50,
+    paired bootstrap p&nbsp;=&nbsp;0.94. <b>What it buys is an eighth of the crash exposure.</b>
+    Set the hedge by how much crash the book can carry, not by chasing return.</p>
 
   <div class="panel">
     <div class="segrow">
@@ -161,10 +161,10 @@
     </div>
 
     <div class="tiles">
-      <div class="tile"><div class="n" id="sharpe">&mdash;</div><div class="l">Sharpe ratio (&plusmn;2 SE)</div></div>
-      <div class="tile"><div class="n" id="mdd">&mdash;</div><div class="l">Max drawdown</div></div>
-      <div class="tile"><div class="n" id="beta">&mdash;</div><div class="l">Beta to the S&amp;P</div></div>
-      <div class="tile"><div class="n" id="dbeta">&mdash;</div><div class="l">Crash beta (S&amp;P worst 5%)</div></div>
+      <div class="tile"><div class="n" id="sharpe">&ndash;</div><div class="l">Sharpe ratio (&plusmn;2 SE)</div></div>
+      <div class="tile"><div class="n" id="mdd">&ndash;</div><div class="l">Max drawdown</div></div>
+      <div class="tile"><div class="n" id="beta">&ndash;</div><div class="l">Beta to the S&amp;P</div></div>
+      <div class="tile"><div class="n" id="dbeta">&ndash;</div><div class="l">Crash beta (S&amp;P worst 5%)</div></div>
     </div>
 
     <div class="legend">
@@ -179,9 +179,6 @@
   <p class="cap">Growth of $1, log scale, out of sample. The ETF window is short and calm, so treat
     those figures as optimistic.</p>
 
-  <p class="foot">Method and full results:
-    <a href="https://github.com/CoreyZhang76/vix-term-structure/blob/master/docs/TERM_STRUCTURE.md">docs/TERM_STRUCTURE.md</a>
-    &nbsp;&middot;&nbsp; <a href="https://github.com/CoreyZhang76/vix-term-structure">code</a></p>
 </div>
 
 <script>
@@ -358,7 +355,7 @@ var TS={"fut":{"dates":[20130520,20130521,20130522,20130523,20130524,20130528,20
     }
     $('beta').textContent=(D.cur.beta>=0?'+':'−')+Math.abs(D.cur.beta).toFixed(2);
     $('dbeta').textContent=isFinite(D.cur.dbeta)
-      ? (D.cur.dbeta>=0?'+':'−')+Math.abs(D.cur.dbeta).toFixed(2) : '—';
+      ? (D.cur.dbeta>=0?'+':'−')+Math.abs(D.cur.dbeta).toFixed(2) : '–';
     $('reflabel').textContent=D.refLabel;
     $('hdesc').innerHTML=desc();
     drawMain(D,null); drawUnder(D);
