@@ -159,29 +159,10 @@ One column carries roughly 16% of the four-rung ladder on RTY, 20% on ES and 48%
 Added on top of the ladder it contributes +0.0000 at short horizons, reaching +0.0017 on ES and
 +0.0019 on RTY by h=200.
 
-# Three changes to the test
+## Range as the target
 
-Everything above tests one column, against one target, with one model. Three changes to that
-setup were worth making, and each one moved the answer.
-
-| change | answer |
-|---|---|
-| Predict the **range** of the window rather than its realized volatility | Works, and it is the cleaner of the two measurements. The long rungs add 0.10 to 0.15 R2. |
-| Predict the **tails** rather than the number | Works on both, and about twice as well on the quiet tail. |
-| Report **where in the tree** each column is used | The levels organise by feature. The 2-minute rung sets the regime at the root. |
-
-250 ES sessions, 185 scored, regular hours, one-second clock. All three come from
-`scripts/ladder_range_classifier.py`.
-
-## Range instead of realized volatility
-
-The target is the range of the window: highest midpoint minus lowest. Realized volatility
-accumulates every price change inside the window. Range measures only the distance between the
-extremes. A price that runs ten ticks up and ten ticks back scores high on the first and near
-zero on the second.
-
-Range is also the quantity a desk is exposed to. An order working in the market fills somewhere
-between the extremes, and a bracket is set against them.
+Target is the range of the window, highest midpoint minus lowest, in ticks. 250 ES sessions, 185
+scored, regular hours, one-second clock. Reproduce with `scripts/ladder_range_classifier.py`.
 
 | horizon | ladder | ladder + rungs | gain | sessions up |
 |---|---|---|---|---|
@@ -191,41 +172,27 @@ between the extremes, and a bracket is set against them.
 | 120s | 0.3524 | 0.4979 | +0.1455 | 184/185 |
 | 300s | 0.3333 | 0.4863 | **+0.1529** | 183/185 |
 
-Baseline is the three short rungs, as in the horizons table above. The sample and the row cap
-differ, so the levels are not comparable across the two tables, though the shape is.
+Baseline is the three short rungs. The sample and row cap differ from the horizons table above,
+so the levels are not comparable across the two, though the shape is.
 
-**The two long rungs explain a further 0.10 to 0.15 of the variation in range, and they improve
-on the short ladder in all but one or two sessions.** The gain continues to grow with the horizon
-and has not turned over at five minutes.
+**The two long rungs explain a further 0.10 to 0.15 of the variation in range, on all but one or
+two sessions.** The gain still grows at five minutes.
 
-Realized volatility on the same run reaches +0.51, and that figure should not be quoted. Seconds
-carrying no quote are forward filled and contribute a zero return, so forward realized volatility
-partly measures how many seconds carried a quote at all, which a ten-minute trailing window
-predicts almost mechanically. Range is unaffected, because repeating a price moves neither
-extreme. **Range is the cleaner measurement of the two.**
+Realized volatility on the same run reaches +0.51. That figure should not be quoted: seconds
+carrying no quote are forward filled and contribute a zero return, so it partly measures how many
+seconds carried a quote at all, which a ten-minute window predicts almost mechanically. Range is
+unaffected, because repeating a price moves neither extreme.
 
-## Predicting the tails instead of the number
+## Classifier on the tails
 
-A forecast of ordinary activity does not change a decision. An unusually busy or unusually quiet
-window does. A regression spends most of its capacity fitting the dense middle of the
-distribution, which is the part no decision rests on.
-
-Both tails are therefore forecast, as two separate binary classifications fitted side by side.
+Two binary classifiers, one per tail, fitted side by side.
 
     spike   forward target above the training distribution's 84.13th percentile
     calm    forward target below the training distribution's 15.87th percentile
 
-Those percentiles are where one standard deviation falls under a normal distribution, so this is
-the one-sigma cut, defined so that a skewed target cannot distort it. Taking mean plus or minus
-one SD directly does not work here. Both targets are bounded below and can be exactly zero, and
-over 120 seconds about 1.5% of seconds see no change in the midpoint at all. On a log scale a zero
-becomes a large negative outlier, which inflates the standard deviation enough to push the upper
-cut past the maximum of the data.
-
-The cut is estimated on the training sessions and carried forward unchanged, so no window is
-labelled using its own distribution. That is what makes this a forecast rather than a description.
-The realized base rates therefore sit near but not exactly at 15.87%, and the drift measures how
-far the volatility regime moved between fitting and scoring.
+Those percentiles are where one standard deviation falls under a normal, so this is the one-sigma
+cut, defined so skew cannot distort it. The cut is estimated on the training sessions and carried
+forward unchanged, so no window is labelled using its own distribution.
 
 | target | tail | horizon | base rate | ladder | ladder + rungs | gain |
 |---|---|---|---|---|---|---|
@@ -238,24 +205,12 @@ far the volatility regime moved between fitting and scoring.
 | realized vol | calm | 60s | 26.2% | 0.771 | 0.875 | +0.104 |
 | realized vol | calm | 120s | 30.3% | 0.766 | 0.891 | **+0.125** |
 
-Both tails of both targets are reported, since any selection would overstate the result.
-
 The short rungs already predict spikes well on their own, at 0.76 to 0.83, and the long rungs add
 0.045 there. **The long rungs earn their place on the calm tail rather than the busy one**, where
-they add 0.086 to 0.125, roughly twice as much. The pattern holds on both targets, so it follows
-from which tail is being forecast rather than from how the target is defined.
-
-The calm tail is also the more useful of the two. Whether the next two minutes will be quiet
-decides between working an order now and waiting, and it is the call the current ladder is worst
-at.
+they add 0.086 to 0.125, about twice as much. The pattern holds on both targets.
 
 
-## How the trees are built
-
-An importance ranking establishes that a column matters. It cannot distinguish a column that sets
-the regime near the root from one making small corrections near the leaves, and those are
-different arguments for carrying it. Recording where in the tree a column is used does distinguish
-them.
+## Where each column is used in the tree
 
 Spike classifier on range at 120 seconds: 100 trees, mean depth 10.3, 30 splits per tree, 3,000
 splits in total. Each split is one test on one column, and depth counts how far down the tree it
@@ -270,28 +225,20 @@ sits.
 | 6 | 358 | rv_600s 32%, rv_120s 24%, rv_1s 19% |
 | 9 | 125 | rv_600s 26%, rv_120s 23%, rv_1s 21% |
 
-**The levels do organise by feature.** At the root, nearly three splits in four test the
-two-minute rung. The next two levels are dominated by the ten-minute rung. The short rungs are
-largely absent before depth three, and even at depth six they account for only a fifth of splits.
+**The levels organise by feature.** At the root, nearly three splits in four test the two-minute
+rung. The next two levels are dominated by the ten-minute rung. The short rungs are largely absent
+before depth three, and even at depth six they account for only a fifth of splits.
 
-The long rungs are not contributing marginal signal alongside the short ones. They establish the
-regime, and the short rungs refine within a regime already selected.
+The long rungs establish the regime, and the short rungs refine within a regime already selected.
 
 The regressor on range shows the same layering more weakly, with the two-minute rung taking 37%
-of root splits rather than 72%. Forecasting the tail sharpens the structure.
+of root splits rather than 72%.
 
-## Where the classifier fails: scheduled announcements
-
-The tail result above is measured across every second of every session, where most spikes are the
-market reacting to something already under way, and trailing volatility picks that up. A scheduled
-announcement is the opposite case. Nothing has started, the minutes beforehand are usually quieter
-than normal because participants stand aside, and the move arrives on a signal that exists nowhere
-in the price history.
+## Scheduled announcements
 
 Thirteen of the fourteen FOMC decision days since January 2025 are in the archive. For each, the
-model is trained on the preceding non-FOMC sessions only, so it has never been rewarded for
-recognising an announcement, then scored second by second through the statement at 13:00 Chicago.
-Reproduce with `scripts/fomc_spike_test.py`.
+model trains on the preceding non-FOMC sessions only, then is scored second by second through the
+statement at 13:00 Chicago. Reproduce with `scripts/fomc_spike_test.py`.
 
 | | |
 |---|---|
@@ -301,34 +248,22 @@ Reproduce with `scripts/fomc_spike_test.py`.
 | Shortfall | **+38.5 points** |
 
 An announcement window is five times more likely to spike than the same half hour on an ordinary
-day, and the model walks into it assigning 4.5%, which is below the 9.1% it assigns on control days
-at the same clock time. The pre-announcement lull actively misleads it. Across meetings the
-shortfall runs from +0.07 to +0.98, and on 17 September 2025 every second of the window was in the
-busy tail.
+day, and the model walks into it assigning 4.5%, below the 9.1% it assigns on control days at the
+same clock time. Across meetings the shortfall runs from +0.07 to +0.98, and on 17 September 2025
+every second of the window was in the busy tail.
 
 **The failure is one of anticipation rather than of ranking.** Inside the window the model still
-scores 0.831 AUC, because trailing volatility catches up once the move is under way. It cannot see
-the statement coming, and no amount of price history would let it, since the information does not
-exist in the price until the release.
-
-That shortfall is what a calendar feature would buy, and it is the clearest case in this work for
-adding one.
+scores 0.831 AUC, because trailing volatility catches up once the move is under way.
 
 ## Conclusions
 
-The case for carrying the two long rungs is stronger than the original test showed. A regime split
-at the root cannot be reconstructed from the fast columns, which makes the argument structural
-rather than marginal.
-
-Range is the better target. It resists the gaps in the data, and it corresponds to what an
-execution costs rather than to a statistical quantity.
-
-The remaining gap is in recognising quiet, not trouble. The existing ladder already identifies
-volatile windows, and the long rungs contribute most where it is weakest.
-
-Scheduled events sit outside what any of these columns can reach. The ladder assigns 4.5% going
-into an FOMC statement that spikes 43% of the time, so a calendar is the next feature to add, and
-it would not compete with anything already in the store.
+- The long rungs set the regime at the root of the tree rather than adding marginal signal, so the
+  case for carrying them is structural.
+- Range is the better target. It resists the gaps in the data and corresponds to what an execution
+  costs.
+- The gap is in recognising quiet, not trouble. The ladder already identifies volatile windows.
+- Scheduled events are outside what these columns can reach. A calendar is the next feature to
+  add, and it competes with nothing already in the store.
 
 ## Caveats
 
