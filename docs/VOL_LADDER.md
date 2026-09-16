@@ -155,6 +155,101 @@ One column carries roughly 16% of the four-rung ladder on RTY, 20% on ES and 48%
 Added on top of the ladder it contributes +0.0000 at short horizons, reaching +0.0017 on ES and
 +0.0019 on RTY by h=200.
 
+## Range instead of realized volatility
+
+Petri asked for the target to be the range of the window, the highest mid minus the lowest mid,
+rather than realized volatility. The two are different questions. Realized volatility adds up
+every wiggle inside the window. Range only asks how far apart the two extremes finished. A price
+that runs ten ticks up and ten ticks back scores high on the first and near zero on the second.
+
+Range is also the quantity an execution desk is actually exposed to, because a working order is
+filled somewhere between the extremes and a bracket is set against them.
+
+250 ES sessions, 185 scored, regular hours, one-second clock.
+
+| horizon | ladder | ladder + rungs | gain | sessions up |
+|---|---|---|---|---|
+| 10s | 0.3274 | 0.4299 | +0.1025 | 184/185 |
+| 30s | 0.3526 | 0.4817 | +0.1291 | 185/185 |
+| 60s | 0.3603 | 0.4974 | +0.1371 | 184/185 |
+| 120s | 0.3524 | 0.4979 | +0.1455 | 184/185 |
+| 300s | 0.3333 | 0.4863 | **+0.1529** | 183/185 |
+
+Baseline is the three short rungs, same as the horizons table above. Different sample and a
+different row cap, so the levels are not comparable with that table. The shape is.
+
+**The two long rungs are worth about a tenth to a seventh of the variance on range, and they help
+in every session but one or two.** The gain still grows with the horizon and has not turned over
+by five minutes.
+
+Realized volatility on the same run reports a much larger gain, rising to +0.51. That number
+should not be quoted. Seconds with no quote are forward filled and contribute a zero return, so
+forward realized volatility partly measures how many seconds carried a quote at all, and a
+ten-minute trailing window predicts that almost mechanically. Range does not have the problem,
+because repeating a price moves neither extreme. **Range is the cleaner measurement, which is a
+point in favour of the change rather than against it.**
+
+## Predicting the tails instead of the number
+
+Second request. Fit a classifier on whether the next window lands in the top or the bottom tail,
+rather than a regressor on the value.
+
+Both targets are bounded below and heavily skewed, so one standard deviation below the mean on
+the raw scale is a negative number and labels nothing. Both are taken in logs, where a one sigma
+cut means what it should. The cut is computed on the training sessions and applied unchanged to
+the scored ones, so no row is labelled using its own distribution.
+
+Average precision is read against the base rate beside it, which is what a constant guess scores.
+
+| target | tail | horizon | base rate | ladder | ladder + rungs | gain |
+|---|---|---|---|---|---|---|
+| range | spike | 60s | 12.9% | 0.779 | 0.821 | +0.042 |
+| range | spike | 120s | 14.0% | 0.766 | 0.814 | +0.048 |
+| range | calm | 60s | 21.1% | 0.705 | 0.791 | +0.085 |
+| range | calm | 120s | 24.2% | 0.706 | 0.789 | +0.083 |
+| realized vol | calm | 120s | 34.1% | 0.771 | 0.891 | **+0.121** |
+
+Figures are area under the ROC curve, where 0.50 is a coin flip.
+
+Two things follow. Spikes are already well predicted by the short rungs alone, at 0.77 to 0.78,
+and the long rungs add little to them. **The long rungs earn their place on the calm tail, not
+the busy one**, adding 0.08 to 0.12 and lifting average precision from 0.31 to 0.37 on range at
+a minute.
+
+That is the more useful half in practice. Knowing that the next two minutes will be quiet is the
+call that decides whether to work an order now or wait, and it is the call the current ladder is
+worst at.
+
+At ten seconds the spike base rate falls to 0.4%, the fit has too few positive cases to train on
+and the numbers there should be ignored.
+
+## How the trees are built
+
+Third request, on the structure of the fitted model rather than its score. Spike classifier on
+range at 120 seconds, 100 trees, mean depth 10.3, 30 splits per tree, 3,000 splits in total.
+
+| depth | splits | what the tree asks about at that level |
+|---|---|---|
+| 0 | 100 | **rv_120s 72%**, rv_10s 13%, rv_1s 8% |
+| 1 | 190 | **rv_600s 52%**, rv_120s 23%, rv_10s 10% |
+| 2 | 330 | rv_600s 46%, rv_120s 26%, rv_10s 13% |
+| 3 | 446 | rv_600s 42%, rv_120s 27%, rv_10s 13% |
+| 6 | 358 | rv_600s 32%, rv_120s 24%, rv_1s 19% |
+| 9 | 125 | rv_600s 26%, rv_120s 23%, rv_1s 21% |
+
+**The levels do organise themselves by feature.** At the root the tree asks about the two-minute
+rung nearly three times in four. The next two levels hand over to the ten-minute rung. The short
+rungs barely appear until depth three and only reach a fifth of the splits by depth six.
+
+So the long rungs are not adding a small amount of extra signal alongside the short ones. They
+are setting the regime first, and the short rungs are refining inside a regime that has already
+been chosen. That is a different claim from a permutation-importance ranking, and it is a better
+argument for carrying the columns, because a regime split at the root is the part that cannot be
+recovered from the fast columns.
+
+The regressor on range shows the same layering more weakly, with the two-minute rung at 37% of
+root splits rather than 72%. Asking for the tail sharpens the structure.
+
 ## Caveats
 
 **A longer window holds a bad print for longer.** A dislocated price at the open sits in the

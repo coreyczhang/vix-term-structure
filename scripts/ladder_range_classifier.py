@@ -56,10 +56,12 @@ new model can be read beside the old numbers.
 
 ASSUMPTIONS, AND WHERE THEY BITE
 --------------------------------
-  The raw file is NOT a clean one-second grid. A session carries about 42,000 duplicate
-  timestamps and irregular spacing, so row offsets are not seconds. Every session is resampled
-  to a strict one-second clock, last quote in each second, before anything is computed. Horizons
-  are therefore wall-clock seconds and not event counts.
+  The raw file is not a clean one-second grid: a session carries about 42,000 duplicate
+  timestamps. Those all sit outside regular hours. Inside the 08:30 to 15:00 window the file
+  runs at exactly 1.00 rows per second, 23,388 rows across 23,400 seconds, so a row offset there
+  really is a second. The resample to a strict clock is kept anyway, because it makes the
+  horizon a wall-clock quantity by construction rather than by a property of the file that could
+  change. It is a safety net, not a correction.
 
   Seconds with no quote are forward filled. A filled second contributes a zero return, so
   realized volatility is biased down across quiet stretches, and range is unaffected because a
@@ -127,8 +129,9 @@ def load_day(fp: str, horizons, cap: int):
         return None
     ct = pd.to_datetime(df["chicago_timestamp"])
 
-    # Strict one-second clock. The file has duplicate timestamps and gaps, so a row offset is
-    # not a second and a forward window measured in rows would not be measured in time.
+    # Strict one-second clock. Inside regular hours the file already runs at one row a second,
+    # so this changes almost nothing; it is here so the horizon is a wall-clock quantity by
+    # construction rather than by a property of the file.
     mid = (df["bid_px_00"].to_numpy("float64") + df["ask_px_00"].to_numpy("float64")) / 2.0
     s = pd.Series(mid, index=ct.dt.floor("s").to_numpy())
     s = s.groupby(level=0).last()
