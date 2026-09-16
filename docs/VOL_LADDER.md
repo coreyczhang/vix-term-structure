@@ -167,7 +167,7 @@ setup were worth making, and each one moved the answer.
 | change | answer |
 |---|---|
 | Predict the **range** of the window rather than its realized volatility | Works, and it is the cleaner of the two measurements. The long rungs add 0.10 to 0.15 R2. |
-| Predict the **tails** rather than the number | Works on the quiet tail. Spikes were already covered by the short rungs. |
+| Predict the **tails** rather than the number | Works on both, and about twice as well on the quiet tail. |
 | Report **where in the tree** each column is used | The levels organise by feature. The 2-minute rung sets the regime at the root. |
 
 250 ES sessions, 185 scored, regular hours, one-second clock. All three come from
@@ -212,43 +212,43 @@ distribution, which is the part no decision rests on.
 
 Both tails are therefore forecast, as two separate binary classifications fitted side by side.
 
-    spike   forward target above  training mean + 1 SD
-    calm    forward target below  training mean - 1 SD
+    spike   forward target above the training distribution's 84.13th percentile
+    calm    forward target below the training distribution's 15.87th percentile
 
-Both targets are bounded below and heavily skewed, so one standard deviation below the mean on
-the raw scale falls below zero and labels nothing. Taking logs first puts the cut where it
-belongs.
+Those percentiles are where one standard deviation falls under a normal distribution, so this is
+the one-sigma cut, defined so that a skewed target cannot distort it. Taking mean plus or minus
+one SD directly does not work here. Both targets are bounded below and can be exactly zero, and
+over 120 seconds about 1.5% of seconds see no change in the midpoint at all. On a log scale a zero
+becomes a large negative outlier, which inflates the standard deviation enough to push the upper
+cut past the maximum of the data.
 
 The cut is estimated on the training sessions and carried forward unchanged, so no window is
-labelled using its own distribution. That is what makes this a forecast rather than a description,
-and it is why the realized base rates run from 12% to 34% rather than the 16% a normal
-distribution would imply.
+labelled using its own distribution. That is what makes this a forecast rather than a description.
+The realized base rates therefore sit near but not exactly at 15.87%, and the drift measures how
+far the volatility regime moved between fitting and scoring.
 
 | target | tail | horizon | base rate | ladder | ladder + rungs | gain |
 |---|---|---|---|---|---|---|
-| range | spike | 60s | 12.9% | 0.779 | 0.821 | +0.042 |
-| range | spike | 120s | 14.0% | 0.766 | 0.814 | +0.048 |
-| range | calm | 60s | 21.1% | 0.705 | 0.791 | +0.085 |
-| range | calm | 120s | 24.2% | 0.706 | 0.789 | +0.083 |
-| realized vol | spike | 60s | 11.8% | 0.799 | 0.826 | +0.027 |
-| realized vol | spike | 120s | 13.3% | 0.814 | 0.842 | +0.028 |
-| realized vol | calm | 60s | 28.8% | 0.764 | 0.869 | +0.105 |
-| realized vol | calm | 120s | 34.1% | 0.771 | 0.891 | **+0.121** |
+| range | spike | 60s | 15.7% | 0.769 | 0.816 | +0.047 |
+| range | spike | 120s | 16.8% | 0.757 | 0.802 | +0.045 |
+| range | calm | 60s | 17.4% | 0.710 | 0.797 | +0.088 |
+| range | calm | 120s | 17.9% | 0.710 | 0.796 | +0.086 |
+| realized vol | spike | 60s | 17.5% | 0.826 | 0.871 | +0.045 |
+| realized vol | spike | 120s | 18.1% | 0.817 | 0.862 | +0.045 |
+| realized vol | calm | 60s | 26.2% | 0.771 | 0.875 | +0.104 |
+| realized vol | calm | 120s | 30.3% | 0.766 | 0.891 | **+0.125** |
 
-Both tails of both targets are reported. The gain differs between them by a factor of four, and
-any selection would overstate the result.
+Both tails of both targets are reported, since any selection would overstate the result.
 
-The short rungs already predict spikes well on their own, at 0.77 to 0.81, and the long rungs add
-only 0.03 to 0.05 there. **The long rungs earn their place on the calm tail rather than the busy
-one**, where they add 0.08 to 0.12. The pattern holds on both targets, so it follows from which
-tail is being forecast rather than from how the target is defined.
+The short rungs already predict spikes well on their own, at 0.76 to 0.83, and the long rungs add
+0.045 there. **The long rungs earn their place on the calm tail rather than the busy one**, where
+they add 0.086 to 0.125, roughly twice as much. The pattern holds on both targets, so it follows
+from which tail is being forecast rather than from how the target is defined.
 
 The calm tail is also the more useful of the two. Whether the next two minutes will be quiet
 decides between working an order now and waiting, and it is the call the current ladder is worst
 at.
 
-The ten-second rows are not usable. The spike base rate there is 0.4%, which leaves too few cases
-to train on.
 
 ## How the trees are built
 
@@ -280,6 +280,40 @@ regime, and the short rungs refine within a regime already selected.
 The regressor on range shows the same layering more weakly, with the two-minute rung taking 37%
 of root splits rather than 72%. Forecasting the tail sharpens the structure.
 
+## Where the classifier fails: scheduled announcements
+
+The tail result above is measured across every second of every session, where most spikes are the
+market reacting to something already under way, and trailing volatility picks that up. A scheduled
+announcement is the opposite case. Nothing has started, the minutes beforehand are usually quieter
+than normal because participants stand aside, and the move arrives on a signal that exists nowhere
+in the price history.
+
+Thirteen of the fourteen FOMC decision days since January 2025 are in the archive. For each, the
+model is trained on the preceding non-FOMC sessions only, so it has never been rewarded for
+recognising an announcement, then scored second by second through the statement at 13:00 Chicago.
+Reproduce with `scripts/fomc_spike_test.py`.
+
+| | |
+|---|---|
+| Realized spike rate, 13:00 to 13:30 on FOMC days | **43.0%** |
+| Same clock window on non-FOMC days | 8.1% |
+| Model probability going in, 12:30 to 13:00 | **4.5%** |
+| Shortfall | **+38.5 points** |
+
+An announcement window is five times more likely to spike than the same half hour on an ordinary
+day, and the model walks into it assigning 4.5%, which is below the 9.1% it assigns on control days
+at the same clock time. The pre-announcement lull actively misleads it. Across meetings the
+shortfall runs from +0.07 to +0.98, and on 17 September 2025 every second of the window was in the
+busy tail.
+
+**The failure is one of anticipation rather than of ranking.** Inside the window the model still
+scores 0.831 AUC, because trailing volatility catches up once the move is under way. It cannot see
+the statement coming, and no amount of price history would let it, since the information does not
+exist in the price until the release.
+
+That shortfall is what a calendar feature would buy, and it is the clearest case in this work for
+adding one.
+
 ## Conclusions
 
 The case for carrying the two long rungs is stronger than the original test showed. A regime split
@@ -290,7 +324,11 @@ Range is the better target. It resists the gaps in the data, and it corresponds 
 execution costs rather than to a statistical quantity.
 
 The remaining gap is in recognising quiet, not trouble. The existing ladder already identifies
-volatile windows; the long rungs contribute most where it is weakest.
+volatile windows, and the long rungs contribute most where it is weakest.
+
+Scheduled events sit outside what any of these columns can reach. The ladder assigns 4.5% going
+into an FOMC statement that spikes 43% of the time, so a calendar is the next feature to add, and
+it would not compete with anything already in the store.
 
 ## Caveats
 
@@ -318,10 +356,17 @@ weak starting point rather than the column.
 
 ## Limits
 
-- **The spike classifier is not conditioned on events.** It learns spikes generically from the
-  ladder and has never been shown a calendar, so scheduled events such as FOMC announcements are
-  untested. Joining a schedule and scoring announcement windows separately is a small job and a
-  different test.
+- **Correction, 16 September 2026.** The tails were first cut at the mean plus or minus one
+  standard deviation of the log target. Range can be exactly zero, and on a log scale that becomes
+  a large negative outlier, which inflates the standard deviation and pushes the upper cut past the
+  data. The base rate of 0.4% at ten seconds reported earlier was an artefact of this rather than a
+  real scarcity of spikes. The cut is now the 15.87th and 84.13th percentiles, which is the same
+  one sigma defined so that skew cannot distort it, and the table above carries the corrected
+  figures. The direction of the finding is unchanged, but the calm tail leads the spike tail by
+  about two to one rather than the four to one first reported.
+- **The FOMC test covers 13 meetings on one instrument.** Training windows for consecutive meetings
+  overlap, so the rows are not independent, and the statement time is hardcoded at 13:00 Chicago
+  rather than read from a source.
 - **The calm-tail result is the untested half in production.** It is the larger gain and the one
   with an obvious use, and it has only been measured on ES at one-second resolution.
 - 27 scored sessions, two months of one year, ESM6 only, and a single contract with no roll.

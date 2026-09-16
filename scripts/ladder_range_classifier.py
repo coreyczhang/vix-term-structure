@@ -37,16 +37,23 @@ not, and that case is covered in `ladder_in_sample_stats.py`.
 
 THE TAILS
 ---------
-    spike   log target above  training mean + 1 SD
-    calm    log target below  training mean - 1 SD
+    spike   target above the training distribution's 84.13th percentile
+    calm    target below the training distribution's 15.87th percentile
 
-Both targets are bounded below and heavily right-skewed, so one standard deviation below the mean
-on the raw scale is a negative number and labels nothing. Taking logs first makes the cut mean
-what it should.
+Those two percentiles are where one standard deviation falls under a normal distribution, so this
+is the one-sigma cut, defined in a way that a skewed target cannot distort.
+
+Taking mean plus or minus one SD directly does not work here, and the reason is worth recording.
+Both targets are bounded below and can be exactly zero: over 120 seconds about 1.5% of seconds
+see no change in the midpoint at all. On a log scale a zero becomes a large negative outlier,
+which inflates the standard deviation enough to push the upper cut past the maximum of the data.
+An earlier version of this script did exactly that and silently labelled nothing as a spike on
+some training windows.
 
 The cut is computed on TRAINING SESSIONS ONLY and carried forward unchanged, so no window is
-labelled using its own distribution. That is what makes this a forecast rather than a description,
-and it is why the realized base rates run 12% to 34% rather than the 16% a normal would give.
+labelled using its own distribution. That is what makes this a forecast rather than a description.
+The realized base rates therefore sit near but not exactly at 15.87%, and how far they drift is
+itself informative: it says how much the volatility regime moved between fitting and scoring.
 
 Scored with ROC AUC, where 0.50 is a coin flip, and with average precision, which is the one that
 matters when the positive class is a sixth of the data. Average precision is read against the base
@@ -120,6 +127,8 @@ ARMS = {
     "har_wide": [f"rv_{h:g}s" for h in HAR + WIDE],
 }
 GBM = dict(max_iter=100, learning_rate=0.08, max_leaf_nodes=31, random_state=0)
+# One standard deviation under a normal is the 15.87th and 84.13th percentile.
+SIGMA_LO, SIGMA_HI = 0.1587, 0.8413
 
 
 # ------------------------------------------------------------------ data
@@ -256,12 +265,12 @@ def main():
             for H in horizons:
                 col = f"{t}_{H}"
                 y = tr[col].to_numpy("float64")
-                # logs for the tails, because both targets are bounded below and right skewed
-                lg = np.log(y + EPS) if t == "range" else y
-                mu, sd = float(lg.mean()), float(lg.std(ddof=1))
-                hi_cut, lo_cut = mu + sd, mu - sd
-                ytr_hi = (lg > hi_cut).astype(int)
-                ytr_lo = (lg < lo_cut).astype(int)
+                # One sigma by quantile. Both targets have a point mass at zero, and on a log
+                # scale that becomes an outlier large enough to drag mean + 1 SD past the data.
+                hi_cut = float(np.quantile(y, SIGMA_HI))
+                lo_cut = float(np.quantile(y, SIGMA_LO))
+                ytr_hi = (y > hi_cut).astype(int)
+                ytr_lo = (y < lo_cut).astype(int)
                 ybar = float(y.mean())
 
                 fits = {}
@@ -282,8 +291,7 @@ def main():
 
                 for te in test:
                     yy = te[col].to_numpy("float64")
-                    lgte = np.log(yy + EPS) if t == "range" else yy
-                    hi_lab, lo_lab = (lgte > hi_cut).astype(int), (lgte < lo_cut).astype(int)
+                    hi_lab, lo_lab = (yy > hi_cut).astype(int), (yy < lo_cut).astype(int)
                     base[t][H]["spike"].append(hi_lab.mean())
                     base[t][H]["calm"].append(lo_lab.mean())
                     for a, cols in ARMS.items():
@@ -317,7 +325,9 @@ def main():
                   f"{tstat:>7.2f} {f'{int((g > 0).sum())}/{len(g)}':>16s}")
 
     # ---------------- 2. the classifier ----------------
-    print("\n\n=== 2. classifier on the tails, one standard deviation in logs ===")
+    print("\n\n=== 2. classifier on the tails, one sigma by quantile ===")
+    print("    Tails are the 15.87th and 84.13th percentiles of the training distribution,")
+    print("    which is where one standard deviation falls under a normal.")
     print("    AUC 0.50 is a coin flip. Average precision is read against the base rate")
     print("    beside it, which is the score a constant guess would get.\n")
     for t, label in (("range", "RANGE"), ("rvfwd", "forward realized vol")):
