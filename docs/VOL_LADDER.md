@@ -198,6 +198,10 @@ that almost mechanically. Range is immune, since repeating a price moves neither
 A classifier on whether the next window lands in the top or the bottom tail, in place of a
 regressor on the value.
 
+Nobody changes what they do because the next two minutes will be averagely busy. They change it
+when the next two minutes will be unusually busy or unusually quiet. A regression spends most of
+its capacity fitting the dense middle of the distribution, which is the part nobody acts on.
+
 Both tails are forecast, as two separate binary problems fitted side by side.
 
     spike   forward target above  training mean + 1 SD
@@ -239,8 +243,14 @@ and the numbers there should be ignored.
 
 ## How the trees are built
 
-The structure of the fitted model rather than its score. Spike classifier on range at 120
-seconds: 100 trees, mean depth 10.3, 30 splits per tree, 3,000 splits in total.
+The structure of the fitted model rather than its score.
+
+An importance ranking says a column matters. It does not distinguish a column that sets the regime
+at the top of the tree from one making small corrections near the leaves, and those are different
+arguments for carrying it. Reading where in the tree a column is used separates the two.
+
+Spike classifier on range at 120 seconds: 100 trees, mean depth 10.3, 30 splits per tree, 3,000
+splits in total.
 
 | depth | splits | what the tree asks about at that level |
 |---|---|---|
@@ -256,12 +266,22 @@ rung nearly three times in four. The next two levels hand over to the ten-minute
 rungs barely appear until depth three and only reach a fifth of the splits by depth six.
 
 The long rungs are not adding a little extra signal alongside the short ones. They set the
-regime, and the short rungs refine inside a regime already chosen. This is a stronger argument for
-carrying the columns than an importance ranking, because a regime split at the root cannot be
-recovered from the fast columns.
+regime, and the short rungs refine inside a regime already chosen.
 
 The regressor on range shows the same layering more weakly, with the two-minute rung at 37% of
 root splits rather than 72%. Asking for the tail sharpens the structure.
+
+## What the three changes add up to
+
+A stronger reason to carry the two long rungs than the original test gave. A regime split at the
+root cannot be recovered from the fast columns, so the argument is structural rather than
+marginal.
+
+A target that resists the gaps in the data, and that maps onto what an execution costs rather than
+onto a statistical quantity.
+
+And the more useful half of the problem identified. The ladder is already good at spotting
+trouble. What it is weak at, and what the long rungs fix, is recognising quiet.
 
 ## Caveats
 
