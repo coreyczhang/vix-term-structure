@@ -1,4 +1,4 @@
-"""Three changes to the vol ladder test, asked for by Petri.
+"""Three changes to the vol ladder test: range target, tail classifier, tree structure.
 
 WHAT THIS ANSWERS
 -----------------
@@ -32,7 +32,7 @@ THE TAILS
 ---------
 Range and realized volatility are both bounded below and heavily right-skewed, so mean minus one
 standard deviation on the raw scale is often a negative number and labels nothing. Both are
-therefore taken in logs, where the one-sigma cut is meaningful in the way Petri means it.
+therefore taken in logs, where a one-sigma cut is meaningful.
 
     spike   log target above  train mean + 1 SD
     calm    log target below  train mean - 1 SD

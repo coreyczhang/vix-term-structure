@@ -1,6 +1,6 @@
 """Peer-instrument features for the cross-asset step.
 
-Two peer signals, per the plan discussed with Petri:
+Two peer signals for the cross-asset step:
   1. A constant-maturity VIX level, interpolated from the two VIX futures that bracket a fixed
      horizon (30 days by default).
   2. Peer order-flow features, for example VX order flow, reused from the same flow block.

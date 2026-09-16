@@ -161,17 +161,16 @@ Added on top of the ladder it contributes +0.0000 at short horizons, reaching +0
 
 ## Range instead of realized volatility
 
-Petri asked for the target to be the range of the window, the highest mid minus the lowest mid,
-rather than realized volatility. The two are different questions. Realized volatility adds up
-every wiggle inside the window. Range only asks how far apart the two extremes finished. A price
-that runs ten ticks up and ten ticks back scores high on the first and near zero on the second.
+The target is the range of the window, highest mid minus lowest mid, rather than realized
+volatility. These are different questions. Realized volatility adds up every wiggle inside the
+window. Range asks only how far apart the two extremes finished. A price that runs ten ticks up
+and ten ticks back scores high on the first and near zero on the second.
 
-Range is also the quantity an execution desk is actually exposed to, because a working order is
-filled somewhere between the extremes and a bracket is set against them.
+Range is also what an execution desk is exposed to, since a working order fills somewhere between
+the extremes and a bracket is set against them.
 
-250 ES sessions, 185 scored, regular hours, one-second clock. Everything in this section and
-the two below it comes from `scripts/ladder_range_classifier.py`, which runs all three of the
-changes in one pass.
+250 ES sessions, 185 scored, regular hours, one-second clock. This section and the two below it
+come from `scripts/ladder_range_classifier.py`.
 
 | horizon | ladder | ladder + rungs | gain | sessions up |
 |---|---|---|---|---|
@@ -188,22 +187,21 @@ different row cap, so the levels are not comparable with that table. The shape i
 in every session but one or two.** The gain still grows with the horizon and has not turned over
 by five minutes.
 
-Realized volatility on the same run reports a much larger gain, rising to +0.51. That number
-should not be quoted. Seconds with no quote are forward filled and contribute a zero return, so
-forward realized volatility partly measures how many seconds carried a quote at all, and a
-ten-minute trailing window predicts that almost mechanically. Range does not have the problem,
-because repeating a price moves neither extreme. **Range is the cleaner measurement, which is a
-point in favour of the change rather than against it.**
+Realized volatility on the same run reaches +0.51. That number should not be quoted. Seconds
+with no quote are forward filled and contribute a zero return, so forward realized volatility
+partly measures how many seconds carried a quote at all, and a ten-minute trailing window predicts
+that almost mechanically. Range is immune, since repeating a price moves neither extreme.
+**Range is the cleaner measurement of the two.**
 
 ## Predicting the tails instead of the number
 
-Second request. Fit a classifier on whether the next window lands in the top or the bottom tail,
-rather than a regressor on the value.
+A classifier on whether the next window lands in the top or the bottom tail, in place of a
+regressor on the value.
 
 Both targets are bounded below and heavily skewed, so one standard deviation below the mean on
-the raw scale is a negative number and labels nothing. Both are taken in logs, where a one sigma
-cut means what it should. The cut is computed on the training sessions and applied unchanged to
-the scored ones, so no row is labelled using its own distribution.
+the raw scale is negative and labels nothing. Both are taken in logs, where a one sigma cut means
+what it should. The cut is computed on the training sessions and applied unchanged to the scored
+ones, so no row is labelled using its own distribution.
 
 Average precision is read against the base rate beside it, which is what a constant guess scores.
 
@@ -217,22 +215,20 @@ Average precision is read against the base rate beside it, which is what a const
 
 Figures are area under the ROC curve, where 0.50 is a coin flip.
 
-Two things follow. Spikes are already well predicted by the short rungs alone, at 0.77 to 0.78,
-and the long rungs add little to them. **The long rungs earn their place on the calm tail, not
-the busy one**, adding 0.08 to 0.12 and lifting average precision from 0.31 to 0.37 on range at
-a minute.
+Spikes are already well predicted by the short rungs alone, at 0.77 to 0.78, and the long rungs
+add little. **The long rungs earn their place on the calm tail, not the busy one**, adding 0.08 to
+0.12 and lifting average precision from 0.31 to 0.37 on range at a minute.
 
-That is the more useful half in practice. Knowing that the next two minutes will be quiet is the
-call that decides whether to work an order now or wait, and it is the call the current ladder is
-worst at.
+That is the more useful half. Whether the next two minutes will be quiet decides whether to work
+an order now or wait, and it is the call the current ladder is worst at.
 
 At ten seconds the spike base rate falls to 0.4%, the fit has too few positive cases to train on
 and the numbers there should be ignored.
 
 ## How the trees are built
 
-Third request, on the structure of the fitted model rather than its score. Spike classifier on
-range at 120 seconds, 100 trees, mean depth 10.3, 30 splits per tree, 3,000 splits in total.
+The structure of the fitted model rather than its score. Spike classifier on range at 120
+seconds: 100 trees, mean depth 10.3, 30 splits per tree, 3,000 splits in total.
 
 | depth | splits | what the tree asks about at that level |
 |---|---|---|
@@ -247,10 +243,9 @@ range at 120 seconds, 100 trees, mean depth 10.3, 30 splits per tree, 3,000 spli
 rung nearly three times in four. The next two levels hand over to the ten-minute rung. The short
 rungs barely appear until depth three and only reach a fifth of the splits by depth six.
 
-So the long rungs are not adding a small amount of extra signal alongside the short ones. They
-are setting the regime first, and the short rungs are refining inside a regime that has already
-been chosen. That is a different claim from a permutation-importance ranking, and it is a better
-argument for carrying the columns, because a regime split at the root is the part that cannot be
+The long rungs are not adding a little extra signal alongside the short ones. They set the
+regime, and the short rungs refine inside a regime already chosen. This is a stronger argument for
+carrying the columns than an importance ranking, because a regime split at the root cannot be
 recovered from the fast columns.
 
 The regressor on range shows the same layering more weakly, with the two-minute rung at 37% of
@@ -282,11 +277,10 @@ weak starting point rather than the column.
 
 ## Limits
 
-- **The spike classifier is not conditioned on events.** The motivation for asking about spikes
-  was scheduled events such as an FOMC announcement, and the classifier here learns spikes
-  generically from the ladder alone. It has never been shown a calendar. Joining an FOMC schedule
-  and scoring announcement windows separately is a small job and a different test, and it has not
-  been done.
+- **The spike classifier is not conditioned on events.** It learns spikes generically from the
+  ladder and has never been shown a calendar, so scheduled events such as FOMC announcements are
+  untested. Joining a schedule and scoring announcement windows separately is a small job and a
+  different test.
 - **The calm-tail result is the untested half in production.** It is the larger gain and the one
   with an obvious use, and it has only been measured on ES at one-second resolution.
 - 27 scored sessions, two months of one year, ESM6 only, and a single contract with no roll.
