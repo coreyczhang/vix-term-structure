@@ -185,11 +185,6 @@ that share carries anything. Past five seconds it does.
 
 A desk forecasting sub-second direction should leave this column alone.
 
-### Coverage
-
-ES, NQ and RTY are in, 5 to 6 sessions each from the staged copies. YM sits on the capture and is
-not staged locally, so it remains to run.
-
 ## Caveats
 
 **A longer window holds a bad print for longer.** A dislocated price at the open sits in the
