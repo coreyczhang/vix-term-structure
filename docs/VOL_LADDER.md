@@ -7,7 +7,9 @@ four rungs and the longest covers 10 seconds.
 My proposal is to add a fifth rung at 2 minutes. It is worth +0.0334 out-of-sample R2 over the
 67-feature block I built, and it helped on 27 of 27 scored sessions.
 
-Every result below is out of sample: the model is scored on sessions it never trained on.
+Results are out of sample unless the section says otherwise: the model is scored on sessions it
+never trained on. The one exception is the midpoint-move section, which is in sample by design, to
+match the convention of the runs it sits beside.
 
 ## What is being predicted
 
@@ -116,6 +118,11 @@ than seconds, matching the convention the desk's other feature work uses. Data i
 capture read in raw form, scored with least squares.
 Reproduce with `scripts/ladder_in_sample_stats.py --contract ESM6`.
 
+These numbers are in sample. There is no train and test split: the R2 is the fit on the pooled
+rows. That matches the existing kb2 runs, which are also in sample, and it is the only way the
+figures sit beside them. It also means they are an upper bound rather than a forecast, and the
+ceiling they establish is low enough that the point survives.
+
 ### Against a signed move the ladder returns zero
 
 Every rung reports R2 of 0.0000 on every contract at every horizon.
@@ -208,8 +215,9 @@ they add 0.086 to 0.125, about twice as much. The pattern holds on both targets.
 
 ## Tree depth and what each level tests
 
-Spike classifier on range at 120 seconds. A split is one test on one column, and depth counts how
-far below the root it sits.
+Spike classifier on range at 120 seconds, read off the first training window. A split is one test
+on one column, and depth counts how far below the root it sits. This section describes how a fitted
+model is built rather than how well it scores, so out of sample does not apply to it.
 
 | | |
 |---|---|
