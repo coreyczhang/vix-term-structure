@@ -280,9 +280,6 @@ starting point rather than the column.
   one sigma defined so that skew cannot distort it, and the table above carries the corrected
   figures. The direction of the finding is unchanged, but the calm tail leads the spike tail by
   about two to one rather than the four to one first reported.
-- The FOMC test covers 13 meetings on one instrument. Training windows for consecutive meetings
-  overlap, so the rows are not independent, and the statement time is hardcoded at 13:00 Chicago
-  rather than read from a source.
 - The calm-tail result is the untested half in production. It is the larger gain and the one
   with an obvious use, and it has only been measured on ES at one-second resolution.
 - Range, the tails and the tree structure have never been scored against the production feature
