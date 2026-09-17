@@ -155,6 +155,11 @@ Added on top of the ladder it contributes +0.0000 at short horizons, reaching +0
 Target is the range of the window, highest midpoint minus lowest, in ticks. 250 ES sessions, 185
 scored, regular hours, one-second clock. Reproduce with `scripts/ladder_range_classifier.py`.
 
+Baseline here is three volatility rungs and nothing else. This section and the two below it run on
+the 1-second archive, which carries only top-of-book price, so the 63-feature flow block is absent
+from every arm. The +0.0334 in the Results section clears a baseline that already holds flow. The
+gains below do not, and the two are not comparable on that account.
+
 | horizon | ladder | ladder + rungs | gain | sessions up |
 |---|---|---|---|---|
 | 10s | 0.3274 | 0.4299 | +0.1025 | 184/185 |
@@ -163,8 +168,8 @@ scored, regular hours, one-second clock. Reproduce with `scripts/ladder_range_cl
 | 120s | 0.3524 | 0.4979 | +0.1455 | 184/185 |
 | 300s | 0.3333 | 0.4863 | +0.1529 | 183/185 |
 
-Baseline is the three short rungs. The sample and row cap differ from the horizons table above,
-so the levels are not comparable across the two, though the shape is.
+The sample and row cap also differ from the horizons table above, so the levels are not comparable
+across the two, though the shape is.
 
 The two long rungs explain a further 0.10 to 0.15 of the variation in range, on all but one or
 two sessions, and the gain still grows at five minutes.
@@ -272,6 +277,12 @@ starting point rather than the column.
   rather than read from a source.
 - The calm-tail result is the untested half in production. It is the larger gain and the one
   with an obvious use, and it has only been measured on ES at one-second resolution.
+- Range, the tails and the tree structure have never been scored against the production feature
+  set. The 1-second archive carries no flow columns, so those three sections compare three
+  volatility rungs against five and nothing more. Whether the long rungs still earn their place
+  once the 63-feature flow block is present is open, and it is the test that would decide
+  deployment. It needs the store rather than the archive, which means an event-time rebuild of the
+  range target.
 - 27 scored sessions, two months of one year, ESM6 only, and a single contract with no roll.
 - Tested only inside the period that produced it. The store holds April and May, so this unblocks
   when June lands.
