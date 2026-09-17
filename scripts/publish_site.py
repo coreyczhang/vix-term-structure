@@ -49,7 +49,9 @@ PAGES = [
      "the VIX term structure at months."),
     ("sizing.html", "sizing_standalone.html", "sizing.html",
      "Position sizing with a volatility forecast | Hull Tactical Research", "sizing.html",
-     "Position sizing", "One signal, sized two ways at the same average risk."),
+     "Position sizing",
+     "One signal, sized two ways. Volatility targeting trades a little return for a much smaller "
+     "drawdown."),
     ("forecaster.html", "forecaster_standalone.html", "forecaster.html",
      "Busy-window volatility forecaster | Hull Tactical Research", "forecaster.html",
      "Busy-window forecaster",
