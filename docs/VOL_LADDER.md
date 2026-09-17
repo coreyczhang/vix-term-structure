@@ -230,18 +230,15 @@ model is built rather than how well it scores, so out of sample does not apply t
 Thirty splits arranged evenly would close out at depth 5, and these reach 16, so most branches end
 early while a few keep subdividing.
 
-| depth | splits | what the tree tests |
-|---|---|---|
-| 0 (root) | 100 | rv_120s 72%, rv_10s 13%, rv_1s 8%, rv_5s 4%, rv_600s 3% |
-| 1 to 2 | 520 | rv_600s 48%, rv_120s 25%, rv_10s 12%, rv_1s 8%, rv_5s 8% |
-| 3 to 5 | 1313 | rv_600s 41%, rv_120s 24%, rv_10s 14%, rv_1s 12%, rv_5s 8% |
-| 6 to 8 | 797 | rv_600s 32%, rv_120s 26%, rv_1s 17%, rv_10s 15%, rv_5s 10% |
-| 9 and below | 270 | rv_600s 27%, rv_120s 23%, rv_5s 19%, rv_1s 16%, rv_10s 15% |
+![Which column the tree tests, by depth](tree_depth.svg)
 
-The levels organise by feature. Nearly three splits in four at the root test the two-minute
-rung, where the ten-minute rung is almost absent at 3%. One level down that reverses: the
-ten-minute rung takes 48% and stays dominant to the bottom. The short rungs are largely absent
-until depth three and never exceed a fifth of splits at any level.
+Reproduce with `scripts/plot_tree_depth.py`. Bar length is the number of splits at that level, so
+the taper down the page is the depth distribution. Segments are which column each split tests.
+
+The levels organise by feature. Nearly three splits in four at the root test the two-minute rung,
+where the ten-minute rung is almost absent at 3%. One level down that reverses: the ten-minute
+rung takes 52% and stays the largest share down to depth 11. The short rungs build gradually and
+only take the majority in the last three levels, which hold 17 splits between them.
 
 The long rungs establish the regime and the short rungs refine within one already selected.
 
